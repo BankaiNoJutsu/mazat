@@ -1,3 +1,4 @@
+import { stride } from "./stride.mjs";
 import { join } from "../fold/join.mjs";
 import { cel } from "../fold/export.mjs";
 import { rest } from "./measure.mjs";
@@ -50,7 +51,7 @@ function coat(pos) {
   return job;
 }
 
-function verify(control, trial, source) {
+function verify(control, trial, source, study) {
   const a = control.doc,
     b = trial.doc;
   const p = mesh(a);
@@ -61,7 +62,7 @@ function verify(control, trial, source) {
     allowed.push(a.images[a.textures[tex.index].source].bufferView);
   }
   const asset = structuredClone(b.asset);
-  assert.equal(asset.extras.mazatHair.recipe.followStudy, "flow");
+  assert.equal(asset.extras.mazatHair.recipe.followStudy, study);
   delete asset.extras.mazatHair.recipe.followStudy;
   assert.deepEqual(asset, a.asset);
   for (const k of new Set([...Object.keys(a), ...Object.keys(b)]))
@@ -94,7 +95,8 @@ function verify(control, trial, source) {
   return checkFaces({ ...source.h, pos: stream(trial, POSITION) });
 }
 
-const args = process.argv.slice(2);
+const study = process.argv.includes("--stride") ? "stride" : "flow";
+const args = process.argv.slice(2).filter((k) => k !== "--stride");
 assert.ok(
   lockStudy && args.every((v) => dyes.includes(v) || v in profiles),
   "Use study 03 and select a cut or dye",
@@ -105,7 +107,7 @@ for (const key of keys.length ? keys : Object.keys(profiles)) {
   let pigment;
   for (const dye of tones.length ? tones : dyes) {
     const m = rest(key, "cel", dye);
-    const active = profile(m);
+    const active = study === "stride" ? stride(profile(m)) : profile(m);
     let model = m.model;
     if (key === "tails") {
       pigment ??= coat(active.pos);
@@ -119,12 +121,12 @@ for (const key of keys.length ? keys : Object.keys(profiles)) {
     stream(model, attrs.JOINTS_0).set(active.joints);
     stream(model, attrs.WEIGHTS_0).set(active.weights);
     syncBounds(doc.accessors[attrs.POSITION], active.pos);
-    doc.asset.extras.mazatHair.recipe.followStudy = "flow";
+    doc.asset.extras.mazatHair.recipe.followStudy = study;
     const raw = packAvatar(doc, [binary], binary.byteLength);
     const result = metrics(raw);
     assert.ok(result.triangles < 30000);
-    const checked = verify(rest(key, "cel", dye).model, readAvatar(raw), m);
-    const target = resolve(out, "vrm", "flow-" + key + "-" + dye);
+    const checked = verify(rest(key, "cel", dye).model, readAvatar(raw), m, study);
+    const target = resolve(out, "vrm", study + "-" + key + "-" + dye);
     writeFileSync(target + ".vrm", raw);
     writeFileSync(target + ".json", JSON.stringify(result));
     console.log(

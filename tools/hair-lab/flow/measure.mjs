@@ -69,11 +69,11 @@ function same(points, q) {
 }
 const length = (p, a, b) =>
   Math.sqrt((p[a] - p[b]) ** 2 + (p[a + 1] - p[b + 1]) ** 2 + (p[a + 2] - p[b + 2]) ** 2);
-export function rig(name, frames, step = 2) {
+export function rig(name, frames, step = 2, clip) {
   assert.ok(lockStudy);
   const m = rest(name),
     { model, pos, joints, weights, parts } = m;
-  const data = JSON.parse(readFileSync(resolve(folder, "flow", name + ".json")));
+  const data = JSON.parse(readFileSync(resolve(folder, "flow", (clip ? name + "-" + clip : name) + ".json")));
   assert.ok(data.length === 120 && data.every((x, i) => x.i === i), "Record a complete turn first");
   const series = [];
   for (const { i, hair, body } of data.filter((s) => !frames || frames.includes(s.i))) {
@@ -87,7 +87,7 @@ export function rig(name, frames, step = 2) {
       first = false;
       return points;
     });
-    series.push({ i, depth, a: hair.a });
+    series.push({ i, depth, a: hair.a, body: body.a });
   }
   const tests = [],
     ids = [];

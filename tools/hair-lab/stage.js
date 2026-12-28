@@ -334,7 +334,8 @@ function pointsInMotion({ ids, frames = 1 }) {
 }
 // Pose matrices let the rig check try many weight distributions against
 // exactly the same spring state without re-running the browser solver.
-function motionBasis({ frames }) {
+async function motionBasis({ frames, clip }) {
+  const step = clip ? await (await import("./flow/play.js")).exercise(state, clip) : null;
   const { hair, vrm } = state;
   let body;
   vrm.scene.getObjectByName("Body").traverse((o) => {
@@ -359,14 +360,37 @@ function motionBasis({ frames }) {
   };
   const samples = [];
   for (let i = 0; i <= Math.max(...frames); i++) {
-    aim({ time: i / 30, step: i ? 1 / 30 : 0 });
+    if (step) step(i);
+    else aim({ time: i / 30, step: i ? 1 / 30 : 0 });
     if (!frames.includes(i)) continue;
     vrm.scene.updateMatrixWorld(true);
     samples.push({ i, hair: get(hair), body: get(body) });
   }
   return samples;
 }
+// Capture a selected frame of the same motion used in the fit checks.
+async function cue({ clip }) {
+  state.stepClip = await (await import("./flow/play.js")).exercise(state, clip);
+  state.clip = clip;
+  state.index = 0;
+}
+function stepClip({ i, clip, ...options }, extent = false) {
+  if (clip !== state.clip || !state.stepClip || i !== state.index)
+    throw new Error("Expected the next frame of " + clip);
+  state.stepClip(state.index++);
+  state.vrm.scene.updateMatrixWorld(true);
+  // A nonzero time and no step keep the current pose when aiming.
+  const view = { ...options, time: 1, step: 0 };
+  return extent ? measure({ views: [view], stride: 1 })[0] : frame(view);
+}
+async function clipBounds({ views }) {
+  await cue(views[0]);
+  return views.map((v) => stepClip(v, true));
+}
 window.study = {
+  cue,
+  stepClip,
+  clipBounds,
   motionBasis,
   pointsInMotion,
   inspectSection,

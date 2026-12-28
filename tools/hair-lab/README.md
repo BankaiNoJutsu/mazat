@@ -2,6 +2,31 @@
 
 This is an internal hairstyle authoring tool. The editor, templates and public catalog have no dependency on it. Run the commands from the repository root.
 
+## Stride · Arm clearance during movement
+
+This comparison uses the Flow and Stride VRMs in six paired views of each cut. Run and Side are the same run. A tap enlarges one side, holding compares the other, and **Check for clipping** opens a frame strip. Tap a row to visit the next marked frame. The gallery reads only the selected clip. It carries no model or animation data.
+
+Build Flow first. Use these commands for a separate gallery at `exports/hair-lab-03/stride/review/index.html`.
+
+```powershell
+$env:MAZAT_HAIR_STUDY = "03"
+node tools/hair-lab/flow/export.mjs --stride
+node tools/hair-lab/fold/contacts.mjs --stride
+node tools/hair-lab/flow/basis.mjs --activities
+node tools/hair-lab/flow/basis.mjs --more
+node tools/hair-lab/flow/activities-check.mjs
+node tools/hair-lab/flow/activities-check.mjs --more
+node tools/hair-lab/flow/framing.mjs
+node tools/hair-lab/flow/film.mjs --stride
+node tools/hair-lab/flow/package.mjs --stride
+node tools/hair-lab/flow/test.mjs --stride --webkit
+```
+
+- `stride.mjs` bends the bundle around the path of the arm. The volumes and heights are hand tuned on Yvette. All locks in a bundle share the bend, including the short subdivisions. Only the outer face-framing locks on Long Layers have an extra clearance at the shoulder. Stride keeps the Flow bones, four weights per vertex and springs. It needs no playback code.
+- The pose cache uses two spring updates per 30 fps frame and compares the computed skinning to samples from Three.js. Regenerate after changing outfits, skeletons, springs or animation. Each take is up to four seconds. Walking and running loop. Other actions stop before the first loop. The second set of clips exposed problems in the first fit, so both sets informed the result.
+- `activities.json` and `additional.json` in the Flow output folder give the history, peak frame, affected sections and body groups. Counts are per frame with at least one detected crossing, even when hidden. The check tests the edges of triangles on the long hair sections against body and garment triangles in both directions. It samples the glTF alpha mask where they intersect. The scalp, tangencies, coplanar surfaces, hair against hair, intersections between frames and the apparent size of the defect are outside this check.
+- On the two study exports, Stride still crosses the arms in the kick and punch. Increasing the permanent offset to avoid every action would change the resting silhouette. These clips are included to show the limit of this fit.
+
 ## Flow · High Pigtails and Long Layers
 
 The **Lab 05** side is the Cel export. **Flow** changes the drape of the long sections and the transition between head and shoulder motion. **Detail** on High Pigtails shows the tapered return strand, the new color join and its attached offshoot. Tap either half to enlarge it. Hold the enlarged view to see the other version. **Key pose** pauses on an example. **Copy frame link** includes the cut, angle, frame and selected side. The link to Lab 05 opens the four original comparisons with the editor and references.

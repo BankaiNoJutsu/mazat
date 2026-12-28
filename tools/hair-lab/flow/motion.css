@@ -173,7 +173,7 @@ i {
   color: var(--sub);
   font-weight: 650;
 }
-.legend [data-show="flow"] {
+.legend button:last-child {
   color: var(--gold);
 }
 #screen:not([data-view="both"]) .legend {
@@ -212,7 +212,10 @@ i {
 #cover {
   inset: 0;
   width: 100%;
-  height: auto;
+  /* Reserve the exact paired aspect before WebKit initializes its decoder. */
+  height: 100%;
+  aspect-ratio: 30 / 19;
+  object-fit: fill;
   display: block;
   pointer-events: none;
 }
@@ -230,8 +233,8 @@ i {
 #screen:not([data-view="both"]) #cover {
   width: 200%;
 }
-#screen[data-view="flow"] #strip video,
-#screen[data-view="flow"] #cover {
+#screen[data-zoom="right"] #strip video,
+#screen[data-zoom="right"] #cover {
   transform: translateX(-50%);
 }
 #screen:not([data-view="both"]) .rule {
@@ -409,12 +412,12 @@ i {
 #screen:not([data-view="both"]) .legend button:not(#both) svg {
   display: none;
 }
-#screen[data-peek="cel"] #strip video,
-#screen[data-peek="cel"] #cover {
+#screen[data-compare="left"] #strip video,
+#screen[data-compare="left"] #cover {
   transform: translateX(0);
 }
-#screen[data-peek="flow"] #strip video,
-#screen[data-peek="flow"] #cover {
+#screen[data-compare="right"] #strip video,
+#screen[data-compare="right"] #cover {
   transform: translateX(-50%);
 }
 #mirror {
@@ -515,5 +518,78 @@ i {
   }
   #screen:not([data-view="both"]) #strip {
     min-width: 0;
+  }
+}
+
+.actions #angles button {
+  padding: 0 8px;
+  font-size: 13px;
+}
+#diagnostic {
+  font-size: 13px;
+  border-top: 1px solid var(--line);
+  margin-top: 14px;
+  color: var(--sub);
+  padding-bottom: 10px;
+  grid-column: 1/-1;
+}
+#diagnostic summary {
+  cursor: pointer;
+  font-weight: 560;
+  line-height: 46px;
+}
+#diagnostic button {
+  display: flex;
+  width: 100%;
+  padding: 0;
+  height: 40px;
+  font-size: 12px;
+  line-height: 1;
+  gap: 12px;
+}
+#diagnostic button:not([disabled]):hover {
+  color: var(--gold);
+}
+#diagnostic strong {
+  width: 40px;
+  text-align: left;
+  color: var(--ink);
+}
+#diagnostic button span:first-of-type {
+  position: relative;
+  flex: 1;
+  height: 7px;
+  border-radius: 5px;
+}
+#diagnostic button span:first-of-type::after {
+  content: "";
+  position: absolute;
+  inset: -5px auto -5px var(--cursor);
+  background: #fff;
+  width: 2px;
+  border-radius: 3px;
+  transform: translateX(-1px);
+  box-shadow: 0 1px 3px #16161a;
+}
+#diagnostic button span:last-child {
+  width: 74px;
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+#diagnostic p {
+  line-height: 1.55;
+  margin-top: 7px;
+  color: #a7a6b3;
+}
+@media (max-width: 745px) {
+  .actions #angles button {
+    padding: 0 4px;
+    font-size: 12px;
+  }
+}
+@media (max-width: 360px), (orientation: landscape) and (max-height: 540px) {
+  .actions #angles button {
+    padding: 0 2px;
+    font-size: 11px;
   }
 }

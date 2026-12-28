@@ -5,6 +5,88 @@
     screen = $("screen"),
     slider = $("scrub");
   const controls = [...document.querySelectorAll("#transport button, #transport input"), $("peak")];
+  const actions = window.mazatStride;
+  const [left, right] = actions ? ["flow", "stride"] : ["cel", "flow"];
+  const names = { cel: "Lab 05", flow: "Flow", stride: "Stride" };
+  const entry = (k, v) => actions?.find((s) => s.key === k && s.view === v);
+  const bars = [];
+  if (actions) {
+    document.body.classList.add("actions");
+    const views = $("angles");
+    views.setAttribute("aria-label", "Movement");
+    views.replaceChildren(
+      ...actions
+        .filter((row) => row.key === "tails")
+        .map((s) => {
+          const button = document.createElement("button");
+          button.dataset.id = s.view;
+          button.textContent = s.label;
+          return button;
+        }),
+    );
+    for (const [i, button] of [...document.querySelectorAll(".legend button:not(#both)")].entries()) {
+      const side = i ? right : left;
+      button.dataset.show = side;
+      button.firstChild.textContent = names[side] + " ";
+      button.setAttribute("aria-label", "Enlarge " + names[side]);
+    }
+    // Bars are a count of affected frames, never an estimate of the
+    // exposed area. Each button goes directly to the next crossing.
+    const details = document.createElement("details");
+    details.id = "diagnostic";
+    const summary = document.createElement("summary");
+    summary.textContent = "Check for clipping";
+    details.append(summary);
+    for (const side of [left, right]) {
+      const jump = document.createElement("button"),
+        track = document.createElement("span"),
+        amount = document.createElement("span");
+      const name = document.createElement("strong");
+      name.textContent = names[side];
+      jump.append(name, track, amount);
+      details.append(jump);
+      bars.push({ jump, track, amount, side });
+    }
+    const info = document.createElement("p");
+    info.textContent =
+      "Orange marks frames where the long locks intersect the body or outfit, including hidden areas. Tap a row to jump to the next mark.";
+    details.append(info);
+    $("instruction").after(details);
+  }
+  function mark(sample) {
+    if (!sample) return;
+    bars.forEach(({ jump, track, amount, side }, i) => {
+      const band = sample.bands[i];
+      const hits = band.split("1").length - 1;
+      amount.textContent = hits + " / " + sample.count;
+      jump.disabled = !hits;
+      jump.setAttribute(
+        "aria-label",
+        names[side] +
+          ", " +
+          hits +
+          " of " +
+          sample.count +
+          " frames with crossings" +
+          (hits ? ". Next crossing" : ""),
+      );
+      jump.onclick = () => {
+        if (strip.dataset.state !== "ready") return;
+        const after = band.indexOf("1", frame + 1);
+        seek(after === -1 ? band.indexOf("1") : after);
+      };
+      const colors = [...band].map(
+        (v, j) =>
+          (v === "1" ? "#ffa475" : "#383943") +
+          " " +
+          (100 * j) / band.length +
+          "% " +
+          (100 * (j + 1)) / band.length +
+          "%",
+      );
+      track.style.backgroundImage = "linear-gradient(90deg," + colors.join(",") + ")";
+    });
+  }
   const poster = { tails: { back: 27, side: 64, join: 64 }, layers: { back: 64, side: 27, join: 26 } };
   const text = {
     tails: {
@@ -18,6 +100,11 @@
       join: "Watch the change of direction below the ear. Flow spreads the turn over a longer stretch of hair.",
     },
   };
+  if (actions)
+    for (const s of actions) {
+      poster[s.key][s.view] = s.frame;
+      text[s.key][s.view] = s.hint;
+    }
   const clips = new Map(),
     rates = [1, 0.5, 0.25];
   let generation = 0,
@@ -27,7 +114,7 @@
     bookmark,
     rate = 0,
     raf;
-  const clamp = (n) => Math.max(0, Math.min(119, n));
+  const clamp = (n) => Math.max(0, Math.min(Number(slider.max), n));
   const link = () => "#" + [key, angle, frame, screen.dataset.view].join("/");
   function save() {
     if (location.hash === link()) return;
@@ -42,12 +129,13 @@
   function view(lane) {
     cancelPeek();
     screen.dataset.view = lane;
+    screen.dataset.zoom = lane === right ? "right" : lane === left ? "left" : "both";
     $("instruction").textContent =
       lane === "both" ? "Tap either side to enlarge." : "Hold on the hair to compare. Tap to show both.";
     $("both").hidden = lane === "both";
     selected(".legend button", "show", lane);
-    $("zoomL").setAttribute("aria-label", lane === "both" ? "Enlarge Lab 05" : "Show both");
-    $("zoomR").setAttribute("aria-label", lane === "both" ? "Enlarge Flow" : "Show both");
+    $("zoomL").setAttribute("aria-label", lane === "both" ? "Enlarge " + names[left] : "Show both");
+    $("zoomR").setAttribute("aria-label", lane === "both" ? "Enlarge " + names[right] : "Show both");
     save();
   }
   for (const el of document.querySelectorAll(".legend button"))
@@ -59,6 +147,7 @@
     clearTimeout(hold);
     start = null;
     delete screen.dataset.peek;
+    delete screen.dataset.compare;
     $("mirror").hidden = true;
   }
   strip.addEventListener("pointerdown", (e) => {
@@ -66,9 +155,10 @@
     if (screen.dataset.view === "both" || !e.isPrimary || e.button !== 0) return;
     start = [e.clientX, e.clientY];
     hold = setTimeout(() => {
-      const lane = screen.dataset.view === "cel" ? "flow" : "cel";
+      const lane = screen.dataset.view === left ? right : left;
+      screen.dataset.compare = lane === left ? "left" : "right";
       screen.dataset.peek = lane;
-      $("mirror").textContent = lane === "cel" ? "Lab 05" : "Flow";
+      $("mirror").textContent = names[lane];
       $("mirror").hidden = false;
     }, 180);
   });
@@ -92,13 +182,15 @@
   document.addEventListener("pointercancel", cancelPeek);
   window.addEventListener("blur", cancelPeek);
   strip.oncontextmenu = (e) => e.preventDefault();
-  $("zoomL").onclick = () => view(screen.dataset.view === "both" ? "cel" : "both");
-  $("zoomR").onclick = () => view(screen.dataset.view === "both" ? "flow" : "both");
+  $("zoomL").onclick = () => view(screen.dataset.view === "both" ? left : "both");
+  $("zoomR").onclick = () => view(screen.dataset.view === "both" ? right : "both");
   const actual = () => clamp(Math.floor(video.currentTime * 30 + 0.001));
   function stamp(n) {
     frame = clamp(n);
     slider.value = String(frame);
-    slider.setAttribute("aria-valuetext", "Frame " + frame + " of 119");
+    if (bars.length)
+      $("diagnostic").style.setProperty("--cursor", ((frame + 0.5) / (Number(slider.max) + 1)) * 100 + "%");
+    slider.setAttribute("aria-valuetext", "Frame " + frame + " of " + slider.max);
     $("time").textContent = (frame / 30).toFixed(2) + " s";
   }
   function tick() {
@@ -182,6 +274,9 @@
     video.load();
     key = k;
     angle = v;
+    const sample = entry(k, v);
+    slider.max = String(sample ? sample.count - 1 : 119);
+    mark(sample);
     stamp(n);
     view(lane);
     const title = k === "tails" ? "High Pigtails" : "Long Layers";
@@ -198,14 +293,21 @@
     const slug = k + "-" + v;
     $("cover").src = slug + ".jpg";
     $("cover").alt =
-      title + ", " + (v === "join" ? "close detail" : v) + ", Lab 05 on the left and Flow on the right";
+      title +
+      ", " +
+      (v === "join" ? "close detail" : v) +
+      ", " +
+      names[left] +
+      " on the left and " +
+      names[right] +
+      " on the right";
     const movie = slug + ".mp4";
     function still() {
       if (token !== generation) return;
       state("poster");
       stamp(poster[k][v]);
       save();
-      $("message").textContent = "Showing the key pose. Select the angle again to retry video.";
+      $("message").textContent = "Showing the key pose. Tap the selected tab to retry video.";
     }
     let src = movie;
     if (!direct)
@@ -234,12 +336,20 @@
   function navigate() {
     const [k, v, i, lane] = location.hash.slice(1).split("/");
     const cut = k === "layers" ? "layers" : "tails";
-    const view = ["back", "side", "join"].includes(v) ? v : cut === "tails" ? "back" : "side";
+    const view = actions
+      ? entry(cut, v)
+        ? v
+        : "run"
+      : ["back", "side", "join"].includes(v)
+        ? v
+        : cut === "tails"
+          ? "back"
+          : "side";
     select(
       cut,
       view,
-      /^\d{1,3}$/.test(i) ? clamp(Number(i)) : poster[cut][view],
-      ["cel", "flow"].includes(lane) ? lane : "both",
+      /^\d{1,3}$/.test(i) ? Number(i) : poster[cut][view],
+      [left, right].includes(lane) ? lane : "both",
     );
   }
   for (const el of document.querySelectorAll("#cuts button, #angles button")) {
@@ -249,12 +359,14 @@
       if (k === key && v === angle && strip.dataset.state === "ready") return;
       tick();
       const wasPlaying = !video.paused || !!bookmark?.resume;
-      select(k, v, frame, screen.dataset.view, wasPlaying);
+      const retain =
+        !actions || v === angle || (["side", "run"].includes(angle) && ["side", "run"].includes(v));
+      select(k, v, retain ? frame : poster[k][v], screen.dataset.view, wasPlaying);
     };
   }
   video.onplay = video.onpause = playing;
-  $("prev").onclick = () => seek(frame ? frame - 1 : 119);
-  $("next").onclick = () => seek((frame + 1) % 120);
+  $("prev").onclick = () => seek(frame ? frame - 1 : Number(slider.max));
+  $("next").onclick = () => seek((frame + 1) % (Number(slider.max) + 1));
   $("peak").onclick = () => seek(poster[key][angle]);
   $("play").onclick = toggle;
   $("speed").onclick = () => {

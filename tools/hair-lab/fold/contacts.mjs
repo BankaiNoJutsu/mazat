@@ -59,7 +59,7 @@ function relative({ vertex, indices, bary }, point) {
 }
 async function track(run, key) {
   const { h } = cut(key);
-  const id = (flow && ["tails", "layers"].includes(key) ? "flow-" : "cel-") + key + "-honey";
+  const id = (flow && ["tails", "layers"].includes(key) ? follow + "-" : "cel-") + key + "-honey";
   const model = readAvatar(readFileSync(resolve(folder, "vrm", id + ".vrm")));
   const ix = stream(model, mesh(model.doc).indices);
   assert.ok(
@@ -151,7 +151,8 @@ async function track(run, key) {
   });
 }
 assert.ok(lockStudy, "Use the Lab 03 exports");
-const flow = process.argv.includes("--flow");
+const follow = process.argv.includes("--stride") ? "stride" : "flow";
+const flow = follow === "stride" || process.argv.includes("--flow");
 const output = [];
 await stage(async (run) => {
   for (const k of flow ? ["tails", "layers"] : cuts) output.push(...(await track(run, k)));
@@ -159,7 +160,10 @@ await stage(async (run) => {
 assert.equal(output.length, flow ? 12 : 20, "Check all custom joins");
 assert.ok(output.every((r) => r.frames === 120 && r.pts > 0));
 writeFileSync(
-  resolve(folder, flow ? "flow/contacts.json" : "contacts.json"),
+  resolve(
+    folder,
+    flow ? (follow === "stride" ? "flow/stride-contacts.json" : "flow/contacts.json") : "contacts.json",
+  ),
   JSON.stringify(output, null, 2),
 );
 console.log(
