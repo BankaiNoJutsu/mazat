@@ -16,6 +16,7 @@ import { attach } from "./join.mjs";
 
 export function cel(key, params, edits, handles = {}, treatment = {}) {
   const design = cut(key, params, edits);
+  treatment.prepare?.(design);
   let pairs;
   const job = finishDraft(design, (guide, sample) => {
     graphic(guide, sample, 0.84);

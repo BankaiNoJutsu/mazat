@@ -2,6 +2,83 @@
 
 This is an internal hairstyle authoring tool. The editor, templates and public catalog have no dependency on it. Run the commands from the repository root.
 
+## Lab 09 · Shaping custom locks
+
+Start with **Tousled Shag** and **Long Layers** at a three-quarter angle. Switch between **Smooth** and **Shaped**. Open **Locks → Single lock** to judge the edge, **Group** to see how the smaller locks separate and **In place** to see the complete cut. On Shaped, **Original paint** restores the previous shading on the same geometry. **Motion** keeps the clips synchronized. High Pigtails uses the Tucked crown from Lab 08 throughout. The other three cuts start from Lab 07.
+
+Open **Compare automatic fits on sketches and haircuts**. **Sketches** shows four independent strokes with no named profiles or hairstyle-specific paint. In **Edges**, the dotted line traces the original drawing. Rotate the group to check the other side.
+
+**On haircuts** holds the original paint constant. Compare **Original**, **Automatic** and **Directed** on the same face, group or single lock. Automatic uses `fit=auto` on the selected area without individual settings. Directed is Shaped with Original paint enabled. On narrow screens use the three buttons to switch in place.
+
+### Try a new lock
+
+These authoring commands need the normal checkout, dependencies and a local Chrome installation. They work without the earlier gallery exports. Available cuts are `shag`, `layers`, `curve` and `tails`.
+
+```sh
+node tools/hair-lab/sketch.mjs layers --shape --locks
+node tools/hair-lab/sketch.mjs layers --smooth "lock=silk curl 1" bend=7 twist=12 tone=honey
+node tools/hair-lab/sketch.mjs curve --shape "lock=center veil" bend=6 width=.94 fit=auto tone=honey
+node tools/hair-lab/sketch.mjs shag --shape tone=honey
+node tools/hair-lab/sketch.mjs layers --shape profile=path/to/profiles.json
+```
+
+- Start with `--shape fit=auto` for a new stroke. This finds the simplest cubic spline that stays close to the drawing. It tries 4, 6, 8, 10 and 12 control points. Use `fit=arc` for a single sweep or `fit=wave` for a return. Omit `lock=` with a fit to try every editable stroke on a cut.
+- Use `--smooth` for an existing contour that only needs small bumps removed. Both Smooth and the automatic fits preserve the root and tip sections. They work on the edges, ridge and underside together. The original triangle count, UVs and seam stay intact. On an assembled cut, nearby surfaces limit movement near the root. This fades toward the tip.
+- Use `--shape` alone to see the directed study. It targets 52 front and temple locks across the four cuts, including their smaller strands. These profiles can redirect the tip. A selected lock includes its parent and the parent's attached tips. The left and right sides have separate names.
+- For a custom profile, supply one JSON object keyed by the exact names from `--locks`. For instance, `{"silk curl 1":{"fit":"wave","radius":0.05}}` fits one curl. For direct control, see the `exit` direction and optional tip `offset` in millimeters, the return curve `knots` and the child `lane` examples in `fair/profiles.mjs`. The checks in `fair/guard.mjs` reject incompatible fields.
+- Compare the sketch and result in `exports/hair-lab-03/sketches/CUT.png`. The left image includes your raw edit and the right shows the finished version. Look in `CUT-locks.json` in that folder for the requested and applied controls, fit strength, worst bend and any fallback. The sketch preview omits the full motion bake. Use the saved gallery exports to judge movement.
+
+### Use a new drawing
+
+For a new hairstyle, draw the whole group with `cutLock` before applying the fit. This lets the brush see its neighbours. In a module under `tools/hair-lab`, use the following after the last stroke and before the mesh is finished, painted or bound.
+
+```js
+import { refine } from "./fair/locks.mjs";
+import { checkFaces } from "./strands/check-faces.mjs";
+
+const report = refine(h, () => ({ fit: "auto" }));
+checkFaces(h);
+```
+
+Use a fresh drawing for each build. The fit updates the supplied geometry once every selected lock has passed. Return `undefined` from the selector for locks to leave alone. Return a profile for a particular stroke to direct the sweep. See `fair/examples.mjs` for complete standalone drawings and `fair/profiles.mjs` for the four directed studies.
+
+### Geometry checks
+
+`fair/solve.mjs` controls sudden changes in direction and curvature while holding the first and last section of the supplied path. `fair/locks.mjs` checks the two edges in 3D, remaining length, tip width, triangle area, winding and crossings between distant rows within a lock. It tries other smoothing strengths or a smaller blend when necessary. The console reports fallbacks. If a legal numeric edit would still fold the surface, `fair/sketch.mjs` tries reducing a single control first. If there is no safe fit it rejects the edit before writing the cut. Check the silhouette from multiple angles and review any change to the intended gesture.
+
+```sh
+node --test tools/hair-lab/fair/test.mjs
+node tools/hair-lab/fair/stress.mjs
+```
+
+The first command includes mirrored inputs, pinned sections and bad surface tests. The second exercises six sets of numeric edits over all 127 editable locks. These commands work without a browser or a previous bake.
+
+### Rebuild the review
+
+Build Labs 07 and 08 first, including their VRMs, recorded poses, flow matrices, reference stills and Tucked crown. The gallery reuses those inputs to show the same characters and cameras. From the repository root run the following in PowerShell.
+
+```powershell
+$env:MAZAT_HAIR_STUDY = "03"
+node tools/hair-lab/fair/trial.mjs honey inlay pearl ink dusk studio --sheet
+node tools/hair-lab/fair/parts.mjs honey inlay pearl ink dusk studio
+node tools/hair-lab/fair/trial.mjs auto honey --sheet
+node tools/hair-lab/fair/parts.mjs auto honey
+node tools/hair-lab/fair/movie.mjs --reuse
+node tools/hair-lab/fair/animation.mjs
+node tools/hair-lab/fair/face.mjs
+node tools/hair-lab/fair/contact.mjs
+node tools/hair-lab/fair/verify.mjs
+node tools/hair-lab/fair/pack.mjs
+node tools/hair-lab/fair/test-view.mjs --webkit --locate
+node tools/hair-lab/strands/locate.mjs path/to/review.json
+```
+
+`trial.mjs` exports Smooth, Shaped with original paint (`form`) and Shaped. The baked positions, normals, skin weights and paint use the existing VRM rig. The solver runs during authoring only. The motion build requires FFmpeg. Omit `--reuse` after changing the renderer. Omit `--webkit` if the optional browser is unavailable. `--locate` checks the exported pins on a still, a kick frame and the isolated curl. It also checks which layer is visible where the upper curl crosses the fringe. Use the last command with a real **Review → Download JSON** file.
+
+`verify.mjs` reopens 72 review exports and four automatic fits in Honey, compares the saved surface to a fresh build, checks invariants across six dyes and checks that the face and animation reports belong to the saved VRMs. The face test covers the selected locks from brow to jaw. The separate contact report compares the two longer cuts against the body and clothing. An overhead reach can still put an arm through the hair. Runtime collisions depend on the receiving engine and its setup.
+
+Only `exports/hair-lab-03/fair/site` is the static review. Keep raw models, motion data and reports outside it.
+
 ## Lab 08 · High Pigtails
 
 Start on Back. **Lab 07** shows the previous part. **Swept** has a narrow, slightly irregular part. **Tucked** turns some of the larger sections through the center and covers a few of the finer lines. On a phone, hold either new version to see the other, or open **Crown** to remove the tails. In that view, **In cut** restores the hairstyle, **Ties** leaves the attachments visible and **Base** shows the underlying surface. Turn through three angles in Honey. The separate **Reference** tab shows Aria under the reference lighting. The link below the notes reopens the matching angle in Lab 07 for comparison with the editor and the earlier motion tests.
