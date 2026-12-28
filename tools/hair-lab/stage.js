@@ -143,7 +143,9 @@ function aim({ az = 0, pitch = 0, mode = "full", time = 0, step = 0, focus, cent
 function frame(options) {
   const { file = "webp", quality = 0.948 } = options;
   aim(options);
+  if (options.sun) state.pass.update(null, new T.Vector3(...options.sun));
   state.pass.render(camera);
+  if (options.sun) state.pass.update();
   const w = out.width,
     h = out.height;
   const bg = ctx.createRadialGradient(w * 0.47, h * 0.46, 0, w * 0.47, h * 0.46, h * 0.74);
@@ -311,4 +313,69 @@ function frameSection({ points, az, pitch = 0, pad = 1.26 }) {
   if (!Number.isFinite(span) || !span) throw Error("Empty section");
   return { az, pitch, focus: [c.y, c.z, span], centerX: c.x };
 }
-window.study = { inspectSection, frameSection, load, frame, proof, inspect, measure, displacement, diptych };
+// Sample actual animated positions without stopping, rendering or resetting springs between frames.
+function pointsInMotion({ ids, frames = 1 }) {
+  const { hair, vrm } = state;
+  if (!ids.every((i) => Number.isInteger(i) && i >= 0 && i < hair.geometry.attributes.position.count))
+    throw Error("Invalid tracked vertex");
+  const p = new T.Vector3();
+  return Array.from({ length: frames }, (_, i) => {
+    aim({ time: i / 30, step: i ? 1 / 30 : 0 });
+    vrm.scene.updateMatrixWorld(true);
+    const result = [];
+    for (const id of ids)
+      hair
+        .getVertexPosition(id, p)
+        .applyMatrix4(hair.matrixWorld)
+        .multiplyScalar(1000)
+        .toArray(result, result.length);
+    return result;
+  });
+}
+// Pose matrices let the rig check try many weight distributions against
+// exactly the same spring state without re-running the browser solver.
+function motionBasis({ frames }) {
+  const { hair, vrm } = state;
+  let body;
+  vrm.scene.getObjectByName("Body").traverse((o) => {
+    if (o.isSkinnedMesh && !body) body = o;
+  });
+  const bind = new T.Matrix4();
+  const get = (mesh) => {
+    const a = mesh.skeleton.bones.map((bone, i) => {
+      bind
+        .copy(mesh.matrixWorld)
+        .multiply(mesh.bindMatrixInverse)
+        .multiply(bone.matrixWorld)
+        .multiply(mesh.skeleton.boneInverses[i])
+        .multiply(mesh.bindMatrix);
+      return bind.toArray();
+    });
+    // Retain independent sample points from Three's built-in path.
+    const points = [80, 500, 1150].map((i) =>
+      mesh.getVertexPosition(i, new T.Vector3()).applyMatrix4(mesh.matrixWorld).toArray(),
+    );
+    return { a, points };
+  };
+  const samples = [];
+  for (let i = 0; i <= Math.max(...frames); i++) {
+    aim({ time: i / 30, step: i ? 1 / 30 : 0 });
+    if (!frames.includes(i)) continue;
+    vrm.scene.updateMatrixWorld(true);
+    samples.push({ i, hair: get(hair), body: get(body) });
+  }
+  return samples;
+}
+window.study = {
+  motionBasis,
+  pointsInMotion,
+  inspectSection,
+  frameSection,
+  load,
+  frame,
+  proof,
+  inspect,
+  measure,
+  displacement,
+  diptych,
+};

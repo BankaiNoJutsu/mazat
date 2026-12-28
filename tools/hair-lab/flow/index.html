@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#141419" />
+    <meta name="robots" content="noindex,nofollow,noarchive" />
+    <title>Mazat · Hair in motion</title>
+    <link rel="icon" href="fawn.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="motion.css" />
+    <script src="motion.js" defer></script>
+  </head>
+  <body>
+    <svg style="display: none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+      <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4L20 12 6 20Z" /></symbol>
+      <symbol id="i-pause" viewBox="0 0 24 24">
+        <path d="M7 5v14M17 5v14" stroke-width="5" stroke-linecap="butt" />
+      </symbol>
+      <symbol id="i-next" viewBox="0 0 24 24"><path d="M17 5v14M6 5l7 7-7 7" /></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24">
+        <path
+          d="M10.6 7.3 13.2 4.7a4.4 4.4 0 0 1 6.2 6.2l-2.6 2.6M7.2 10.4l-2.6 2.7a4.4 4.4 0 0 0 6.2 6.2l2.6-2.6M8.8 15.2l6.4-6.4"
+        />
+      </symbol>
+      <symbol id="i-up" viewBox="0 0 24 24"><path d="M6 18 18 6H7m11 0v11" /></symbol>
+      <symbol id="i-zoom" viewBox="0 0 24 24">
+        <circle cx="10" cy="10" r="6.8" />
+        <path d="M15 15 21 21M10 7v6M7 10h6" />
+      </symbol>
+      <symbol id="i-both" viewBox="0 0 24 24">
+        <rect x="2" y="4.5" width="20" height="15" rx="2.5" />
+        <path d="M12 5v14" />
+      </symbol>
+    </svg>
+    <main>
+      <header>
+        <h1><img src="fawn.svg" width="30" height="30" alt="" />Mazat <span>Hair in motion</span></h1>
+        <a id="lab" href="https://hair-studio-05.mazat-study-b0464cbd2e864a.pages.dev/"
+          >Lab 05 <svg><use href="#i-up" /></svg
+        ></a>
+      </header>
+      <div class="toolbar">
+        <div id="cuts" class="group" role="group" aria-label="Cut">
+          <button data-id="tails" aria-pressed="true"><i></i>High Pigtails</button
+          ><button data-id="layers" aria-pressed="false"><i></i>Long Layers</button>
+        </div>
+        <div id="angles" class="group" role="group" aria-label="Angle">
+          <button data-id="back" aria-pressed="true">Back</button>
+          <button data-id="side" aria-pressed="false">Side</button>
+          <button data-id="join" aria-pressed="false">Detail</button>
+        </div>
+      </div>
+      <section id="screen" data-view="both" aria-label="Compare hair motion">
+        <div class="legend">
+          <button data-show="cel" aria-label="Enlarge Lab 05">
+            Lab 05 <svg><use href="#i-zoom" /></svg>
+          </button>
+          <button id="both" data-show="both" hidden>
+            <svg><use href="#i-both" /></svg>Compare
+          </button>
+          <button data-show="flow" aria-label="Enlarge Flow">
+            Flow <svg><use href="#i-zoom" /></svg>
+          </button>
+        </div>
+        <div id="strip" data-state="busy">
+          <video
+            muted
+            playsinline
+            loop
+            preload="auto"
+            disablepictureinpicture
+            aria-label="Matched head turns"
+          ></video>
+          <img id="cover" alt="Lab 05 and Flow" width="1080" height="684" />
+          <div class="rule"></div>
+          <button id="zoomL" aria-label="Enlarge left view"></button
+          ><button id="zoomR" aria-label="Enlarge right view"></button>
+        </div>
+        <div id="mirror" hidden></div>
+      </section>
+      <div id="transport" role="group" aria-label="Playback">
+        <button id="play" aria-label="Play" disabled>
+          <svg><use href="#i-play" /></svg>
+        </button>
+        <button id="prev" aria-label="Previous frame" disabled>
+          <svg><use href="#i-next" /></svg>
+        </button>
+        <input type="range" min="0" max="119" step="1" value="27" aria-label="Frame" id="scrub" disabled />
+        <button id="next" aria-label="Next frame" disabled>
+          <svg><use href="#i-next" /></svg>
+        </button>
+        <button id="speed" aria-label="Change playback speed" disabled>1×</button>
+      </div>
+      <div class="under">
+        <button id="peak">Key pose</button><output for="scrub" id="time">0.90 s</output>
+        <button id="copy">
+          <svg><use href="#i-copy" /></svg>Copy frame link
+        </button>
+      </div>
+      <p id="message" role="status"></p>
+      <input id="manual" aria-label="Select this frame link" type="text" readonly hidden />
+      <p id="hint">Watch the bend below the tie as the head turns.</p>
+      <p id="instruction">Tap either side to enlarge.</p>
+    </main>
+  </body>
+</html>

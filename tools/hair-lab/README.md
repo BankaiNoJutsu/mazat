@@ -2,6 +2,41 @@
 
 This is an internal hairstyle authoring tool. The editor, templates and public catalog have no dependency on it. Run the commands from the repository root.
 
+## Flow · High Pigtails and Long Layers
+
+The **Lab 05** side is the Cel export. **Flow** changes the drape of the long sections and the transition between head and shoulder motion. **Detail** on High Pigtails shows the tapered return strand, the new color join and its attached offshoot. Tap either half to enlarge it. Hold the enlarged view to see the other version. **Key pose** pauses on an example. **Copy frame link** includes the cut, angle, frame and selected side. The link to Lab 05 opens the four original comparisons with the editor and references.
+
+Build Study 05 first. These commands create a separate local viewer at `exports/hair-lab-03/flow/review/index.html`. The six pairs are silent H.264 clips. Each clip has one timeline so the halves stay in sync. The source VRMs and diagnostics stay outside the viewer.
+
+```powershell
+$env:MAZAT_HAIR_STUDY = "03"
+node tools/hair-lab/fold/relight.mjs
+node tools/hair-lab/flow/export.mjs
+node tools/hair-lab/flow/basis.mjs
+node tools/hair-lab/flow/measure.mjs
+node tools/hair-lab/fold/contacts.mjs
+node tools/hair-lab/fold/contacts.mjs --flow
+node tools/hair-lab/flow/check.mjs
+node tools/hair-lab/flow/film.mjs
+node tools/hair-lab/flow/package.mjs
+node tools/hair-lab/flow/test.mjs --webkit
+node tools/hair-lab/flow/sheet.mjs
+```
+
+### Editing an attachment
+
+- Use `flow/pilot.mjs` for the two fits. The profiles are tuned to these Yvette study exports. The shoulder heights and clearances are in millimeters. The first and last weights return to the original rig. The output uses the existing joints and four normalized influences per vertex.
+- Use `taperRoot` for the thickness of the buried end. The return strand separates from the larger lock over several rings. Its lighting and pigment come from the supporting surface through `coat` in `flow/export.mjs`.
+- Use `profiles.tails.trace` to seat the small split. Set `at` along the parent and `across` across its front, both from 0 to 1. The tool mirrors the coordinate on the opposite side. `depth` is in millimeters under the face and `fade` is the fraction of the child affected by the position change. `atRoot` finds the actual triangle after fitting. The first ring inherits the interpolated skin weights at that point and the rest of the lock retains its own motion. There is no runtime constraint.
+- Iterate with `node tools/hair-lab/flow/export.mjs tails honey inlay`, then `node tools/hair-lab/flow/film.mjs tails-join`. Rebuild all colors and clips before sharing. Regenerate the pose cache with `basis.mjs` after any change to animation, rig or source exports.
+
+### Reading the checks
+
+- `fold/relight.mjs` holds the four original cuts and cameras fixed while comparing Lab 04 and Cel with four light directions, three views and two dyes. The PNG sheets stay in `relight/`.
+- `flow/analysis.json` measures length changes and **added** bend relative to each version's own rest pose. Length ratios use the same rails selected from the original cut. Bend is measured between successive cross-section centers from 1,052 to 1,451 mm above the origin. The fit check samples draped vertices against a 2 mm depth grid from 850 to 1,340 mm with a 3 mm threshold. An arm in front of the hair can register even when a gap exists. Inspect the paired footage.
+- `contacts.json` and `flow/contacts.json` follow fixed points on the parent through 120 frames. The largest relative shifts can be deep inside the hair. `closePeak` restricts the measurement to sampled points originally within 1 mm of the supporting face. Neither metric measures a visible hole.
+- These checks cover one controlled head turn on one outfit per style. They do not certify other builds, arbitrary animation, hats or bulky outerwear. Run a separate fit pass before using these changes in production.
+
 ## Study 05 · Cel shading and lock joins
 
 **Current** is the editor hairstyle. **Lab 04** and **Cel** use the same custom cut, dye layout, rig, silhouette and outline settings. Cel changes the painted shadows and interior lighting normals. Try **Lock detail** → **Join** on Long Layers to see where the short strand starts. **Isolated** shows the exported pieces without their neighbours. Use **Motion** to compare the same frame. Reference images use different models, cameras and lighting.
