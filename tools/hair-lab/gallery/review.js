@@ -79,7 +79,7 @@
   }
   function getContext() {
     const tone = movie() ? "honey" : state.tone;
-    const time = movie() ? Math.min(239, Math.round(clock.currentTime * 30)) / 30 : null;
+    const time = movie() ? Math.min(239, Math.round(filmTime() * 30)) / 30 : null;
     const origin = stock();
     const name = movie()
       ? "Motion " + time.toFixed(2) + "s"
@@ -202,7 +202,9 @@
       if (lastKey) {
         pause();
         lastKey = "";
+        pendingSeek = null;
         filmRequest++;
+        mediaLoad?.abort();
       }
       showStills(ids, view);
     }
@@ -290,7 +292,7 @@
   function turn(step) {
     if (movie()) {
       pause();
-      seek((clock.currentTime + 8 + step * 0.1) % 8);
+      seek((filmTime() + 8 + step * 0.1) % 8);
       return;
     }
     chosenAngle = true;
@@ -442,7 +444,70 @@
 
   // Both silent films start on the same animation frame. A shared
   // scrubber makes studying the join during quick turns repeatable.
-  let timer;
+  let timer,
+    pendingSeek = null;
+  const filmTime = () => pendingSeek ?? clock.currentTime;
+  // Some static hosts return the entire MP4 on every byte-range request.
+  // Each clip is short. Fetch it once on demand and use a seekable local
+  // Blob so both decoders can reach the exact frame on those hosts too.
+  const streams = new Map();
+  let mediaLoad,
+    directVideo = location.protocol === "file:";
+  function movieURL(id) {
+    const path = "motion/" + id + ".mp4";
+    if (directVideo) return path;
+    if (!streams.has(path)) {
+      const request = fetch(path)
+        .then((response) => {
+          if (!response.ok) throw Error("Video unavailable");
+          return response.blob();
+        })
+        .then((blob) => URL.createObjectURL(blob))
+        .catch((error) => {
+          streams.delete(path);
+          throw error;
+        });
+      // At most eight short clips. The browser releases the blob URLs
+      // when navigating away, including after a back/forward cache entry.
+      streams.set(path, request);
+    }
+    return streams.get(path);
+  }
+  async function openClip(video, id, url, signal) {
+    const open = (src) =>
+      new Promise((resolve, reject) => {
+        const finish = () => {
+          video.onloadedmetadata = null;
+          video.onerror = null;
+          signal.removeEventListener("abort", cancel);
+        };
+        const cancel = () => {
+          finish();
+          reject(Error("Movie changed"));
+        };
+        signal.addEventListener("abort", cancel, { once: true });
+        video.onloadedmetadata = () => {
+          finish();
+          resolve();
+        };
+        video.onerror = () => {
+          finish();
+          reject(Error("Unsupported media source"));
+        };
+        video.preload = "auto";
+        video.src = src;
+        video.load();
+      });
+    try {
+      await open(url);
+    } catch (error) {
+      if (signal.aborted || !url.startsWith("blob:")) throw error;
+      // WebKit builds that delegate playback to a native player may
+      // require an HTTP source. Retry this clip and remember its preference.
+      directVideo = true;
+      await open("motion/" + id + ".mp4");
+    }
+  }
   function setPlaying(playing) {
     paused = !playing;
     $("toggle").setAttribute("aria-label", playing ? "Pause motion" : "Play motion");
@@ -454,7 +519,7 @@
     setPlaying(false);
   }
   function readClock() {
-    const t = clock.currentTime;
+    const t = filmTime();
     updateSlider($("scrub"), t);
     $("clock").textContent = t.toFixed(2) + " / 8 s";
   }
@@ -474,6 +539,7 @@
   async function play() {
     const rev = filmRequest;
     setPlaying(true);
+    if (pendingSeek != null) return;
     try {
       await Promise.all(movies.map((v) => v.play()));
       if (rev !== filmRequest || paused) return;
@@ -487,6 +553,10 @@
   }
   function toggle() {
     $("warning").hidden = true;
+    if (!lastKey && movie()) {
+      render();
+      return;
+    }
     if (paused) play();
     else {
       pause();
@@ -494,7 +564,21 @@
     }
   }
   function seek(t) {
-    for (const v of movies) v.currentTime = Math.min(7.966, t);
+    if (pendingSeek != null) pendingSeek = t;
+    else
+      for (const v of movies) {
+        const target = Math.min(239 / 30, t);
+        // On a freshly opened movie a native WebKit player can report
+        // seeked at zero while showing the first frame. Retry just once.
+        const revision = filmRequest;
+        v.onseeked = () => {
+          if (v.seeking) return;
+          v.onseeked = null;
+          if (paused && revision === filmRequest && Math.abs(v.currentTime - target) > 0.04)
+            v.currentTime = target;
+        };
+        v.currentTime = target;
+      }
     readClock();
     votes.render();
   }
@@ -508,16 +592,23 @@
     for (const m of movies) m.playbackRate = v;
     $("rate").setAttribute("aria-pressed", v === 0.5);
   };
-  function showMotion(ids) {
+  async function showMotion(ids) {
     const k = ids.join(".");
     if (k === lastKey) return;
     lastKey = k;
     request++;
-    filmRequest++;
+    const ticket = ++filmRequest;
+    mediaLoad?.abort();
+    mediaLoad = new AbortController();
     pause();
+    pendingSeek = 0;
+    setPlaying(!matchMedia("(prefers-reduced-motion: reduce)").matches);
     clearTimeout(loading);
     clearTimeout(preload);
     $("waiting").hidden = true;
+    loading = setTimeout(() => {
+      $("waiting").hidden = false;
+    }, 330);
     for (const [i, v] of movies.entries()) {
       stills[i].hidden = true;
       v.hidden = false;
@@ -526,11 +617,32 @@
       v.playsInline = true;
       v.defaultPlaybackRate = $("rate").getAttribute("aria-pressed") === "true" ? 0.5 : 1;
       v.poster = shot(ids[i], 10);
-      v.src = "motion/" + ids[i] + ".mp4";
+      v.onseeked = null;
+      v.removeAttribute("src");
       v.load();
     }
     readClock();
-    if (!matchMedia("(prefers-reduced-motion: reduce)").matches) play();
+    try {
+      const urls = await Promise.all(ids.map(movieURL));
+      if (ticket !== filmRequest) return;
+      await Promise.all(movies.map((v, i) => openClip(v, ids[i], urls[i], mediaLoad.signal)));
+      if (ticket !== filmRequest) return;
+      const frame = pendingSeek;
+      pendingSeek = null;
+      if (frame > 0) seek(frame);
+      if (!paused) play();
+    } catch {
+      if (ticket !== filmRequest) return;
+      lastKey = "";
+      pendingSeek = null;
+      pause();
+      warning("Couldn’t load the comparison. Tap Play to retry.");
+    } finally {
+      if (ticket === filmRequest) {
+        clearTimeout(loading);
+        $("waiting").hidden = true;
+      }
+    }
   }
   function method(key) {
     setPressed("example", key);
