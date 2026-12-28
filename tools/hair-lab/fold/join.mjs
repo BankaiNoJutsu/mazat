@@ -68,7 +68,7 @@ export function join(
   guide,
   child,
   source,
-  { reach = 8, from = 0.335, to = 0.665, strength = 1, edge = 0 } = {},
+  { reach = 8, from = 0.335, to = 0.665, strength = 1, edge = 0, pigment } = {},
 ) {
   if (
     !source ||
@@ -119,7 +119,8 @@ export function join(
   child.sweep = (x, y, z, t, w, u, v, under) => {
     const row = sweep(x, y, z, t, w, u, v, under);
     if (v > to + 1 / n || under) return row;
-    const weight = patch(u, v);
+    const blend = patch(u, v);
+    const weight = pigment ? pigment(blend) : blend;
     if (weight < 0.001) return row;
     const shade = source.sweep(x, y, z, t, w, x0(u, v), y0(u, v), false);
     // Leave the dye index and outline alone. A split can have an intentional
@@ -130,11 +131,11 @@ export function join(
   return { source: source.name, child: child.name, hits };
 }
 
-export function attach(guide, strokes, extra = []) {
+export function attach(guide, strokes, extra = [], pigment) {
   const parts = new Map(guide.parts.map((p) => [p.name, p]));
   const rows = [];
   for (const [name, info] of strokes) if (info.parent) rows.push([name, info.parent]);
   return rows
     .concat(extra)
-    .map(([child, parent, opts]) => join(guide, parts.get(child), parts.get(parent), opts));
+    .map(([child, parent, opts]) => join(guide, parts.get(child), parts.get(parent), { ...opts, pigment }));
 }

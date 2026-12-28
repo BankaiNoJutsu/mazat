@@ -13,7 +13,7 @@ const width = 640,
   height = 720,
   fps = 30,
   frames = 4 * fps;
-const temp = resolve(folder, cel ? "cel-takes" : planes ? "plane-takes" : "light-takes"),
+const temp = resolve(folder, cel ? study + "-takes" : planes ? "plane-takes" : "light-takes"),
   target = resolve(folder, study, "motion");
 assert.ok(lockStudy && args.every((x) => cuts.includes(x) || x === "--proof"));
 for (const dir of [temp, target]) mkdirSync(dir, { recursive: true });

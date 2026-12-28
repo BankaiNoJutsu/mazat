@@ -4,6 +4,7 @@
 // outside the physical surface, so include a small neighbourhood too.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { contours } from "../stack/contours.mjs";
 import { where } from "../fold/ink.mjs";
 import { address } from "./address.mjs";
 import { mapDome, restHit } from "./dome.mjs";
@@ -15,9 +16,10 @@ process.env.MAZAT_HAIR_STUDY = "03";
 const { stage, angles, folder } = await import("../render.mjs");
 const { cuts, stem } = await import("../cases.mjs");
 const planes = process.argv.includes("--planes"),
-  cel = process.argv.includes("--cel");
-if (cel && planes) throw Error("Select one study");
-const args = process.argv.slice(2).filter((x) => x !== "--planes" && x !== "--cel");
+  cel = process.argv.includes("--cel"),
+  layer = process.argv.includes("--layer");
+if ([cel, planes, layer].filter(Boolean).length > 1) throw Error("Select one study");
+const args = process.argv.slice(2).filter((x) => x !== "--layer" && x !== "--planes" && x !== "--cel");
 function readMarks() {
   if (args.length === 4) {
     const [key, view, x, y] = args;
@@ -26,22 +28,28 @@ function readMarks() {
         key,
         view: Number(view),
         spot: { x: Number(x), y: Number(y) },
-        version: cel ? "cel" : planes ? "planes" : "study",
+        version: layer ? "layer" : cel ? "cel" : planes ? "planes" : "study",
         text: "Single point",
       },
     ];
   }
   if (args.length === 1 && args[0] !== "--help") {
     const data = JSON.parse(readFileSync(resolve(args[0]), "utf8").replace(/^\ufeff/, ""));
-    if (!["locks-03", "planes-04", "cel-05"].includes(data.study) || !Array.isArray(data.styles))
-      throw Error("Choose a Hair Lab 03, 04 or 05 feedback export.");
+    if (!["locks-03", "planes-04", "cel-05", "layer-06"].includes(data.study) || !Array.isArray(data.styles))
+      throw Error("Choose a Hair Lab 03, 04, 05 or 06 feedback export.");
     return data.styles.flatMap((s) =>
       s.notes
         .filter((row) => row.spot && row.key === s.key)
         .map((row) => {
           if (data.study === "locks-03") return { ...row, version: "study" };
           if (
-            !(data.study === "cel-05" ? ["cel", "planes"] : ["planes", "matte"]).includes(row.look) ||
+            !(
+              data.study === "layer-06"
+                ? ["layer", "cel"]
+                : data.study === "cel-05"
+                  ? ["cel", "planes"]
+                  : ["planes", "matte"]
+            ).includes(row.look) ||
             !["close", "full"].includes(row.zoom) ||
             !Number.isInteger(row.view) ||
             row.view < 0 ||
@@ -55,7 +63,7 @@ function readMarks() {
   console.log('node tools/hair-lab/strands/locate.mjs "/path/to/Mazat-hair-lab-locks-03.json"');
   console.log("node tools/hair-lab/strands/locate.mjs curve 60 .439 .444");
   console.log(
-    "For a copied mark use --planes for Lab 04 and --cel for Lab 05. Use view id and fractions after Mark.",
+    "For a copied mark use --planes for Lab 04, --cel for Lab 05 or --layer for Lab 06. Use view id and fractions after Mark.",
   );
   return [];
 }
@@ -77,13 +85,14 @@ if (!marks.length) console.log("No marks to locate.");
 else
   await stage(async (run) => {
     for (const key of cuts)
-      for (const version of ["study", "matte", "planes", "cel"]) {
+      for (const version of ["study", "matte", "planes", "cel", "layer"]) {
         const notes = marks.filter((n) => n.key === key && n.version === version);
         if (!notes.length) continue;
         // All swatches share the mesh. Confirm the order of the indexed
         // triangles against the local recipe before attributing a stroke.
         const id = version === "study" ? stem(key, true) : version + "-" + key + "-honey",
-          { h } = version === "cel" || version === "planes" ? revised(key) : draft(key);
+          { h } =
+            version === "layer" || version === "cel" || version === "planes" ? revised(key) : draft(key);
         const model = readAvatar(readFileSync(resolve(folder, "vrm", id + ".vrm")));
         const node = model.doc.nodes.find((n) => n.name === "Hair" && n.mesh != null);
         const primitive = model.doc.meshes[node.mesh].primitives[0];
@@ -165,19 +174,49 @@ else
               console.log(
                 "Edit with node tools/hair-lab/sketch.mjs " +
                   key +
-                  (version === "cel"
-                    ? " --cel"
-                    : version === "planes"
-                      ? " --planes"
-                      : version === "matte"
-                        ? " --matte"
-                        : "") +
+                  (version === "layer"
+                    ? " --layer"
+                    : version === "cel"
+                      ? " --cel"
+                      : version === "planes"
+                        ? " --planes"
+                        : version === "matte"
+                          ? " --matte"
+                          : "") +
                   ' "lock=' +
                   central.name +
                   '" width=.94',
               );
             } else console.log("Sheet or lining in tools/hair-lab/strands/" + key + ".mjs");
-            if (version === "cel" && central.point && !central.point.inside) {
+            if (version === "layer" && central.point && !central.point.inside) {
+              const behind = new Set(
+                hits[0]
+                  .map(section)
+                  .filter(Boolean)
+                  .map((s) => s.name),
+              );
+              for (const [over, lock, , , lip, shade, start, , , end] of contours[key]) {
+                if (
+                  (lock !== central.name || central.point.v < start || central.point.v > end) &&
+                  over !== central.name
+                )
+                  continue;
+                if (over === central.name && !behind.has(lock) && !neighbours.has(lock)) continue;
+                console.log(
+                  "Check overlap with node tools/hair-lab/sketch.mjs " +
+                    key +
+                    ' --layer "lock=' +
+                    lock +
+                    '" "over=' +
+                    over +
+                    '" lip=' +
+                    lip +
+                    " shade=" +
+                    (0.9 * shade).toFixed(3),
+                );
+              }
+            }
+            if ((version === "layer" || version === "cel") && central.point && !central.point.inside) {
               const { v, r } = central.point;
               const location = where(key, central.name, v);
               if (location) {
@@ -186,7 +225,9 @@ else
                 console.log(
                   "Try moving it to the mark with node tools/hair-lab/sketch.mjs " +
                     key +
-                    ' --cel "lock=' +
+                    " --" +
+                    version +
+                    ' "lock=' +
                     central.name +
                     '" at=' +
                     safe(v) +

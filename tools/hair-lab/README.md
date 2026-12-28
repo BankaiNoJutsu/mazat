@@ -2,6 +2,34 @@
 
 This is an internal hairstyle authoring tool. The editor, templates and public catalog have no dependency on it. Run the commands from the repository root.
 
+## Lab 06 · Where locks overlap
+
+Compare **Layered** to **Lab 05**. The same four cuts use the same lighting, geometry, outlines and motion as Lab 05. The later Flow and Stride rigs are separate movement studies. Hold an experimental still on a phone to see the other paint at the same angle and color. In **Layers**, turn the pair, lift the upper lock with **Under**, then use **In cut** to see the result in context. This comparison uses Honey to make subtle differences easier to see.
+
+Build on Study 03 and Lab 05 outputs. Use `$env:MAZAT_HAIR_STUDY = "03"` in PowerShell. Run the following from the repository root. WebKit is optional.
+
+```sh
+node tools/hair-lab/stack/test.mjs
+node tools/hair-lab/stack/export.mjs
+node tools/hair-lab/finish/shots.mjs --layer
+node tools/hair-lab/stack/peel.mjs
+node tools/hair-lab/finish/motion.mjs --layer
+node tools/hair-lab/finish/package.mjs --layer
+node tools/hair-lab/finish/test.mjs --layer --webkit
+```
+
+The offline gallery is `exports/hair-lab-03/layer/index.html`. Generate a diagnostic ID view with `node tools/hair-lab/stack/plates.mjs`. To edit an overlap, locate a phone mark with `node tools/hair-lab/strands/locate.mjs path/to/feedback.json`, or use a copied mark such as `node tools/hair-lab/strands/locate.mjs --layer shag 63 .48 .52`. List the pairs with `node tools/hair-lab/sketch.mjs shag --layer --locks`.
+
+```sh
+node tools/hair-lab/sketch.mjs shag --layer "lock=low keel" "over=nape diagonal" lip=6 shade=.3 tone=honey
+```
+
+The named lock receives paint. The overhang casts the shape. Lip controls width in millimeters and shade controls darkness. Set either or both. This works alongside the local shape and crease controls in Lab 05. Compare the default with the edit in `exports/hair-lab-03/sketches/shag.png`. To keep an edit, change the matching row in `stack/contours.mjs` and rerun the build.
+
+- `stack/paint.mjs` releases the parent pigment at the exposed split. It keeps the broad tones and draws the main edge once.
+- `stack/cover.mjs` projects the actual upper surface from the authored angle. It traces a connected, tapered shadow on the receiving lock, checks depth again at each texel and combines overlapping shadows by taking the strongest. This protects near-flush crossings from dark spots. Check both sides when changing the locks.
+- `stack/measure.mjs` estimates the visible area of each stroke in ten views of the neutral hair. It excludes the head and clothes. The exporter compares every VRM buffer with Lab 05 and allows only the base color image to differ. A recipe identifier is recorded in the asset metadata. All paint is baked. It cannot move across the lower lock as the two pieces bend apart. Watch the motion view before approving a long overhang.
+
 ## Stride · Arm clearance during movement
 
 This comparison uses the Flow and Stride VRMs in six paired views of each cut. Run and Side are the same run. A tap enlarges one side, holding compares the other, and **Check for clipping** opens a frame strip. Tap a row to visit the next marked frame. The gallery reads only the selected clip. It carries no model or animation data.

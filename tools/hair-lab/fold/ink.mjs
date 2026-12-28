@@ -125,7 +125,7 @@ function polishPlanes(guide, { start, m, n, stride, ink }, amount) {
   }
 }
 
-export function ink(guide, adjustments = {}) {
+export function ink(guide, adjustments = {}, paint) {
   const cut = guide.recipe.finish,
     paths = rails[cut];
   if (!paths) throw Error("Unknown cut: " + cut);
@@ -155,7 +155,9 @@ export function ink(guide, adjustments = {}) {
 
     const hand = cut === "tails" && !(name.includes("ribbon") || name.includes("windward"));
     const pin = /^(pinstripe|nape wisp|ear return)/.test(k);
-    if (pin || (!short && !rail && !fine)) continue;
+    if (pin) continue;
+    const apply = paint?.({ guide, p, rail, k, short, hand });
+    if (!short && !rail && !fine && !apply) continue;
     p.sweep = (x, y, z, t, w, u, v, under) => {
       const out = sweep(x, y, z, t, w, u, v, under);
       const original = 1 - out[0] / 154;
@@ -171,7 +173,8 @@ export function ink(guide, adjustments = {}) {
       const roll = short ? ease(1667, 1604, y) : hand ? ease(1653, 1592, y) : ease(1642, 1574, y);
       const turn = wrap ? ease(0.112, 0.375, v) : ease(0.037, 0.207, v);
       const root = turn * roll;
-      let q = original;
+      let q = original,
+        fold;
       if (rail && !under) {
         const residual = short ? 0.381 : hand ? 0.284 : 0.276;
         const blade = rail(r, v);
@@ -194,11 +197,13 @@ export function ink(guide, adjustments = {}) {
         const underWing =
           k === "outer leaf 2" ? 0.384 * ease(0.389, 0.107, r) * lift(v, 0.55, 0.747, 0.96, 1) : 0;
         const turned = base + edge * (blade + inner + touch + 0.167 * end) + 0.254 * covering + underWing;
+        if (apply) fold = edge * (blade + 0.43 * inner + 0.78 * touch + 0.202 * end) + underWing;
         q = mix(original, turned, root * (1 - residual));
       } else if (fine && !under) q = mix(original, 0.78 * original + 0.64 * base, root);
       else if (under && (fine || rail)) q = mix(original, base + 0.177 + 0.72 * original, root);
       const crown = short && !under && !fine && y > 1554 ? ease(1554, 1612, y) * dabs(x, y, z) : 0;
       out[0] = 154 * (1 - clamp(mix(original, q + crown, strength) - light * root, -0.539, 0.874));
+      if (apply) out[0] = apply(v, r, under, root, original, base, out[0], crown, light, fold);
       return out;
     };
   }

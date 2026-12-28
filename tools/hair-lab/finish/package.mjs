@@ -4,7 +4,7 @@ import { fileURLToPath } from "node:url";
 import { folder } from "../render.mjs";
 import { cuts, catalog, looks, lockStudy } from "../cases.mjs";
 import { dyes } from "./export.mjs";
-import { samples, planes, cel, labels, study, code, title } from "./round.mjs";
+import { samples, planes, cel, layer, labels, study, code, title } from "./round.mjs";
 import assert from "node:assert/strict";
 assert.ok(lockStudy, "Select study 03");
 const root = resolve(folder, study);
@@ -42,6 +42,7 @@ const data = {
   labels,
   planes,
   ...(cel ? { cel: true } : {}),
+  ...(layer ? { layer: true } : {}),
   title,
   code,
 };

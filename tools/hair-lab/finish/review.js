@@ -1,27 +1,37 @@
 (() => {
-  const { cuts, dyes, samples, labels, title, planes, cel, code } = window.FINISHES;
+  const { cuts, dyes, samples, labels, title, planes, cel, layer, code } = window.FINISHES;
   const first = planes ? samples[2] : samples[1];
   const ref = "ref",
     items = [...samples, ref],
     types = ["close", "full", "film"],
     keys = Object.keys(cuts);
   const names = Object.fromEntries([...samples.map((kind, i) => [kind, labels[i]]), ["ref", "Reference"]]);
-  const changes = cel
+  const changes = layer
     ? {
-        curve: ["Cheek crescent", "Follow the slim tip around the cheek. Try Honey to check the edges."],
-        shag: ["Brow sweep", "Look at the split over the nose and the shadows beneath the temple locks."],
-        layers: ["Cheek curl", "Compare the split at eye level and the shadow below the chin."],
-        tails: ["Cheek wing", "Check where the pink locks separate and curl back toward the eye."],
+        curve: ["Cheek curl", "Follow the lower curl as it tucks behind the short lock at the cheek."],
+        shag: ["Nape sweep", "Try Back. Follow the diagonal sweep across the shorter layers."],
+        layers: ["Fringe", "Look at the pale sweep above the eye and the two locks underneath."],
+        tails: ["Cheek wing", "Check the shadow where the cheek locks curl in toward the eye."],
       }
-    : {
-        curve: ["Cheek crescent", "Follow the tapered cheek locks and the slim red lining in the back view."],
-        shag: [
-          "Brow sweep",
-          "Look at the open space over the ear and where the short layers meet at the nape.",
-        ],
-        layers: ["Cheek curl", "Check the twist below the jaw and the offset part under the loop."],
-        tails: ["Tail sweep", "Look for the new wisps by the ears and the fine tips at the nape."],
-      };
+    : cel
+      ? {
+          curve: ["Cheek crescent", "Follow the slim tip around the cheek. Try Honey to check the edges."],
+          shag: ["Brow sweep", "Look at the split over the nose and the shadows beneath the temple locks."],
+          layers: ["Cheek curl", "Compare the split at eye level and the shadow below the chin."],
+          tails: ["Cheek wing", "Check where the pink locks separate and curl back toward the eye."],
+        }
+      : {
+          curve: [
+            "Cheek crescent",
+            "Follow the tapered cheek locks and the slim red lining in the back view.",
+          ],
+          shag: [
+            "Brow sweep",
+            "Look at the open space over the ear and where the short layers meet at the nape.",
+          ],
+          layers: ["Cheek curl", "Check the twist below the jaw and the offset part under the loop."],
+          tails: ["Tail sweep", "Look for the new wisps by the ears and the fine tips at the nape."],
+        };
   const views = ["Front", "Turn", "Right", "Left", "Back", "Crown", "High back"];
   const tint = {
     curve: "linear-gradient(130deg,#474659 55%,#e53d6d 55%)",
@@ -40,10 +50,12 @@
     phone = matchMedia("(max-width:899px)");
   if (planes) {
     document.title = "Mazat · " + title;
-    $("title").textContent = cel ? "Shaping the shadows" : "Sculpted locks";
-    $("guide").textContent = cel
-      ? "Compare Lab 04 and Cel on the same hair. Try Lock detail to see where the tips split."
-      : "Compare the cut, the part and the flow of each lock.";
+    $("title").textContent = layer ? "Where locks overlap" : cel ? "Shaping the shadows" : "Sculpted locks";
+    $("guide").textContent = layer
+      ? "Lab 05 and Layered share the same cut and lighting. Open Layers to lift the top lock and see the paint beneath it."
+      : cel
+        ? "Compare Lab 04 and Cel on the same hair. Try Lock detail to see where the tips split."
+        : "Compare the cut, the part and the flow of each lock.";
     $("lab").querySelector("span").textContent = title;
     $("lab").setAttribute("aria-label", title);
     $("lab").href = "#";
@@ -54,25 +66,45 @@
       join.dataset.key = "join";
       join.textContent = "Join";
       $("isolate").append(join);
+      if (layer) {
+        $("detail").lastChild.textContent = "Layers";
+        const bar = $("isolate");
+        const under = bar.querySelector('[data-key="piece"]');
+        const worn = bar.querySelector('[data-key="context"]');
+        join.textContent = "Pair";
+        under.textContent = "Under";
+        bar.replaceChildren(worn, join, under);
+        bar.setAttribute("aria-label", "Hair layers in Honey");
+      }
     }
-    const explain = cel
+    const explain = layer
       ? [
-          "The existing hairstyle in Mazat.",
-          "The experimental cut from Hair Lab 04.",
-          "The same cut with sharper folds. Small tips inherit the light of their parent lock where they meet.",
+          "The cut in the Mazat editor.",
+          "The previous paint on these four experimental haircuts.",
+          "The same locks with a new color texture. The lower lock carries the shadow at each selected overlap. Layers uses Honey for both versions.",
         ]
-      : [
-          "The cut in the Mazat editor, including its existing color placement.",
-          "The previous sculpt with its broad highlights softened.",
-          "Reshaped tips and seams, with lines drawn across adjoining sections.",
-        ];
+      : cel
+        ? [
+            "The existing hairstyle in Mazat.",
+            "The experimental cut from Hair Lab 04.",
+            "The same cut with sharper folds. Small tips inherit the light of their parent lock where they meet.",
+          ]
+        : [
+            "The cut in the Mazat editor, including its existing color placement.",
+            "The previous sculpt with its broad highlights softened.",
+            "Reshaped tips and seams, with lines drawn across adjoining sections.",
+          ];
     for (const [i, dt] of $("treatment").querySelectorAll("dt").entries()) {
       dt.textContent = labels[i];
       dt.nextElementSibling.textContent = explain[i];
     }
     $("treatment").querySelector("p").textContent =
       "The Mazat views share one pose, camera and lighting setup. ZZZ reference stills use their own lighting and proportions.";
-    $("return").firstChild.textContent = cel ? "Open Hair Lab 04 " : "Open Hair Lab 03 ";
+    $("return").firstChild.textContent = layer
+      ? "Open Hair Lab 05 "
+      : cel
+        ? "Open Hair Lab 04 "
+        : "Open Hair Lab 03 ";
   }
   const img = $("images"),
     viewer = $("viewer"),
@@ -96,9 +128,11 @@
   const cap = (x, a, b) => Math.max(a, Math.min(b, x));
   const file = (k, s, t, n) => "shots/" + s + "-" + k + "-" + t + "-" + n + ".webp";
   const toTitle = (s) => (s === ref ? "Reference · " + cuts[state.key].ref : names[s]);
-  const editLink = cel
-    ? "https://hair-studio-04.mazat-study-b0464cbd2e864a.pages.dev/"
-    : "https://hair-studio-03.mazat-study-b0464cbd2e864a.pages.dev/";
+  const editLink = layer
+    ? "https://hair-studio-05.mazat-study-b0464cbd2e864a.pages.dev/"
+    : cel
+      ? "https://hair-studio-04.mazat-study-b0464cbd2e864a.pages.dev/"
+      : "https://hair-studio-03.mazat-study-b0464cbd2e864a.pages.dev/";
   function route() {
     const [k, look, dye, zoom, view, frame] = location.hash.slice(1).split("/");
     return {
@@ -344,6 +378,8 @@
       : phone.matches
         ? "Swipe to turn. Tap to enlarge."
         : "Use the arrow keys to turn. Click a view to enlarge.";
+    if (layer && phone.matches && !m && samples.slice(1).includes(state.look))
+      $("helper").textContent = "Swipe to turn · Hold to compare";
     if (phone.matches && !m && state.look === ref)
       $("helper").textContent = "Reference · " + cuts[state.key].ref;
     $("context").textContent = phone.matches
@@ -358,7 +394,7 @@
       editLink +
       "#" +
       (cel
-        ? [state.key, "planes", dye, m ? "close" : state.zoom, m ? 0 : state.view]
+        ? [state.key, samples[1], dye, m ? "close" : state.zoom, m ? 0 : state.view]
         : [state.key, m ? 59 : number(), dye, "all", m ? "close" : state.zoom]
       ).join("/");
     if (planes) {
@@ -566,16 +602,49 @@
   $("retry").onclick = () => change({}, film());
   phone.addEventListener("change", present);
   let p0,
-    swipe = false;
+    swipe = false,
+    hold;
+  // Preview the other paint without switching the note, mark or URL.
+  const preview = (kind) => {
+    for (const [s, el] of Object.entries(thumbs)) el.setAttribute("aria-current", String(s === kind));
+    pressRows("switcher", kind);
+  };
+  function restore() {
+    clearTimeout(hold);
+    if (p0?.peeking) {
+      preview(state.look);
+      swipe = true;
+      p0.peeking = false;
+      setTimeout(() => (swipe = false), 330);
+    }
+  }
   img.onpointerdown = (e) => {
+    if (!e.isPrimary || e.button !== 0) return;
     p0 = { x: e.clientX, y: e.clientY };
     swipe = false;
+    if (layer && phone.matches && samples.slice(1).includes(state.look) && viewer.dataset.load === "ready") {
+      hold = setTimeout(() => {
+        if (!p0 || !phone.matches || film()) return;
+        try {
+          img.setPointerCapture(e.pointerId);
+        } catch {
+          return;
+        }
+        p0.peeking = true;
+        preview(state.look === samples[2] ? samples[1] : samples[2]);
+      }, 240);
+    }
   };
-  img.onpointercancel = () => {
+  img.onpointermove = (e) => {
+    if (p0 && Math.hypot(e.clientX - p0.x, e.clientY - p0.y) > 12) restore();
+  };
+  img.onpointercancel = img.onlostpointercapture = () => {
+    restore();
     p0 = null;
   };
   img.onpointerup = (e) => {
     if (!p0) return;
+    restore();
     const dx = e.clientX - p0.x,
       dy = e.clientY - p0.y;
     p0 = null;
@@ -635,7 +704,7 @@
         "method/lock-" + state.key + "-" + kind + "-" + section.mode + "-" + section.angle + ".webp";
       target.alt = changes[state.key][0] + " · " + names[kind];
       $("turn-index").textContent = section.angle + 1 + "/3";
-      $("large-name").textContent = target.alt;
+      $("large-name").textContent = target.alt + (layer ? " · Honey" : "");
       pressRows("isolate", section.mode);
     } else {
       choose(kind);
@@ -809,11 +878,13 @@
     );
     const a = document.createElement("a");
     a.href = url;
-    a.download = cel
-      ? "Mazat-hair-lab-05.json"
-      : planes
-        ? "Mazat-hair-lab-04.json"
-        : "Mazat-hair-finishes-03.json";
+    a.download = layer
+      ? "Mazat-hair-lab-06.json"
+      : cel
+        ? "Mazat-hair-lab-05.json"
+        : planes
+          ? "Mazat-hair-lab-04.json"
+          : "Mazat-hair-finishes-03.json";
     document.body.append(a);
     a.click();
     a.remove();

@@ -1,16 +1,17 @@
-// Keep the earlier finish review reproducible and its files read-only
-// when using the same viewer for a geometry comparison.
+// Reuse the earlier review UI while keeping each set of files and notes separate.
 import { samples as finishes } from "./export.mjs";
-export const cel = process.argv.includes("--cel");
-export const planes = cel || process.argv.includes("--planes");
-if (cel && process.argv.includes("--planes")) throw Error("Select only one gallery");
-export const args = process.argv.slice(2).filter((x) => !["--planes", "--cel"].includes(x));
-export const study = cel ? "cel" : planes ? "planes" : "finish";
-export const samples = cel ? ["stock", "planes", "cel"] : planes ? ["stock", "matte", "planes"] : finishes;
-export const labels = cel
-  ? ["Current", "Lab 04", "Cel"]
-  : planes
-    ? ["Current", "Matte", "Lab 04"]
-    : ["Lab 03", "Matte", "Satin"];
-export const title = cel ? "Hair Lab 05" : planes ? "Hair Lab 04" : "Hair finishes";
-export const code = cel ? "cel-05" : planes ? "planes-04" : "finish-03";
+const modes = ["layer", "cel", "planes"];
+const flags = modes.filter((k) => process.argv.includes("--" + k));
+if (flags.length > 1) throw Error("Select only one gallery");
+export const args = process.argv.slice(2).filter((k) => !flags.includes(k.slice(2)) || !k.startsWith("--"));
+export const study = flags[0] ?? "finish";
+export const layer = study === "layer";
+export const cel = layer || study === "cel";
+export const planes = cel || study === "planes";
+const rounds = {
+  layer: [["stock", "cel", "layer"], ["Current", "Lab 05", "Layered"], "Hair Lab 06", "layer-06"],
+  cel: [["stock", "planes", "cel"], ["Current", "Lab 04", "Cel"], "Hair Lab 05", "cel-05"],
+  planes: [["stock", "matte", "planes"], ["Current", "Matte", "Lab 04"], "Hair Lab 04", "planes-04"],
+  finish: [finishes, ["Lab 03", "Matte", "Satin"], "Hair finishes", "finish-03"],
+};
+export const [samples, labels, title, code] = rounds[study];

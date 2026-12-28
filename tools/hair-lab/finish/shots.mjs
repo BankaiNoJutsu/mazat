@@ -42,8 +42,8 @@ await stage(async (run) => {
         const cached =
           kind === "study" || kind === "stock"
             ? src
-            : kind === "planes" && study === "cel"
-              ? resolve(folder, "planes")
+            : (kind === "planes" && study === "cel") || (kind === "cel" && study === "layer")
+              ? resolve(folder, kind)
               : planes && kind === "matte"
                 ? resolve(folder, "finish")
                 : null;

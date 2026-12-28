@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
-import { study, code, planes, cel, samples, labels } from "./round.mjs";
+import { study, code, planes, cel, layer, samples, labels } from "./round.mjs";
 const gallery = resolve(folder, study),
   web = process.argv.find((s) => s.startsWith("https://"));
 const server = web
@@ -61,12 +61,55 @@ async function test(browser, { w, h, blocked = false, iphone = false }) {
   assert.equal(await p.locator(".frame:visible").count(), mobile ? 1 : 4);
   assert.equal(await p.locator("#comment").inputValue(), "");
   assert.equal(await p.isVisible("#saved.warn"), blocked);
+  if (layer && mobile) {
+    const target = p.locator(".frame:visible");
+    await target.scrollIntoViewIfNeeded();
+    const rc = await target.boundingBox(),
+      x = rc.x + rc.width / 2,
+      y = rc.y + rc.height / 2;
+    const original = p.url();
+    const cdp = iphone ? null : await p.context().newCDPSession(p);
+    const touch = (type, offset = 0) =>
+      cdp.send("Input.dispatchTouchEvent", {
+        type,
+        touchPoints: type === "touchEnd" ? [] : [{ x: x + offset, y, id: 1 }],
+      });
+    if (cdp) await touch("touchStart");
+    else {
+      await p.mouse.move(x, y);
+      await p.mouse.down();
+    }
+    await p.waitForSelector(".frame[data-kind=cel]:visible", { timeout: 1800 });
+    assert.equal(await p.inputValue("#note-for"), "layer");
+    assert.equal(p.url(), original);
+    if (cdp) await touch("touchEnd");
+    else await p.mouse.up();
+    await p.waitForSelector(".frame[data-kind=layer]:visible", { timeout: 2000 });
+    assert.equal(await p.isVisible("#enlarge"), false);
+    assert.equal(p.url(), original);
+    if (cdp) {
+      await touch("touchStart");
+      // Move through intermediate points and release at rest. A one-event
+      // fling can consume the following tap to stop scrolling in Chromium.
+      for (const dx of [-10, -28, -51, -68, -73]) {
+        await p.waitForTimeout(27);
+        await touch("touchMove", dx);
+      }
+      await p.waitForTimeout(90);
+      await touch("touchEnd");
+      await busy();
+      assert.equal(await p.inputValue("#angle"), "1");
+      await act("#prev");
+      assert.equal(await p.inputValue("#angle"), "0");
+      await cdp.detach();
+    }
+  }
   if (planes) {
     assert.equal(await p.inputValue("#note-for"), samples[2]);
     await hit("#detail");
     assert.equal(await p.locator("#choose button:visible").count(), 2);
     if (cel) {
-      const expected = "lock-curve-cel-join-0.webp";
+      const expected = "lock-curve-" + samples[2] + "-join-0.webp";
       assert.ok((await p.getAttribute("#large-image img", "src")).endsWith(expected));
       await p.locator("#large-image img").evaluate((im) => im.decode());
       const fits = () => p.locator("#lock-bar").evaluate((b) => b.scrollWidth <= b.clientWidth + 1);

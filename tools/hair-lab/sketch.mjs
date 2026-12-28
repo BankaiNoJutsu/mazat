@@ -8,15 +8,20 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
 const [name, ...flags] = process.argv.slice(2);
-const cel = flags.includes("--cel"),
+const layer = flags.includes("--layer"),
+  cel = flags.includes("--cel"),
+  ink = cel || layer,
   planes = flags.includes("--planes"),
   matte = flags.includes("--matte");
-const args = flags.filter((x) => !["--planes", "--matte", "--cel"].includes(x));
+const args = flags.filter((x) => !["--planes", "--matte", "--cel", "--layer"].includes(x));
 if (!name || name === "--help") {
   console.log(
     "node tools/hair-lab/sketch.mjs CUT setting=value ... [tone=studio|inlay|ink|honey|pearl|dusk]",
   );
-  console.log("node tools/hair-lab/sketch.mjs CUT [--planes|--matte|--cel] --locks");
+  console.log("node tools/hair-lab/sketch.mjs CUT [--planes|--matte|--cel|--layer] --locks");
+  console.log(
+    'node tools/hair-lab/sketch.mjs shag --layer "lock=low keel" "over=nape diagonal" lip=6 shade=.3',
+  );
   console.log(
     'node tools/hair-lab/sketch.mjs layers --cel "lock=silk curl 1" at=.45 across=.31 span=.16 pressure=.9 tone=inlay',
   );
@@ -38,25 +43,32 @@ if (!name || name === "--help") {
 } else {
   if (!Object.hasOwn(ranges, name)) throw Error("Choose " + Object.keys(ranges).join(", "));
   process.env.MAZAT_HAIR_STUDY = newCut(name) ? "03" : "02";
-  if ([planes, matte, cel].filter(Boolean).length > 1 || ((planes || matte || cel) && !newCut(name)))
+  if ([planes, matte, cel, layer].filter(Boolean).length > 1 || ((planes || matte || ink) && !newCut(name)))
     throw Error("Use one finish on a Lab 03 cut");
   const { looks, catalog } = await import("./cases.mjs");
-  const design = planes || cel ? (await import("./planes/design.mjs")).cut : draft;
+  const design = planes || ink ? (await import("./planes/design.mjs")).cut : draft;
   if (args.length === 1 && args[0] === "--locks") {
     const { strokes: names, parts } = design(name).h;
     if (!names) throw Error("Local lock editing requires a study 03 cut.");
     for (const { name: label } of parts) {
       const stroke = names.get(label);
-      const range = cel && extent(name, label);
+      const range = ink && extent(name, label);
       if (!stroke && !range) continue;
       const shape = stroke ? (stroke.parent ? " (follows " + stroke.parent + ")" : "") : " (paint only)";
       console.log(label + shape + (range ? "  ·  crease " + range[0] + " < at < " + range[1] : ""));
+    }
+    if (layer) {
+      const { contours } = await import("./stack/contours.mjs");
+      console.log("Painted overlaps (lip in mm, positive shade up to .68)");
+      for (const [over, lock, , , lip, shade] of contours[name])
+        console.log('"lock=' + lock + '" "over=' + over + '" lip=' + lip + " shade=" + shade);
     }
     process.exit(0);
   }
   const overrides = {},
     changes = {},
-    handle = {};
+    handle = {},
+    overlap = {};
   let target;
   let tone = "studio";
   const seen = new Set();
@@ -67,7 +79,9 @@ if (!name || name === "--help") {
     seen.add(key);
     if (key === "tone" && Object.hasOwn(looks, val)) tone = val;
     else if (key === "lock" && newCut(name)) target = val;
-    else if (cel && Object.hasOwn(paintBounds, key)) handle[key] = Number(val);
+    else if (layer && key === "over") overlap.over = val;
+    else if (layer && (key === "lip" || key === "shade")) overlap[key] = Number(val);
+    else if (ink && Object.hasOwn(paintBounds, key)) handle[key] = Number(val);
     else if (Object.hasOwn(bounds, key) && newCut(name)) changes[key] = Number(val);
     else {
       if (!Object.hasOwn(ranges[name], key)) throw Error("Unknown setting " + arg);
@@ -80,7 +94,14 @@ if (!name || name === "--help") {
   checkEdit(changes);
   const hasHandle = !!Object.keys(handle).length;
   const hasEdit = !!Object.keys(changes).length;
-  if (!!target !== (hasEdit || hasHandle))
+  const hasOverlap = !!Object.keys(overlap).length;
+  if (hasOverlap) {
+    if (!target || !overlap.over || !("lip" in overlap || "shade" in overlap))
+      throw Error("Name a lock and an overhang with over=, then give lip and/or shade.");
+    const { recipe } = await import("./stack/paint.mjs");
+    recipe(name, { ...overlap, lock: target });
+  }
+  if (!!target !== (hasEdit || hasHandle || hasOverlap))
     throw Error("Choose a lock and at least one local edit. Use --locks for names.");
   if (target && hasEdit && !design(name).h.strokes.has(target)) throw Error("Unknown lock " + target);
   if (hasHandle) {
@@ -98,7 +119,7 @@ if (!name || name === "--help") {
   const ids = [];
   const edits =
     (target ? target + " / " : "") +
-    Object.entries({ ...overrides, ...changes, ...handle })
+    Object.entries({ ...overrides, ...changes, ...handle, ...overlap })
       .map(([k, v]) => k + " " + v)
       .join(", ");
   for (const [which, values] of [
@@ -108,13 +129,21 @@ if (!name || name === "--help") {
     const id = "sketch-" + name + "-" + which;
     const edits = target && hasEdit && which === "edit" ? { [target]: changes } : undefined;
     const handles = hasHandle && which === "edit" ? { [target]: handle } : undefined;
-    const build = cel
-      ? (await import("./fold/export.mjs")).cel(name, values, edits, handles)
-      : planes
-        ? (await import("./planes/export.mjs")).sculpted(name, values, edits)
-        : matte
-          ? (await import("./finish/export.mjs")).finishDraft(draft(name, values, { edits }))
-          : null;
+    const build = layer
+      ? (await import("./stack/paint.mjs")).layered(
+          name,
+          values,
+          edits,
+          handles,
+          hasOverlap && which === "edit" ? { ...overlap, lock: target } : undefined,
+        )
+      : cel
+        ? (await import("./fold/export.mjs")).cel(name, values, edits, handles)
+        : planes
+          ? (await import("./planes/export.mjs")).sculpted(name, values, edits)
+          : matte
+            ? (await import("./finish/export.mjs")).finishDraft(draft(name, values, { edits }))
+            : null;
     const guide = build?.guide ?? style(name, values, 1, { edits });
     const raw = await exportCut(character(name, tone), { name, guide });
     const bytes = build ? build.apply(raw, tone).raw : raw;

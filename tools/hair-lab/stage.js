@@ -294,6 +294,26 @@ function inspectSection({ start, end, indices, hide = false }) {
   for (const i of used) points.push(mesh.getVertexPosition(i, p).applyMatrix4(mesh.matrixWorld).toArray());
   return points;
 }
+// Render disjoint named locks from a reloaded VRM. The comparison uses
+// the same camera as the complete view. Preserve original index order for
+// subsequent passes and affect only this in-memory instance.
+function peel({ indices, parts }) {
+  const { geometry } = state.hair;
+  if (indices !== geometry.index?.count || !parts.length) throw Error("Missing cut");
+  const a = geometry.index;
+  state.original ??= a.array.slice();
+  let at = 0;
+  for (const [begin, end] of parts) {
+    if (begin < 0 || end > indices || begin >= end || begin % 3 || end % 3) throw Error("Invalid layer");
+    a.array.set(state.original.subarray(begin, end), at);
+    at += end - begin;
+  }
+  a.needsUpdate = true;
+  geometry.setDrawRange(0, at);
+  state.vrm.scene.traverse((o) => {
+    if (o.isMesh) o.visible = o.geometry === geometry;
+  });
+}
 function frameSection({ points, az, pitch = 0, pad = 1.26 }) {
   const a = radians(az),
     b = radians(pitch);
@@ -394,6 +414,7 @@ window.study = {
   motionBasis,
   pointsInMotion,
   inspectSection,
+  peel,
   frameSection,
   load,
   frame,

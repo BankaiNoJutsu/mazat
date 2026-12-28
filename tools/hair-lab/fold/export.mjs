@@ -14,12 +14,12 @@ import { graphic } from "../planes/graphic.mjs";
 import { ink } from "./ink.mjs";
 import { attach } from "./join.mjs";
 
-export function cel(key, params, edits, handles = {}) {
+export function cel(key, params, edits, handles = {}, treatment = {}) {
   const design = cut(key, params, edits);
   let pairs;
   const job = finishDraft(design, (guide, sample) => {
     graphic(guide, sample, 0.84);
-    ink(guide, handles);
+    ink(guide, handles, treatment.paint);
     // At the bob's temple only one edge of the broader lock meets the
     // cheek. Share light along that edge without flattening its free side.
     const neighbours =
@@ -30,7 +30,8 @@ export function cel(key, params, edits, handles = {}) {
             { reach: 6, from: 0.644, to: 0.764, edge: 0.596 },
           ])
         : [];
-    pairs = attach(guide, design.h.strokes, neighbours);
+    pairs = attach(guide, design.h.strokes, neighbours, treatment.pigment);
+    treatment.after?.(guide);
   });
   job.guide.recipe.paintStudy = "cel";
   if (Object.keys(handles).length) job.guide.recipe.handles = structuredClone(handles);
