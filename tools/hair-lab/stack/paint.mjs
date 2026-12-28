@@ -9,7 +9,7 @@ export const takeover = (w) => ease(0.6, 0.88, w);
 
 // Preserve the large light plane, rebuilding small edge accents once
 // instead of carrying a second, slightly offset copy of an earlier stroke.
-function paintLock({ guide, p, k, rail, short, hand }) {
+export function paintLock({ guide, p, k, rail, short, hand }) {
   if (!rail) {
     const isWing = /^chop -?1 3$/.test(p.name);
     const horn = /^upper horn /.test(p.name);

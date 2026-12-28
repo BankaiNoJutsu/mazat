@@ -1,37 +1,57 @@
 (() => {
-  const { cuts, dyes, samples, labels, title, planes, cel, layer, code } = window.FINISHES;
+  const { cuts, dyes, samples, labels, title, planes, cel, layer, timeline, code } = window.FINISHES;
   const first = planes ? samples[2] : samples[1];
   const ref = "ref",
     items = [...samples, ref],
     types = ["close", "full", "film"],
     keys = Object.keys(cuts);
   const names = Object.fromEntries([...samples.map((kind, i) => [kind, labels[i]]), ["ref", "Reference"]]);
-  const changes = layer
+  const frames = timeline ? timeline[keys[0]].reduce((total, scene) => total + scene.count, 0) : 120;
+  const changes = timeline
     ? {
-        curve: ["Cheek curl", "Follow the lower curl as it tucks behind the short lock at the cheek."],
-        shag: ["Nape sweep", "Try Back. Follow the diagonal sweep across the shorter layers."],
-        layers: ["Fringe", "Look at the pale sweep above the eye and the two locks underneath."],
-        tails: ["Cheek wing", "Check the shadow where the cheek locks curl in toward the eye."],
+        curve: [
+          "Cheek curl",
+          "Follow the short curl around the cheek. During the jump, watch where the red lining reappears at the nape.",
+        ],
+        shag: [
+          "Temple sweep",
+          "Try Right. The pointed lock above the ear casts one shadow across three smaller locks.",
+        ],
+        layers: [
+          "Shoulder turn",
+          "Look behind the ear as the lengths lift. In the kick and punch, the tips can still catch the arm.",
+        ],
+        tails: [
+          "Tail curl",
+          "Watch the fold under the tie as the tails swing. A few tips can still cross the arm in fast moves.",
+        ],
       }
-    : cel
+    : layer
       ? {
-          curve: ["Cheek crescent", "Follow the slim tip around the cheek. Try Honey to check the edges."],
-          shag: ["Brow sweep", "Look at the split over the nose and the shadows beneath the temple locks."],
-          layers: ["Cheek curl", "Compare the split at eye level and the shadow below the chin."],
-          tails: ["Cheek wing", "Check where the pink locks separate and curl back toward the eye."],
+          curve: ["Cheek curl", "Follow the lower curl as it tucks behind the short lock at the cheek."],
+          shag: ["Nape sweep", "Try Back. Follow the diagonal sweep across the shorter layers."],
+          layers: ["Fringe", "Look at the pale sweep above the eye and the two locks underneath."],
+          tails: ["Cheek wing", "Check the shadow where the cheek locks curl in toward the eye."],
         }
-      : {
-          curve: [
-            "Cheek crescent",
-            "Follow the tapered cheek locks and the slim red lining in the back view.",
-          ],
-          shag: [
-            "Brow sweep",
-            "Look at the open space over the ear and where the short layers meet at the nape.",
-          ],
-          layers: ["Cheek curl", "Check the twist below the jaw and the offset part under the loop."],
-          tails: ["Tail sweep", "Look for the new wisps by the ears and the fine tips at the nape."],
-        };
+      : cel
+        ? {
+            curve: ["Cheek crescent", "Follow the slim tip around the cheek. Try Honey to check the edges."],
+            shag: ["Brow sweep", "Look at the split over the nose and the shadows beneath the temple locks."],
+            layers: ["Cheek curl", "Compare the split at eye level and the shadow below the chin."],
+            tails: ["Cheek wing", "Check where the pink locks separate and curl back toward the eye."],
+          }
+        : {
+            curve: [
+              "Cheek crescent",
+              "Follow the tapered cheek locks and the slim red lining in the back view.",
+            ],
+            shag: [
+              "Brow sweep",
+              "Look at the open space over the ear and where the short layers meet at the nape.",
+            ],
+            layers: ["Cheek curl", "Check the twist below the jaw and the offset part under the loop."],
+            tails: ["Tail sweep", "Look for the new wisps by the ears and the fine tips at the nape."],
+          };
   const views = ["Front", "Turn", "Right", "Left", "Back", "Crown", "High back"];
   const tint = {
     curve: "linear-gradient(130deg,#474659 55%,#e53d6d 55%)",
@@ -50,12 +70,20 @@
     phone = matchMedia("(max-width:899px)");
   if (planes) {
     document.title = "Mazat · " + title;
-    $("title").textContent = layer ? "Where locks overlap" : cel ? "Shaping the shadows" : "Sculpted locks";
-    $("guide").textContent = layer
-      ? "Lab 05 and Layered share the same cut and lighting. Open Layers to lift the top lock and see the paint beneath it."
-      : cel
-        ? "Compare Lab 04 and Cel on the same hair. Try Lock detail to see where the tips split."
-        : "Compare the cut, the part and the flow of each lock.";
+    $("title").textContent = timeline
+      ? "Layers in motion"
+      : layer
+        ? "Where locks overlap"
+        : cel
+          ? "Shaping the shadows"
+          : "Sculpted locks";
+    $("guide").textContent = timeline
+      ? "Check the shadow under each lock. In Motion, choose a move to pause on the same frame across all three versions."
+      : layer
+        ? "Lab 05 and Layered share the same cut and lighting. Open Layers to lift the top lock and see the paint beneath it."
+        : cel
+          ? "Compare Lab 04 and Cel on the same hair. Try Lock detail to see where the tips split."
+          : "Compare the cut, the part and the flow of each lock.";
     $("lab").querySelector("span").textContent = title;
     $("lab").setAttribute("aria-label", title);
     $("lab").href = "#";
@@ -77,34 +105,42 @@
         bar.setAttribute("aria-label", "Hair layers in Honey");
       }
     }
-    const explain = layer
+    const explain = timeline
       ? [
           "The cut in the Mazat editor.",
-          "The previous paint on these four experimental haircuts.",
-          "The same locks with a new color texture. The lower lock carries the shadow at each selected overlap. Layers uses Honey for both versions.",
+          "The experimental haircut with shadows painted beneath overlapping locks.",
+          "The upper lock and the edge of its shadow move together. The ends still swing freely. Open Layers to see the two surfaces in Honey.",
         ]
-      : cel
+      : layer
         ? [
-            "The existing hairstyle in Mazat.",
-            "The experimental cut from Hair Lab 04.",
-            "The same cut with sharper folds. Small tips inherit the light of their parent lock where they meet.",
+            "The cut in the Mazat editor.",
+            "The previous paint on these four experimental haircuts.",
+            "The same locks with a new color texture. The lower lock carries the shadow at each selected overlap. Layers uses Honey for both versions.",
           ]
-        : [
-            "The cut in the Mazat editor, including its existing color placement.",
-            "The previous sculpt with its broad highlights softened.",
-            "Reshaped tips and seams, with lines drawn across adjoining sections.",
-          ];
+        : cel
+          ? [
+              "The existing hairstyle in Mazat.",
+              "The experimental cut from Hair Lab 04.",
+              "The same cut with sharper folds. Small tips inherit the light of their parent lock where they meet.",
+            ]
+          : [
+              "The cut in the Mazat editor, including its existing color placement.",
+              "The previous sculpt with its broad highlights softened.",
+              "Reshaped tips and seams, with lines drawn across adjoining sections.",
+            ];
     for (const [i, dt] of $("treatment").querySelectorAll("dt").entries()) {
       dt.textContent = labels[i];
       dt.nextElementSibling.textContent = explain[i];
     }
     $("treatment").querySelector("p").textContent =
       "The Mazat views share one pose, camera and lighting setup. ZZZ reference stills use their own lighting and proportions.";
-    $("return").firstChild.textContent = layer
-      ? "Open Hair Lab 05 "
-      : cel
-        ? "Open Hair Lab 04 "
-        : "Open Hair Lab 03 ";
+    $("return").firstChild.textContent = timeline
+      ? "Open Hair Lab 06 "
+      : layer
+        ? "Open Hair Lab 05 "
+        : cel
+          ? "Open Hair Lab 04 "
+          : "Open Hair Lab 03 ";
   }
   const img = $("images"),
     viewer = $("viewer"),
@@ -128,11 +164,13 @@
   const cap = (x, a, b) => Math.max(a, Math.min(b, x));
   const file = (k, s, t, n) => "shots/" + s + "-" + k + "-" + t + "-" + n + ".webp";
   const toTitle = (s) => (s === ref ? "Reference · " + cuts[state.key].ref : names[s]);
-  const editLink = layer
-    ? "https://hair-studio-05.mazat-study-b0464cbd2e864a.pages.dev/"
-    : cel
-      ? "https://hair-studio-04.mazat-study-b0464cbd2e864a.pages.dev/"
-      : "https://hair-studio-03.mazat-study-b0464cbd2e864a.pages.dev/";
+  const editLink = timeline
+    ? "https://hair-studio-06.mazat-study-b0464cbd2e864a.pages.dev/"
+    : layer
+      ? "https://hair-studio-05.mazat-study-b0464cbd2e864a.pages.dev/"
+      : cel
+        ? "https://hair-studio-04.mazat-study-b0464cbd2e864a.pages.dev/"
+        : "https://hair-studio-03.mazat-study-b0464cbd2e864a.pages.dev/";
   function route() {
     const [k, look, dye, zoom, view, frame] = location.hash.slice(1).split("/");
     return {
@@ -141,7 +179,7 @@
       dye: Object.hasOwn(dyes, dye) ? dye : "inlay",
       zoom: types.includes(zoom) ? zoom : "close",
       view: /^[0-6]$/.test(view) ? +view : 0,
-      frame: cap(parseInt(frame) || 0, 0, 119),
+      frame: cap(parseInt(frame) || 0, 0, frames - 1),
     };
   }
   const supportsMotion = Boolean(video.canPlayType('video/mp4; codecs="avc1.640029"'));
@@ -154,9 +192,18 @@
       : file(state.key, kind, state.dye, number());
   const row = () => (film() ? samples : items);
   const group = () => (film() ? "film-" + state.frame : [state.dye, state.zoom, state.view].join("-"));
+  const sceneAt = () =>
+    timeline[state.key].find(({ start, count }) => state.frame >= start && state.frame < start + count);
   const description = () =>
     film()
-      ? "Motion · " + (state.frame / 30).toFixed(2) + "s"
+      ? timeline
+        ? sceneAt().label +
+          " · Frame " +
+          (state.frame - sceneAt().start + 1) +
+          " · " +
+          (state.frame / 30).toFixed(2) +
+          "s"
+        : "Motion · " + (state.frame / 30).toFixed(2) + "s"
       : dyes[state.dye] + " · " + (state.zoom === "full" ? "Full" : "Close") + " · " + views[state.view];
   let last = first,
     waiting = 0,
@@ -191,7 +238,7 @@
           views[n.view] &&
           Number.isInteger(n.frame) &&
           n.frame >= 0 &&
-          n.frame < 120 &&
+          n.frame < frames &&
           typeof n.text === "string" &&
           typeof n.label === "string" &&
           (!n.spot || (planes && [n.spot.x, n.spot.y].every((v) => Number.isFinite(v) && v >= 0 && v <= 1)))
@@ -241,7 +288,14 @@
     const notes = records[state.key].notes,
       id = state.look + "-" + group();
     if (text.value.trim() || spot) {
-      const at = spot ? " · Mark " + number() + " " + spot.x.toFixed(4) + " " + spot.y.toFixed(4) : "";
+      const at = spot
+        ? " · Mark " +
+          (film() ? "F" + state.frame : number()) +
+          " " +
+          spot.x.toFixed(4) +
+          " " +
+          spot.y.toFixed(4)
+        : "";
       notes[id] = {
         ...state,
         label: toTitle(state.look) + " · " + description() + at,
@@ -378,15 +432,25 @@
       : phone.matches
         ? "Swipe to turn. Tap to enlarge."
         : "Use the arrow keys to turn. Click a view to enlarge.";
+    if (timeline) {
+      $("chapters").hidden = !m;
+      if (m) {
+        showTime();
+        $("helper").textContent = phone.matches
+          ? "Tap a move to pause."
+          : "Pick a move to pause. Step one frame with ← or →.";
+      }
+    }
     if (layer && phone.matches && !m && samples.slice(1).includes(state.look))
       $("helper").textContent = "Swipe to turn · Hold to compare";
     if (phone.matches && !m && state.look === ref)
       $("helper").textContent = "Reference · " + cuts[state.key].ref;
-    $("context").textContent = phone.matches
-      ? m
-        ? "Accent · Motion"
-        : ""
-      : cuts[state.key].title + " · " + (m ? "Accent · Motion" : views[state.view]);
+    if (!timeline || !m)
+      $("context").textContent = phone.matches
+        ? m
+          ? "Accent · Motion"
+          : ""
+        : cuts[state.key].title + " · " + (m ? "Accent · Motion" : views[state.view]);
     for (const [i, el] of Array.from($("movie-names").children).entries())
       el.setAttribute("aria-current", String(samples[i] === state.look));
     $("choice").textContent = "Your pick · " + cuts[state.key].title;
@@ -448,29 +512,167 @@
   // lane in a clip only updates CSS. Never create a second video decoder.
   // The first seek in WebKit can finish at t=0 after decoding a new clip.
   // Keep the note attached to the requested frame until it really is displayed.
-  let bookmark = null;
+  let bookmark = null,
+    openFrame = false;
+  // Some browsers show frame n+1 after seeking to the timestamp for n.
+  // Fetch one indexed still only when a pause settles. Use the same
+  // source for the entire strip, enlarged crop, and saved point.
+  let pauseStrip, requested, pauseTimer;
+  function pauseSource() {
+    return "frames/" + state.key + "-" + state.frame + ".webp";
+  }
+  function clearStrip() {
+    clearTimeout(pauseTimer);
+    requested = null;
+    pauseStrip?.remove();
+    pauseStrip = null;
+  }
+  function updateStrip() {
+    if (!timeline) return;
+    if (!film() || !video.paused) {
+      clearStrip();
+      return;
+    }
+    const file = pauseSource();
+    if (requested === file) return;
+    clearStrip();
+    requested = file;
+    pauseTimer = setTimeout(async () => {
+      const image = new Image();
+      image.id = "freeze";
+      image.alt = "";
+      image.draggable = false;
+      image.src = file;
+      try {
+        await image.decode();
+        if (requested !== file || video.paused === false || pauseStrip) return;
+        pauseStrip = image;
+        $("movie-mask").append(image);
+        showFreeze();
+      } catch {
+        if (requested !== file) return;
+        requested = null;
+        openFrame = false;
+        $("helper").textContent = "Tap zoom to retry loading this frame.";
+      }
+    }, 65);
+  }
+  function inspectMovie(kind) {
+    if (!timeline || !film() || !samples.includes(kind) || $("retry").hidden === false) return;
+    video.pause();
+    tick();
+    updateStrip();
+    if (!pauseStrip || video.readyState < 2 || viewer.dataset.load === "busy" || bookmark || video.seeking) {
+      openFrame = kind;
+      return;
+    }
+    openFrame = false;
+    zoom(kind);
+  }
+  function showFreeze() {
+    if (openFrame && !large.open) inspectMovie(openFrame);
+  }
+  if (timeline) {
+    $("timeline").max = String(frames - 1);
+    const zoomers = document.createElement("div");
+    zoomers.id = "movie-zoom";
+    $("movie").append(zoomers);
+    for (const version of [...samples, "active"]) {
+      const b = btn("movie-zoom", "", (e) => {
+        e.stopPropagation();
+        inspectMovie(version === "active" ? state.look : version);
+      });
+      b.setAttribute("aria-label", "Inspect " + (names[version] || "selected") + " frame");
+      b.dataset.key = version;
+      b.innerHTML = svg("zoom");
+    }
+    const chapters = document.createElement("div");
+    chapters.id = "chapters";
+    chapters.className = "tab";
+    chapters.setAttribute("role", "group");
+    chapters.setAttribute("aria-label", "Pause on a move");
+    $("film").after(chapters);
+    for (const { id, label } of timeline[keys[0]]) {
+      const button = btn("chapters", label, () => {
+        const scene = timeline[state.key].find((scene) => scene.id === id);
+        video.pause();
+        seek(scene.start + scene.frame);
+      });
+      button.dataset.key = id;
+    }
+    for (const n of [-1, 1]) {
+      const b = btn("film", "", () => {
+        video.pause();
+        seek(state.frame + n);
+      });
+      b.className = "square frame-step";
+      b.setAttribute("aria-label", n < 0 ? "Previous frame" : "Next frame");
+      b.innerHTML = svg("arrow");
+      b.id = n < 0 ? "rewind" : "advance";
+      if (n < 0) $("timeline").before(b);
+      else $("timeline").after(b);
+    }
+    const speed = document.createElement("select");
+    speed.id = "speed";
+    speed.setAttribute("aria-label", "Playback speed");
+    $("film").append(speed);
+    options("speed", [
+      [0.25, "¼×"],
+      [0.5, "½×"],
+      [1, "1×"],
+    ]);
+    speed.value = "0.5";
+    speed.onchange = () => {
+      video.defaultPlaybackRate = video.playbackRate = Number(speed.value);
+    };
+    speed.onchange();
+  }
+  function showTime() {
+    $("timeline").value = String(state.frame);
+    $("clock").textContent = (state.frame / 30).toFixed(2) + "s";
+    if (timeline) {
+      updateStrip();
+      const action = sceneAt();
+      $("context").textContent =
+        (phone.matches ? "" : cuts[state.key].title + " · ") +
+        action.label +
+        " · " +
+        (state.frame - action.start + 1) +
+        " / " +
+        action.count;
+      pressRows("chapters", action.id);
+      $("timeline").setAttribute(
+        "aria-valuetext",
+        action.label + " frame " + (state.frame - action.start + 1) + " of " + action.count,
+      );
+      $("rewind").disabled = state.frame === 0;
+      $("advance").disabled = state.frame === frames - 1;
+    }
+  }
   function tick() {
     if (!film() || video.readyState === 0 || video.seeking || bookmark || viewer.dataset.load === "busy")
       return;
-    state.frame = cap(Math.floor(video.currentTime * 30 + 0.001), 0, 119);
-    $("timeline").value = String(state.frame);
-    $("clock").textContent = (state.frame / 30).toFixed(2) + "s";
+    state.frame = cap(Math.floor(video.currentTime * 30 + 0.001), 0, frames - 1);
+    showTime();
     comment();
   }
   function seek(i) {
-    const target = cap(i, 0, 119);
+    const target = cap(i, 0, frames - 1);
     state.frame = target;
     if (video.readyState > 0 && viewer.dataset.load !== "busy") {
       bookmark = { target, attempts: 0 };
       video.currentTime = (target + 0.045) / 30;
     }
-    $("timeline").value = String(target);
-    $("clock").textContent = (target / 30).toFixed(2) + "s";
+    showTime();
     hash();
     comment();
   }
   function running() {
     const p = video.paused;
+    if (!p) {
+      clearStrip();
+      openFrame = false;
+    }
     $("run").innerHTML = svg(p ? "play" : "pause");
     $("run").setAttribute("aria-label", p ? "Play" : "Pause");
     if (p && film()) {
@@ -503,6 +705,7 @@
     }
     bookmark = null;
     tick();
+    showFreeze();
   };
   $("timeline").oninput = (e) => {
     const i = +e.target.value;
@@ -560,7 +763,9 @@
     video.onloadeddata = () => {
       if (token !== waiting) return;
       busy(false);
+      if (timeline) video.playbackRate = Number($("speed").value);
       if (state.frame > 0) seek(state.frame);
+      else showFreeze();
       running();
     };
     video.onerror = () => {
@@ -587,6 +792,8 @@
   function change(next = {}, auto = false) {
     video.pause();
     bookmark = null;
+    openFrame = false;
+    clearStrip();
     Object.assign(state, next);
     if (!supportsMotion && film()) {
       state.zoom = "close";
@@ -656,7 +863,31 @@
   };
   let mag = { scale: 1, x: 0, y: 0 };
   const box = $("large-image"),
-    target = box.querySelector("img");
+    imageTarget = box.querySelector("img"),
+    snapshot = document.createElement("canvas");
+  let target = imageTarget;
+  snapshot.setAttribute("role", "img");
+  // Draw only the selected third of the indexed still. The canvas stays
+  // in memory and only a normalized pick and frame number enter the note.
+  function frozenFrame(kind) {
+    const segment = pauseStrip.naturalWidth / 3;
+    snapshot.width = segment;
+    snapshot.height = pauseStrip.naturalHeight;
+    snapshot
+      .getContext("2d")
+      .drawImage(
+        pauseStrip,
+        segment * samples.indexOf(kind),
+        0,
+        segment,
+        snapshot.height,
+        0,
+        0,
+        snapshot.width,
+        snapshot.height,
+      );
+    snapshot.setAttribute("aria-label", cuts[state.key].title + " · " + names[kind] + " · " + description());
+  }
   let at,
     section = null,
     marking = false;
@@ -696,7 +927,12 @@
     showMark();
   }
   function big(kind) {
-    if (section && !lockKeys.includes(kind)) return;
+    if ((section && !lockKeys.includes(kind)) || (!section && !row().includes(kind))) return;
+    const nextTarget = timeline && film() && !section ? snapshot : imageTarget;
+    if (target !== nextTarget) {
+      target.replaceWith(nextTarget);
+      target = nextTarget;
+    }
     marking = false;
     if (section) {
       section.kind = kind;
@@ -708,9 +944,21 @@
       pressRows("isolate", section.mode);
     } else {
       choose(kind);
-      target.src = source(kind);
-      target.alt = thumbs[kind].querySelector("img").alt;
-      $("large-name").textContent = toTitle(kind) + " · " + views[state.view];
+      if (target === snapshot) {
+        frozenFrame(kind);
+        $("large-name").textContent =
+          names[kind] +
+          " · " +
+          sceneAt().label +
+          " · " +
+          (state.frame - sceneAt().start + 1) +
+          "/" +
+          sceneAt().count;
+      } else {
+        target.src = source(kind);
+        target.alt = thumbs[kind].querySelector("img").alt;
+        $("large-name").textContent = toTitle(kind) + " · " + views[state.view];
+      }
     }
     pressRows("choose", kind);
     position();
@@ -721,7 +969,7 @@
     section = detail ? { kind, mode: cel ? "join" : "piece", angle: 0 } : null;
     $("lock-bar").hidden = !detail;
     large.classList.toggle("with-lock", detail);
-    for (const b of $("choose").children) b.hidden = detail && !lockKeys.includes(b.dataset.key);
+    for (const b of $("choose").children) b.hidden = !(detail ? lockKeys : row()).includes(b.dataset.key);
     mag = { scale: 1, x: 0, y: 0 };
     large.showModal();
     big(kind);
@@ -743,6 +991,11 @@
   };
   large.addEventListener("close", () => {
     section = null;
+    if (target === snapshot) {
+      snapshot.replaceWith(imageTarget);
+      snapshot.width = snapshot.height = 0;
+      target = imageTarget;
+    }
     marking = false;
     at = null;
   });
@@ -782,7 +1035,8 @@
   box.onclick = (e) => {
     if (marking && canPoint()) {
       const bounds = target.getBoundingClientRect();
-      if (!target.complete || !target.naturalWidth || !bounds.width) return;
+      if (!bounds.width || (target === snapshot ? !snapshot.width : !target.complete || !target.naturalWidth))
+        return;
       recordSpot({
         x: cap((e.clientX - bounds.left) / bounds.width, 0, 1),
         y: cap((e.clientY - bounds.top) / bounds.height, 0, 1),
@@ -809,7 +1063,7 @@
     if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
       const stepBy = e.key === "ArrowLeft" ? -1 : 1;
       if (large.open && section) big(section.kind === lockKeys[0] ? lockKeys[1] : lockKeys[0]);
-      else if (large.open) big(items[(items.indexOf(state.look) + stepBy + 4) % 4]);
+      else if (large.open) big(row()[(row().indexOf(state.look) + stepBy + row().length) % row().length]);
       else if (film()) {
         video.pause();
         seek(state.frame + stepBy);
@@ -863,7 +1117,8 @@
           const { key, view, frame, dye, look } = n;
           if (look === ref) $("refCheck").checked = true;
           change({ key, view, frame, dye, zoom: n.zoom, look });
-          if (n.spot) zoom(look);
+          if (n.spot && n.zoom === "film") inspectMovie(look);
+          else if (n.spot) zoom(look);
           viewer.scrollIntoView({ block: "center" });
         };
         el.append(b);
@@ -878,13 +1133,15 @@
     );
     const a = document.createElement("a");
     a.href = url;
-    a.download = layer
-      ? "Mazat-hair-lab-06.json"
-      : cel
-        ? "Mazat-hair-lab-05.json"
-        : planes
-          ? "Mazat-hair-lab-04.json"
-          : "Mazat-hair-finishes-03.json";
+    a.download = timeline
+      ? "Mazat-hair-lab-07.json"
+      : layer
+        ? "Mazat-hair-lab-06.json"
+        : cel
+          ? "Mazat-hair-lab-05.json"
+          : planes
+            ? "Mazat-hair-lab-04.json"
+            : "Mazat-hair-finishes-03.json";
     document.body.append(a);
     a.click();
     a.remove();

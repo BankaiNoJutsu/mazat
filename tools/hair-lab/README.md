@@ -2,6 +2,48 @@
 
 This is an internal hairstyle authoring tool. The editor, templates and public catalog have no dependency on it. Run the commands from the repository root.
 
+## Lab 07 · Layers in motion
+
+**Current** is the editor export. **Lab 06** is the painted overlap pass. **Lab 07** carries that work onto fitted, moving locks. Start on Tousled Shag in Right or Long Layers in Motion. In Motion, pick an action to pause on a featured moment. Step a single frame, switch versions, or zoom to mark a spot. The three versions share one synchronized clip. After a pause, the viewer fetches one corresponding WebP from the lossless render, so the point you select is independent of the browser’s H.264 seek behavior. The reference column is available with the stills. **Layers** compares the two experiments in Honey at three angles, showing the lock in the cut, the overlapping pieces, and the paint underneath.
+
+Build Lab 06 and Stride first, including their VRMs and the motion matrices from `flow/basis.mjs`. Use the same library checkout for the entire run.
+
+```powershell
+$env:MAZAT_HAIR_STUDY = "03"
+node tools/hair-lab/stack/takes.mjs
+node tools/hair-lab/stack/joined.mjs
+node tools/hair-lab/stack/takes.mjs --joined
+node tools/hair-lab/stack/check.mjs
+node tools/hair-lab/stack/drape.mjs
+node tools/hair-lab/finish/shots.mjs --joined
+node tools/hair-lab/stack/peel.mjs --joined
+node tools/hair-lab/finish/motion.mjs --joined
+node tools/hair-lab/finish/package.mjs --joined
+node tools/hair-lab/finish/test.mjs --joined --webkit
+```
+
+Open `exports/hair-lab-03/joined/index.html`. A WebKit installation is optional for local testing. To locate an exported mark or a point from copied notes, use the same meshes, motion takes and camera recipe used to build the viewer.
+
+```sh
+node tools/hair-lab/strands/locate.mjs path/to/Mazat-hair-lab-07.json
+node tools/hair-lab/strands/locate.mjs --joined shag 61 .59 .48
+node tools/hair-lab/strands/locate.mjs --joined layers F185 .466 .51
+```
+
+Use the version and the number after **Mark**. For the middle column use `--layer`. A leading F means a zero-based frame in the entire strip. The label in the viewer counts from 1 within the selected move. The locator replays from the start of that action, traces the selected camera ray and lists the first few hair surfaces by depth. A gap along the ray depends on the viewing angle. A mark on an outline can miss the physical surface, so check neighboring hits too.
+
+### What to change
+
+- At a crossing, keep the upper edge clean. End the lower accent underneath it. For a split that crosses several locks, `stack/bridge.mjs` traces one side silhouette on the supporting surfaces. The two overhangs on Tousled Shag use the stronger of their shadows where they meet. Change the side tone and the taper on moving ends in `stack/facet.mjs`.
+- If two locks drift apart, check their weights in `stack/binding.mjs` and `stack/contact.mjs`. The first shares a local correction between a pair of short locks. The second constrains changes in the fitted lengths to four existing influences. The initial weights use the Lab 06 head turn and five idle or walking clips. The remaining twelve movements check other poses. The adjustment runs once at authoring time. The result uses ordinary VRM skin weights, color maps and springs.
+- Change the ear fit on Long Layers in `stack/brace.mjs`. Settings for the short springs are in `stack/compose.mjs`. Check both a fast change of direction and a slow turn after retuning. A static haircut can score well on drift while losing the motion of its tips.
+
+### What the checks cover
+
+The export check compares all 24 study VRMs to the matching base, including outlines, topology and color variants. The motion test uses one rig and one outfit per cut. `stack/check.mjs` pairs points on the outer and inner surfaces in the authored overlap regions. It uses ten static views of hair alone to select points and measures the change of their spacing in 1,819 poses per cut after removing the motion of the supporting lock. The score is the largest displacement per pose, in millimeters. A point can be hidden in the final shot. This score cannot establish that a shadow is visibly wrong.
+
+`stack/ear.mjs` checks the outer ears of the two cuts designed to cover them, from five directions on each side. `stack/drape.mjs` checks for new frames with body or garment intersections in High Pigtails and Long Layers relative to Stride. The punch and kick can still intersect the moving arm. Both reports stay under `exports/hair-lab-03/stack`. The gallery includes stills and silent video only.
+
 ## Lab 06 · Where locks overlap
 
 Compare **Layered** to **Lab 05**. The same four cuts use the same lighting, geometry, outlines and motion as Lab 05. The later Flow and Stride rigs are separate movement studies. Hold an experimental still on a phone to see the other paint at the same angle and color. In **Layers**, turn the pair, lift the upper lock with **Under**, then use **In cut** to see the result in context. This comparison uses Honey to make subtle differences easier to see.

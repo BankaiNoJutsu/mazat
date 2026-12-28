@@ -171,7 +171,7 @@ function proof({ views, cols }) {
 }
 // A colored sliver can be skin, a shadow, or an inside face. Inspect the
 // actual triangle hit by a pixel so fit changes stay local to the lock.
-function inspect({ view, points }) {
+function inspect({ view, points, depth = 3 }) {
   // Picking uses the deformed mesh and camera only. Skip rasterization.
   aim(view);
   const ray = new T.Raycaster();
@@ -179,7 +179,7 @@ function inspect({ view, points }) {
     ray.setFromCamera(new T.Vector2((2 * x) / out.width - 1, 1 - (2 * y) / out.height), camera);
     const hits = ray.intersectObject(state.vrm.scene);
     return hits
-      .slice(0, 3)
+      .slice(0, depth)
       .map(({ object, point, face, faceIndex, uv }) => [
         object.name,
         face.a,

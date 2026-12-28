@@ -33,7 +33,7 @@ export function visible(guide) {
   }
   return (id, x, y, z) => views.some((view) => view(id, x, y, z));
 }
-export function measure(key, guide, paths = pairs[key]) {
+export function measure(key, guide, paths = pairs[key], visit) {
   const shown = visible(guide);
   const id = (name) => guide.parts.findIndex((p) => p.name === name);
   const rows = [];
@@ -58,7 +58,9 @@ export function measure(key, guide, paths = pairs[key]) {
           [x, y, z] = position(guide, p, u, v);
         if (!pen(x, y, z, u, v, hit)) continue;
         cover++;
-        if (shown(j, x, y, z)) {
+        const exposed = shown(j, x, y, z);
+        if (visit) visit({ upper, lower, u, v, x, y, z, i, j, az, pitch, exposed, ...hit });
+        if (exposed) {
           visible++;
           peak = Math.max(peak, hit.shade);
           first = Math.min(first, v);

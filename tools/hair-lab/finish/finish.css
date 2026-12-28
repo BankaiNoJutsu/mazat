@@ -353,6 +353,7 @@ input[type="checkbox"] {
   cursor: zoom-in;
 }
 .frame img,
+#large-image canvas,
 #large-image img {
   width: 100%;
   height: 100%;
@@ -405,12 +406,53 @@ input[type="checkbox"] {
   border-radius: var(--r);
   background: var(--chip);
 }
+#movie-zoom {
+  position: absolute;
+  inset: 12px 0 auto;
+  pointer-events: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+}
+#movie-zoom button {
+  justify-self: end;
+  margin-right: 12px;
+  pointer-events: auto;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  padding: 9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #10101980;
+}
+#movie-zoom button[data-key="active"] {
+  display: none;
+}
+@media (max-width: 899px) {
+  #movie-zoom {
+    grid-template-columns: 1fr;
+  }
+  #movie-zoom button {
+    display: none;
+  }
+  #movie-zoom button[data-key="active"] {
+    display: flex;
+  }
+}
+#freeze {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
 #movie-mask {
+  position: relative;
   width: 100%;
   aspect-ratio: 8/3;
   overflow: hidden;
 }
-#movie video {
+#movie video,
+#freeze {
   width: 100%;
   display: block;
   object-fit: cover;
@@ -438,6 +480,42 @@ input[type="checkbox"] {
   align-items: center;
   gap: 17px;
   padding-top: 12px;
+}
+#chapters {
+  width: min(100%, 560px);
+  margin: 8px auto 0;
+}
+#chapters button {
+  flex: 1;
+  padding: 0 6px;
+}
+#chapters [aria-pressed="true"] {
+  color: var(--gold);
+}
+#rewind svg {
+  transform: rotate(180deg);
+}
+.frame-step:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+#speed {
+  cursor: pointer;
+  flex: none;
+  width: 66px;
+  min-height: 36px;
+  height: 38px;
+  appearance: auto;
+  -webkit-appearance: menulist;
+  padding: 0 4px 0 8px;
+  border-radius: 10px;
+  color: var(--sub);
+  background: var(--chip);
+  border: 1px solid var(--line);
+}
+#speed:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 2px;
 }
 #timeline {
   width: 100%;
@@ -942,7 +1020,8 @@ dialog p {
   #movie-mask {
     aspect-ratio: 8/9;
   }
-  #movie video {
+  #movie video,
+  #freeze {
     width: 300%;
     transform: translateX(var(--shift, 0%));
   }
@@ -966,6 +1045,14 @@ dialog p {
   #film {
     gap: 11px;
     padding-top: 7px;
+  }
+  #film:has(#speed) {
+    gap: 6px;
+  }
+  #speed {
+    height: 36px;
+    padding: 0 1px 0 4px;
+    max-width: 55px;
   }
   #film .square {
     height: 36px;

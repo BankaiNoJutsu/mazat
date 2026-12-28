@@ -15,40 +15,51 @@ import { stream } from "../../../src/fit.js";
 process.env.MAZAT_HAIR_STUDY = "03";
 const { stage, angles, folder } = await import("../render.mjs");
 const { cuts, stem } = await import("../cases.mjs");
-const planes = process.argv.includes("--planes"),
+const joined = process.argv.includes("--joined"),
+  planes = process.argv.includes("--planes"),
   cel = process.argv.includes("--cel"),
   layer = process.argv.includes("--layer");
-if ([cel, planes, layer].filter(Boolean).length > 1) throw Error("Select one study");
-const args = process.argv.slice(2).filter((x) => x !== "--layer" && x !== "--planes" && x !== "--cel");
+if ([cel, planes, layer, joined].filter(Boolean).length > 1) throw Error("Select one study");
+const args = process.argv.slice(2).filter((x) => !["--joined", "--layer", "--planes", "--cel"].includes(x));
 function readMarks() {
   if (args.length === 4) {
     const [key, view, x, y] = args;
+    const movie = (joined || layer) && /^F\d+$/.test(view);
     return [
       {
         key,
-        view: Number(view),
+        ...(movie ? { zoom: "film", frame: Number(view.slice(1)) } : { view: Number(view) }),
         spot: { x: Number(x), y: Number(y) },
-        version: layer ? "layer" : cel ? "cel" : planes ? "planes" : "study",
+        version: joined ? "joined" : layer ? "layer" : cel ? "cel" : planes ? "planes" : "study",
         text: "Single point",
       },
     ];
   }
   if (args.length === 1 && args[0] !== "--help") {
     const data = JSON.parse(readFileSync(resolve(args[0]), "utf8").replace(/^\ufeff/, ""));
-    if (!["locks-03", "planes-04", "cel-05", "layer-06"].includes(data.study) || !Array.isArray(data.styles))
-      throw Error("Choose a Hair Lab 03, 04, 05 or 06 feedback export.");
+    if (
+      !["locks-03", "planes-04", "cel-05", "layer-06", "joined-07"].includes(data.study) ||
+      !Array.isArray(data.styles)
+    )
+      throw Error("Choose a Hair Lab 03 to 07 feedback export.");
     return data.styles.flatMap((s) =>
       s.notes
         .filter((row) => row.spot && row.key === s.key)
         .map((row) => {
           if (data.study === "locks-03") return { ...row, version: "study" };
+          if (data.study === "joined-07" && row.zoom === "film") {
+            if (!["joined", "layer"].includes(row.look)) throw Error("Unknown motion study");
+            return { ...row, version: row.look };
+          }
           if (
             !(
-              data.study === "layer-06"
-                ? ["layer", "cel"]
-                : data.study === "cel-05"
-                  ? ["cel", "planes"]
-                  : ["planes", "matte"]
+              data.study === "joined-07"
+                ? ["layer", "joined"]
+                : data.study === "layer-06"
+                  ? ["layer", "cel"]
+                  : data.study === "cel-05"
+                    ? ["cel", "planes"]
+                    : ["planes", "matte"]
             ).includes(row.look) ||
             !["close", "full"].includes(row.zoom) ||
             !Number.isInteger(row.view) ||
@@ -63,20 +74,29 @@ function readMarks() {
   console.log('node tools/hair-lab/strands/locate.mjs "/path/to/Mazat-hair-lab-locks-03.json"');
   console.log("node tools/hair-lab/strands/locate.mjs curve 60 .439 .444");
   console.log(
-    "For a copied mark use --planes for Lab 04, --cel for Lab 05 or --layer for Lab 06. Use view id and fractions after Mark.",
+    "For a copied mark use --planes for Lab 04, --cel for Lab 05, --layer for Lab 06 or --joined for Lab 07. Use the view ID or F+frame and the fractions after Mark.",
   );
   return [];
 }
 const marks = readMarks();
+const films = {};
+if (marks.some((row) => row.zoom === "film")) {
+  const { shots } = await import("../stack/camera.mjs");
+  for (const key of cuts)
+    if (marks.some((row) => row.key === key && row.zoom === "film")) films[key] = shots(key);
+}
 for (const {
   key,
   view,
+  zoom,
+  frame,
   spot: { x, y },
 } of marks) {
   if (
     !cuts.includes(key) ||
-    !Number.isInteger(view) ||
-    !angles[view] ||
+    (zoom === "film"
+      ? !Number.isInteger(frame) || !films[key]?.[frame]
+      : !Number.isInteger(view) || !angles[view]) ||
     ![x, y].every((v) => Number.isFinite(v) && v >= 0 && v <= 1)
   )
     throw Error("Invalid cut, view or mark.");
@@ -85,14 +105,13 @@ if (!marks.length) console.log("No marks to locate.");
 else
   await stage(async (run) => {
     for (const key of cuts)
-      for (const version of ["study", "matte", "planes", "cel", "layer"]) {
+      for (const version of ["study", "matte", "planes", "cel", "layer", "joined"]) {
         const notes = marks.filter((n) => n.key === key && n.version === version);
         if (!notes.length) continue;
         // All swatches share the mesh. Confirm the order of the indexed
         // triangles against the local recipe before attributing a stroke.
         const id = version === "study" ? stem(key, true) : version + "-" + key + "-honey",
-          { h } =
-            version === "layer" || version === "cel" || version === "planes" ? revised(key) : draft(key);
+          { h } = ["joined", "layer", "cel", "planes"].includes(version) ? revised(key) : draft(key);
         const model = readAvatar(readFileSync(resolve(folder, "vrm", id + ".vrm")));
         const node = model.doc.nodes.find((n) => n.name === "Hair" && n.mesh != null);
         const primitive = model.doc.meshes[node.mesh].primitives[0];
@@ -101,7 +120,8 @@ else
           throw Error(
             "The mesh has changed since the gallery was rendered. Use its original checkout and exports.",
           );
-        await run("load", { id, width: 800, height: 900, ss: 1 });
+        const load = () => run("load", { id, width: 800, height: 900, ss: 1 });
+        await load();
         const uv = stream(model, primitive.attributes.TEXCOORD_0);
         const section = ([name, index, face, , , , x, y]) => {
           if (!name.startsWith("Hair") || indices[face * 3] !== index) return null;
@@ -116,7 +136,7 @@ else
             position: restHit(h, uv, face, x, y),
           };
         };
-        for (const { view, spot, text } of notes) {
+        for (const { view, spot, text, zoom, frame } of notes) {
           const x = spot.x * 800,
             y = spot.y * 900;
           const points = [
@@ -130,7 +150,22 @@ else
             [8, 8],
             [-8, 8],
           ].map(([i, j]) => [x + i, y + j]);
-          const hits = await run("inspect", { view: angles[view], points });
+          let camera = angles[view],
+            label = view;
+          if (zoom === "film") {
+            const v = films[key][frame];
+            // Restart the simulation at the beginning of the same take.
+            // A nonzero clock preserves the last animated pose during picking.
+            await load();
+            await run("motionBasis", { clip: v.clip, frames: [v.i] });
+            camera = { ...v, time: 1, step: 0 };
+            label = "F" + frame + " (" + v.scene.label + " " + (v.i + 1) + "/" + v.scene.count + ")";
+          }
+          const hits = await run("inspect", {
+            view: camera,
+            points,
+            depth: version === "joined" || zoom === "film" ? 12 : 3,
+          });
           const central = hits[0].length ? section(hits[0][0]) : null;
           const neighbours = new Set(hits.map((arr) => arr.length && section(arr[0])?.name).filter(Boolean));
           if (central) neighbours.delete(central.name);
@@ -140,7 +175,7 @@ else
               " / " +
               version +
               " / view " +
-              view +
+              label +
               " / " +
               Math.round(x) +
               ", " +
@@ -168,6 +203,34 @@ else
                   .join(" "),
                 "mm",
               );
+            if (version === "joined" || zoom === "film") {
+              const [, , , x0, y0, z0] = hits[0][0];
+              const stack = new Map();
+              for (const hit of hits[0]) {
+                const part = section(hit)?.name;
+                if (!part || stack.has(part)) continue;
+                const distance = Math.hypot(hit[3] - x0, hit[4] - y0, hit[5] - z0);
+                stack.set(part, distance);
+              }
+              console.log(
+                "Along camera ray",
+                Array.from(stack, ([name, d]) => name + " at " + d.toFixed(1) + " mm").join(" → "),
+              );
+            }
+            if (version === "joined") {
+              // Hair Lab 07 uses fitted positions and its own sweep beyond
+              // the old lock controls. Identify the correct paint recipe.
+              const coupled =
+                key === "shag" && /^(wing |lower wing |outer leaf -?1 2|chop -?1 3)/.test(central.name);
+              if (coupled) console.log("Swept contact · tools/hair-lab/stack/bridge.mjs");
+              for (const [over, lock, , , lip, shade] of contours[key]) {
+                if ((coupled && over.startsWith("wing ")) || ![lock, over].includes(central.name)) continue;
+                console.log("Paint pair", over, "over", lock, "· lip", lip, "mm · shade", shade);
+              }
+              console.log("Local tone and moving edges · tools/hair-lab/stack/facet.mjs");
+              if (neighbours.size) console.log("Nearby", [...neighbours].join(", "));
+              continue;
+            }
             const lock = h.strokes.get(central.name);
             if (lock) {
               if (lock.parent) console.log("Follows", lock.parent);

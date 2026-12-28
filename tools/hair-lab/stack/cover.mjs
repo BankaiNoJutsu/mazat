@@ -109,7 +109,7 @@ export function compile(guide, p, sample, info, side) {
     return hit.mask > 0.0001;
   };
 }
-export function cover(guide, paths) {
+export function cover(guide, paths, { surface = guide, falloff } = {}) {
   const ids = new Map(guide.parts.map(({ name }, i) => [name, i]));
   const forms = new Map(),
     targets = new Map();
@@ -134,11 +134,13 @@ export function cover(guide, paths) {
       throw Error("Invalid profile " + args.join(","));
     const id = ids.get(source),
       key = id + " " + az + " " + pitch;
-    if (!forms.has(key)) forms.set(key, stamp(guide, id, az, pitch));
+    if (!forms.has(key)) forms.set(key, stamp(surface, id, az, pitch));
     const p = guide.parts[ids.get(dst)];
     if (!targets.has(p)) targets.set(p, []);
     const info = { width, tint, from, hold, turn, to, reach };
-    targets.get(p).push(compile(guide, p, forms.get(key), info, side));
+    const check = compile(surface, p, forms.get(key), info, side);
+    const amount = falloff?.(source, dst);
+    targets.get(p).push({ check, amount });
   }
   const underlays = [...targets].map(([p, stamps]) => ({ p, stamps, ground: foundation(guide, p) }));
   for (const { p, stamps, ground } of underlays) {
@@ -149,8 +151,14 @@ export function cover(guide, paths) {
       if (under) return out;
       let weight = 0,
         shadow = 0;
-      for (const pen of stamps) {
-        if (!pen(x, y, z, u, v, hit)) continue;
+      // A shoulder fit can move the caster and receiver while their UVs stay put.
+      // In that case project on the dressed surface, in authoring space.
+      const placed = surface !== guide ? position(surface, p, u, v) : null;
+      for (const { check, amount } of stamps) {
+        if (!(placed ? check(...placed, u, v, hit) : check(x, y, z, u, v, hit))) continue;
+        // Free tips can depart from this edge. Erase the lower stroke as
+        // before but avoid leaving a dark streak when they move away.
+        if (amount) hit.shade *= amount(v);
         // Union the knockouts. Use one shadow even at a three-way junction.
         weight = Math.max(weight, hit.mask);
         shadow = Math.max(shadow, hit.shade);

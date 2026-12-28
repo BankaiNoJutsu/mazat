@@ -5,14 +5,16 @@ import { once } from "node:events";
 import { mkdirSync, renameSync } from "node:fs";
 import { resolve } from "node:path";
 import assert from "node:assert/strict";
+import { freezes } from "../stack/freezes.mjs";
+import { shots } from "../stack/camera.mjs";
 import { cuts, lockStudy } from "../cases.mjs";
 import { stage, folder } from "../render.mjs";
-import { samples, planes, study, args, cel } from "./round.mjs";
+import { samples, planes, study, args, cel, joined } from "./round.mjs";
 
 const width = 640,
   height = 720,
-  fps = 30,
-  frames = 4 * fps;
+  fps = 30;
+let frames = 4 * fps;
 const temp = resolve(folder, cel ? study + "-takes" : planes ? "plane-takes" : "light-takes"),
   target = resolve(folder, study, "motion");
 assert.ok(lockStudy && args.every((x) => cuts.includes(x) || x === "--proof"));
@@ -23,7 +25,7 @@ const portrait = {
   curve: [1.414, -0.024, 0.37],
   tails: [1.433, -0.036, 0.43],
 };
-const angles = Array.from({ length: frames }, (_, i) => {
+let angles = Array.from({ length: frames }, (_, i) => {
   const t = i / fps,
     phase = (Math.PI * 2 * i) / frames;
   return {
@@ -42,7 +44,7 @@ const runEncoder = (args) =>
   spawn("ffmpeg", [...opts, ...args], { stdio: ["pipe", "ignore", "inherit"], windowsHide: true });
 async function render(run, id) {
   const file = resolve(temp, id + ".mp4");
-  await run("load", { id, width, height, ss: 2 });
+  if (!joined) await run("load", { id, width, height, ss: 2 });
   const encoder = runEncoder([
     "-f",
     "image2pipe",
@@ -69,7 +71,11 @@ async function render(run, id) {
   let peak = 0;
   try {
     for (const [i, v] of angles.entries()) {
-      const frame = await run("frame", v);
+      if (joined && v.i === 0) {
+        await run("load", { id, width, height, ss: 2 });
+        if (v.clip) await run("cue", { clip: v.clip });
+      }
+      const frame = await run(v.clip ? "stepClip" : "frame", v);
       if (i % 10 === 0) {
         const { peak: motion } = await run("displacement");
         peak = Math.max(peak, motion);
@@ -85,13 +91,43 @@ async function render(run, id) {
 }
 await stage(async (run) => {
   for (const cut of chosen.length ? chosen : cuts) {
-    for (const view of angles) view.focus = portrait[cut];
+    if (joined) {
+      angles = shots(cut);
+      frames = angles.length;
+    } else for (const view of angles) view.focus = portrait[cut];
     for (const version of planes ? samples : [samples.at(-1)]) {
       const id = version + "-" + cut + "-inlay";
       await run("load", { id, width, height, ss: 1 });
-      const check = await run("measure", { views: angles, stride: 1 });
+      const check = [];
+      if (joined) {
+        for (const clip of new Set(angles.map((s) => s.clip))) {
+          const views = angles.filter((s) => s.clip === clip);
+          await run("load", { id, width, height, ss: 1 });
+          const result = await run(clip ? "clipBounds" : "measure", { views, stride: 1 });
+          check.push(...result);
+          const peak = Math.max(...result.map((b) => b[3]));
+          console.log(
+            id,
+            clip,
+            "top",
+            peak,
+            result.findIndex((b) => b[3] === peak),
+          );
+          if (args.includes("--proof")) {
+            const v = views[views[0].scene.frame];
+            await run("load", { id, width: 384, height: 432, ss: 1 });
+            await run("motionBasis", { clip, frames: [v.i] });
+            const { writeFileSync } = await import("node:fs");
+            writeFileSync(
+              resolve(temp, id + "-" + v.scene.id + ".png"),
+              Buffer.from(await run("frame", { ...v, time: 1, step: 0 }), "base64"),
+            );
+          }
+        }
+      } else check.push(...(await run("measure", { views: angles, stride: 1 })));
       const top = Math.max(...check.map((b) => b[3]));
       console.log(id, "closest to top", (0.5 * (1 - top) * 100).toFixed(1) + "%");
+      if (joined && args.includes("--proof")) continue;
       if (args.includes("--proof")) {
         await run("load", { id, width: 236, height: 266, ss: 2 });
         const proof = await run("proof", { views: keyframes, cols: 4 });
@@ -110,7 +146,8 @@ await stage(async (run) => {
         clips.every((c) => Math.abs(c.peak - clips[0].peak) < 1e-5),
         "The clips cannot share a pose",
       );
-    if (cel) assert.ok(Math.abs(clips[1].peak - clips[2].peak) < 1e-5, "The paint pass changed the motion");
+    if (cel && !joined)
+      assert.ok(Math.abs(clips[1].peak - clips[2].peak) < 1e-5, "The paint pass changed the motion");
     const strip = resolve(temp, cut + ".mp4");
     execFileSync(
       "ffmpeg",
@@ -145,8 +182,13 @@ await stage(async (run) => {
     assert.equal(stream.width, 3 * width);
     assert.equal(stream.height, height);
     assert.equal(+stream.nb_frames, frames);
-    assert.equal(+stream.duration, 4);
+    assert.ok(Math.abs(+stream.duration - frames / fps) < 0.00001);
     renameSync(strip, resolve(target, cut + ".mp4"));
+    if (joined)
+      freezes(
+        cut,
+        clips.map((c) => c.file),
+      );
     console.log(cut, frames, "synced frames", clips.map((c) => c.peak.toFixed(3)).join(" / "), "mm sample");
   }
 });

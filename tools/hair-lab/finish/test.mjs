@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
-import { study, code, planes, cel, layer, samples, labels } from "./round.mjs";
+import { study, code, planes, cel, layer, joined, samples, labels } from "./round.mjs";
 const gallery = resolve(folder, study),
   web = process.argv.find((s) => s.startsWith("https://"));
 const server = web
@@ -79,12 +79,12 @@ async function test(browser, { w, h, blocked = false, iphone = false }) {
       await p.mouse.move(x, y);
       await p.mouse.down();
     }
-    await p.waitForSelector(".frame[data-kind=cel]:visible", { timeout: 1800 });
-    assert.equal(await p.inputValue("#note-for"), "layer");
+    await p.waitForSelector(".frame[data-kind=" + samples[1] + "]:visible", { timeout: 1800 });
+    assert.equal(await p.inputValue("#note-for"), samples[2]);
     assert.equal(p.url(), original);
     if (cdp) await touch("touchEnd");
     else await p.mouse.up();
-    await p.waitForSelector(".frame[data-kind=layer]:visible", { timeout: 2000 });
+    await p.waitForSelector(".frame[data-kind=" + samples[2] + "]:visible", { timeout: 2000 });
     assert.equal(await p.isVisible("#enlarge"), false);
     assert.equal(p.url(), original);
     if (cdp) {
@@ -263,6 +263,108 @@ async function test(browser, { w, h, blocked = false, iphone = false }) {
     );
     assert.equal(await p.inputValue("#comment"), "At the turn");
     assert.equal(await p.inputValue("#timeline"), "51");
+    if (joined) {
+      const atFrame = async (n) => {
+        await p.waitForFunction((frame) => {
+          const v = document.querySelector("video");
+          return v.paused && !v.seeking && Math.floor(v.currentTime * 30) === frame;
+        }, n);
+        await p.waitForFunction((frame) => {
+          const still = document.querySelector("#freeze");
+          const cut = document.querySelector('#cuts [aria-pressed="true"]').dataset.cut;
+          return Boolean(
+            still?.src.endsWith("/" + cut + "-" + frame + ".webp") &&
+              still.naturalWidth === 1920 &&
+              still.naturalHeight === 720,
+          );
+        }, n);
+        assert.equal(await p.inputValue("#timeline"), String(n));
+        assert.match(p.url(), new RegExp("/" + n + "$"));
+      };
+      assert.equal(await p.getAttribute("#timeline", "max"), "235");
+      assert.equal(await p.inputValue("#speed"), "0.5");
+      await p.selectOption("#speed", "0.25");
+      for (const [move, n] of [
+        ["turn", 83],
+        ["jump", 155],
+        ["kick", 207],
+        ["punch", 223],
+      ]) {
+        await hit("#chapters [data-key=" + move + "]");
+        await atFrame(n);
+        assert.equal(await p.getAttribute("#chapters [data-key=" + move + "]", "aria-pressed"), "true");
+      }
+      await hit("#rewind");
+      await atFrame(222);
+      await hit("#advance");
+      await atFrame(223);
+      await hit("#movie-zoom [data-key=" + (mobile ? "active" : "layer") + "]");
+      await p.waitForSelector("#large-image canvas:visible");
+      if (!origin.startsWith("file:")) {
+        const sample = async () =>
+          p.evaluate(() => {
+            const c = document.querySelector("#large-image canvas"),
+              ctx = c.getContext("2d");
+            const bytes = ctx.getImageData(0, 0, c.width, c.height).data;
+            let lo = 255,
+              hi = 0;
+            for (let i = 0; i < bytes.length; i += 164) {
+              lo = Math.min(bytes[i], lo);
+              hi = Math.max(bytes[i], hi);
+            }
+            return hi - lo;
+          });
+        assert.ok((await sample()) > 70, "Empty freeze frame");
+      }
+      if (!web)
+        await p.screenshot({ path: resolve(folder, study + "-mark-" + (iphone ? "safari" : w) + ".png") });
+      assert.ok(!(await p.isVisible("#choose [data-key=ref]")));
+      await hit("#choose [data-key=joined]");
+      await hit("#mark-spot");
+      await hit("#large-image");
+      assert.equal(await p.inputValue("#note-for"), "joined");
+      await p.fill("#comment", "Check the lining");
+      assert.match(await p.textContent("#position"), /Punch · Frame 8/);
+      if (!blocked) {
+        await p.reload();
+        await busy();
+        await atFrame(223);
+        assert.equal(await p.inputValue("#comment"), "Check the lining");
+      }
+      await hit("#notes");
+      const jumpTo = p.locator("#list button").filter({ hasText: "Check the lining" });
+      assert.match(await jumpTo.innerText(), /Mark F223 0\.50/);
+      await jumpTo.click();
+      await busy();
+      await atFrame(223);
+      await p.waitForSelector("#pin:visible");
+      assert.ok(await p.isVisible("#large-image canvas"));
+      await hit("#enlarge [data-close]");
+      for (const [cut, n] of [
+        ["shag", 210],
+        ["layers", 185],
+        ["tails", 197],
+      ]) {
+        await act("[data-cut=" + cut + "]");
+        await hit("#chapters [data-key=kick]");
+        await atFrame(n);
+        assert.equal(await p.inputValue("#comment"), "");
+      }
+      await hit("#notes");
+      await p.locator("#list button").filter({ hasText: "Check the lining" }).click();
+      await busy();
+      await atFrame(223);
+      await p.waitForSelector("#pin:visible");
+      await hit("#enlarge [data-close]");
+      await hit("#chapters [data-key=jump]");
+      await atFrame(155);
+      for (const width of mobile ? [320, 375, 390] : [920, 1330]) {
+        await p.setViewportSize({ width, height: h });
+        await noOverflow();
+      }
+      if (!web)
+        await p.screenshot({ path: resolve(folder, study + "-gallery-" + (iphone ? "safari" : w) + ".png") });
+    }
   }
   await act("[data-zoom=close]");
   await p.selectOption("#dye", "studio");

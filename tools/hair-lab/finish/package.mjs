@@ -4,7 +4,8 @@ import { fileURLToPath } from "node:url";
 import { folder } from "../render.mjs";
 import { cuts, catalog, looks, lockStudy } from "../cases.mjs";
 import { dyes } from "./export.mjs";
-import { samples, planes, cel, layer, labels, study, code, title } from "./round.mjs";
+import { timeline } from "../stack/scenes.mjs";
+import { samples, planes, cel, layer, joined, labels, study, code, title } from "./round.mjs";
 import assert from "node:assert/strict";
 assert.ok(lockStudy, "Select study 03");
 const root = resolve(folder, study);
@@ -18,6 +19,9 @@ function check(path) {
 }
 for (const k of cuts) {
   check("motion/" + k + ".mp4");
+  if (joined)
+    for (const { start, count } of timeline(k))
+      for (let n = start; n < start + count; n++) check("frames/" + k + "-" + n + ".webp");
   if (planes)
     for (const type of cel ? ["piece", "context", "join"] : ["piece", "context"])
       for (const kind of samples.slice(1))
@@ -43,6 +47,16 @@ const data = {
   planes,
   ...(cel ? { cel: true } : {}),
   ...(layer ? { layer: true } : {}),
+  ...(joined
+    ? {
+        timeline: Object.fromEntries(
+          cuts.map((k) => [
+            k,
+            timeline(k).map(({ id, label, frame, start, count }) => ({ id, label, frame, start, count })),
+          ]),
+        ),
+      }
+    : {}),
   title,
   code,
 };

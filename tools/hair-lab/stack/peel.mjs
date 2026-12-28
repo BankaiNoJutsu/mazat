@@ -37,8 +37,20 @@ const selection = {
 };
 assert.ok(lockStudy, "Set study 03");
 const test = process.argv.find((v) => v.startsWith("--trial="))?.slice(8);
-const variants = test ? [test] : ["cel", "layer"];
-const dest = resolve(folder, test ? "stack/peel" : "layer/method");
+const joined = process.argv.includes("--joined");
+if (joined)
+  Object.assign(selection, {
+    shag: {
+      upper: ["wing 1"],
+      lower: ["lower wing 1", "chop 1 3", "outer leaf 1 2"],
+      angles: [83, 55, 106],
+      pad: 1.094,
+    },
+    layers: { upper: ["inner turn 1"], lower: ["outer fall 1", "train 8"], angles: [75, 52, 99], pad: 1.127 },
+    tails: { upper: ["ribbon reprise 1"], lower: ["ribbon arc 3 1"], angles: [136, 161, 111], pad: 1.115 },
+  });
+const variants = test ? [test] : joined ? ["layer", "joined"] : ["cel", "layer"];
+const dest = resolve(folder, test ? "stack/peel" : joined ? "joined/method" : "layer/method");
 mkdirSync(dest, { recursive: true });
 await stage(async (run) => {
   for (const key of cuts) {
