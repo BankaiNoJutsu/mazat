@@ -1,10 +1,17 @@
 (() => {
-  const { cuts, dyes, samples } = window.FINISHES;
+  const { cuts, dyes, samples, labels, title, planes, code } = window.FINISHES;
+  const first = planes ? "planes" : "matte";
   const ref = "ref",
     items = [...samples, ref],
     types = ["close", "full", "film"],
     keys = Object.keys(cuts);
-  const names = { study: "Lab 03", matte: "Matte", satin: "Satin", ref: "Reference" };
+  const names = Object.fromEntries([...samples.map((kind, i) => [kind, labels[i]]), ["ref", "Reference"]]);
+  const changes = {
+    curve: ["Cheek crescent", "Follow the tapered cheek locks and the slim red lining in the back view."],
+    shag: ["Brow sweep", "Look at the open space over the ear and where the short layers meet at the nape."],
+    layers: ["Cheek curl", "Check the twist below the jaw and the offset part under the loop."],
+    tails: ["Tail sweep", "Look for the new wisps by the ears and the fine tips at the nape."],
+  };
   const views = ["Front", "Turn", "Right", "Left", "Back", "Crown", "High back"];
   const tint = {
     curve: "linear-gradient(130deg,#474659 55%,#e53d6d 55%)",
@@ -21,6 +28,28 @@
   const $ = (id) => document.getElementById(id),
     q = (s) => document.querySelector(s),
     phone = matchMedia("(max-width:899px)");
+  if (planes) {
+    document.title = "Mazat · " + title;
+    $("title").textContent = "Sculpted locks";
+    $("guide").textContent = "Compare the cut, the part and the flow of each lock.";
+    $("lab").querySelector("span").textContent = title;
+    $("lab").setAttribute("aria-label", "Hair Lab 04");
+    $("lab").href = "#";
+    $("switcher").setAttribute("aria-label", "Compare haircuts");
+    $("new-cut").hidden = false;
+    const explain = [
+      "The cut in the Mazat editor, including its existing color placement.",
+      "The previous sculpt with its broad highlights softened.",
+      "Reshaped tips and seams, with lines drawn across adjoining sections.",
+    ];
+    for (const [i, dt] of $("treatment").querySelectorAll("dt").entries()) {
+      dt.textContent = labels[i];
+      dt.nextElementSibling.textContent = explain[i];
+    }
+    $("treatment").querySelector("p").textContent =
+      "The Mazat views share one pose, camera and lighting setup. ZZZ reference stills use their own lighting and proportions.";
+    $("return").firstChild.textContent = "Open Hair Lab 03 ";
+  }
   const img = $("images"),
     viewer = $("viewer"),
     video = q("video"),
@@ -48,7 +77,7 @@
     const [k, look, dye, zoom, view, frame] = location.hash.slice(1).split("/");
     return {
       key: keys.includes(k) ? k : keys[0],
-      look: items.includes(look) ? look : "matte",
+      look: items.includes(look) ? look : first,
       dye: Object.hasOwn(dyes, dye) ? dye : "inlay",
       zoom: types.includes(zoom) ? zoom : "close",
       view: /^[0-6]$/.test(view) ? +view : 0,
@@ -69,7 +98,7 @@
     film()
       ? "Motion · " + (state.frame / 30).toFixed(2) + "s"
       : dyes[state.dye] + " · " + (state.zoom === "full" ? "Full" : "Close") + " · " + views[state.view];
-  let last = "matte",
+  let last = first,
     waiting = 0,
     delay,
     mark,
@@ -83,7 +112,7 @@
         history.replaceState(null, "", next);
       } catch {}
   }
-  const storeKey = "mazat-finish-03-r1";
+  const storeKey = "mazat-" + code + "-r1";
   const records = {};
   for (const key of keys) records[key] = { pick: "", notes: {} };
   try {
@@ -104,7 +133,8 @@
           n.frame >= 0 &&
           n.frame < 120 &&
           typeof n.text === "string" &&
-          typeof n.label === "string"
+          typeof n.label === "string" &&
+          (!n.spot || (planes && [n.spot.x, n.spot.y].every((v) => Number.isFinite(v) && v >= 0 && v <= 1)))
         )
           records[key].notes[id] = n;
       }
@@ -144,16 +174,24 @@
     $("remark").textContent = "Note on " + names[state.look];
     $("note-for").value = state.look;
     $("note-for").querySelector("[value=ref]").disabled = film();
-    $("position").textContent = description();
+    $("position").textContent = description() + (records[state.key].notes[id]?.spot ? " · Marked" : "");
   }
-  text.oninput = () => {
+  const noted = () => records[state.key].notes[state.look + "-" + group()];
+  function recordSpot(spot) {
     const notes = records[state.key].notes,
       id = state.look + "-" + group();
-    if (text.value.trim())
-      notes[id] = { ...state, label: toTitle(state.look) + " · " + description(), text: text.value };
-    else delete notes[id];
+    if (text.value.trim() || spot) {
+      const at = spot ? " · Mark " + number() + " " + spot.x.toFixed(4) + " " + spot.y.toFixed(4) : "";
+      notes[id] = {
+        ...state,
+        label: toTitle(state.look) + " · " + description() + at,
+        text: text.value,
+        ...(spot ? { spot } : {}),
+      };
+    } else delete notes[id];
     remember();
-  };
+  }
+  text.oninput = () => recordSpot(noted()?.spot);
   text.onfocus = () => {
     if (film()) {
       video.pause();
@@ -166,7 +204,7 @@
     b.dataset.cut = key;
     b.innerHTML =
       '<img alt="" src="' +
-      file(key, "matte", "inlay", 59) +
+      file(key, first, "inlay", 59) +
       '"><span>' +
       cut.title +
       "</span><i hidden>" +
@@ -271,7 +309,9 @@
     $("dot").style.background = palette[dye] || (dye === "inlay" ? tint[state.key] : cuts[state.key].pigment);
     $("helper").textContent = m
       ? phone.matches
-        ? "Switch finishes as the character turns."
+        ? planes
+          ? "Switch cuts as the character turns."
+          : "Switch finishes as the character turns."
         : "The three views share one timeline."
       : phone.matches
         ? "Swipe to turn. Tap to enlarge."
@@ -288,7 +328,10 @@
     $("choice").textContent = "Your pick · " + cuts[state.key].title;
     $("return").href =
       editLink + "#" + [state.key, m ? 59 : number(), dye, "all", m ? "close" : state.zoom].join("/");
-    $("lab").href = $("return").href;
+    if (planes) {
+      $("cut-note").textContent = changes[state.key][1];
+      $("lab").href = "./";
+    } else $("lab").href = $("return").href;
     counts();
     comment();
     hash();
@@ -512,7 +555,35 @@
   let mag = { scale: 1, x: 0, y: 0 };
   const box = $("large-image"),
     target = box.querySelector("img");
-  let at;
+  let at,
+    section = null,
+    marking = false;
+  const lockKeys = samples.slice(1);
+  const canPoint = () => planes && !section && lockKeys.includes(state.look);
+  function showMark() {
+    const spot = canPoint() && noted()?.spot;
+    const pin = $("pin");
+    pin.hidden = !spot;
+    if (spot) {
+      pin.style.left = box.clientWidth * (0.5 + mag.scale * (spot.x - 0.5)) + mag.x + "px";
+      pin.style.top = box.clientHeight * (0.5 + mag.scale * (spot.y - 0.5)) + mag.y + "px";
+    }
+    $("mark-spot").hidden = !canPoint();
+    $("mark-spot").textContent = marking ? "Cancel" : spot ? "Remove mark" : "Mark a spot";
+    pressed($("mark-spot"), marking);
+    $("large-hint").textContent = marking
+      ? "Tap a point on the hair."
+      : section
+        ? "Honey · Tap to zoom. Drag to inspect."
+        : "Tap to zoom. Drag to inspect.";
+  }
+  $("mark-spot").onclick = () => {
+    if (noted()?.spot) {
+      recordSpot();
+      comment();
+    } else marking = !marking;
+    showMark();
+  };
   function position() {
     const wx = (box.clientWidth * (mag.scale - 1)) / 2,
       wy = (box.clientHeight * (mag.scale - 1)) / 2;
@@ -520,22 +591,59 @@
     mag.y = cap(mag.y, -wy, wy);
     target.style.transform = "translate(" + mag.x + "px," + mag.y + "px) scale(" + mag.scale + ")";
     box.dataset.zoomed = String(mag.scale !== 1);
+    showMark();
   }
   function big(kind) {
-    choose(kind);
-    target.src = source(kind);
-    target.alt = thumbs[kind].querySelector("img").alt;
-    $("large-name").textContent = toTitle(kind) + " · " + views[state.view];
+    if (section && !lockKeys.includes(kind)) return;
+    marking = false;
+    if (section) {
+      section.kind = kind;
+      target.src =
+        "method/lock-" + state.key + "-" + kind + "-" + section.mode + "-" + section.angle + ".webp";
+      target.alt = changes[state.key][0] + " · " + names[kind];
+      $("turn-index").textContent = section.angle + 1 + "/3";
+      $("large-name").textContent = target.alt;
+      pressRows("isolate", section.mode);
+    } else {
+      choose(kind);
+      target.src = source(kind);
+      target.alt = thumbs[kind].querySelector("img").alt;
+      $("large-name").textContent = toTitle(kind) + " · " + views[state.view];
+    }
     pressRows("choose", kind);
     position();
   }
-  function zoom(kind) {
-    if (swipe) return;
+  function zoom(kind, detail = false) {
+    if (swipe && !detail) return;
     if (kind === ref) $("refCheck").checked = true;
+    section = detail ? { kind, mode: "piece", angle: 0 } : null;
+    $("lock-bar").hidden = !detail;
+    large.classList.toggle("with-lock", detail);
+    for (const b of $("choose").children) b.hidden = detail && !lockKeys.includes(b.dataset.key);
     mag = { scale: 1, x: 0, y: 0 };
     large.showModal();
     big(kind);
   }
+  $("detail").onclick = () => {
+    video.pause();
+    zoom("planes", true);
+  };
+  for (const b of $("isolate").children)
+    b.onclick = () => {
+      section.mode = b.dataset.key;
+      mag = { scale: 1, x: 0, y: 0 };
+      big(section.kind);
+    };
+  $("turn-piece").onclick = () => {
+    section.angle = (section.angle + 1) % 3;
+    mag = { scale: 1, x: 0, y: 0 };
+    big(section.kind);
+  };
+  large.addEventListener("close", () => {
+    section = null;
+    marking = false;
+    at = null;
+  });
   box.onpointerdown = (e) => {
     if (!e.isPrimary) return;
     at = { x: e.clientX, y: e.clientY, old: { ...mag } };
@@ -551,6 +659,10 @@
     if (!at || !e.isPrimary) return;
     const r = box.getBoundingClientRect();
     if (Math.hypot(e.clientX - at.x, e.clientY - at.y) < 6) {
+      if (marking && canPoint()) {
+        at = null;
+        return;
+      }
       mag =
         mag.scale === 1
           ? {
@@ -562,6 +674,24 @@
     }
     at = null;
     position();
+  };
+  // Close only after the tap's click is dispatched. Closing on pointerup
+  // could send the trailing click to a swatch underneath the modal.
+  box.onclick = (e) => {
+    if (marking && canPoint()) {
+      const bounds = target.getBoundingClientRect();
+      if (!target.complete || !target.naturalWidth || !bounds.width) return;
+      recordSpot({
+        x: cap((e.clientX - bounds.left) / bounds.width, 0, 1),
+        y: cap((e.clientY - bounds.top) / bounds.height, 0, 1),
+      });
+      comment();
+      marking = false;
+      at = null;
+      large.close();
+      text.focus();
+      return;
+    }
   };
   box.onpointercancel = () => {
     at = null;
@@ -576,7 +706,8 @@
       return;
     if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
       const stepBy = e.key === "ArrowLeft" ? -1 : 1;
-      if (large.open) big(items[(items.indexOf(state.look) + stepBy + 4) % 4]);
+      if (large.open && section) big(section.kind === lockKeys[0] ? lockKeys[1] : lockKeys[0]);
+      else if (large.open) big(items[(items.indexOf(state.look) + stepBy + 4) % 4]);
       else if (film()) {
         video.pause();
         seek(state.frame + stepBy);
@@ -597,10 +728,10 @@
       pick: names[records[key].pick] || "",
       notes: Object.values(records[key].notes),
     }));
-    return { study: "finish-03", styles };
+    return { study: code, styles };
   }
   function copyText() {
-    const lines = ["Mazat · Hair finishes"];
+    const lines = ["Mazat · " + title];
     for (const { name, pick, notes } of serial().styles) {
       lines.push("", name + " · " + (pick || "Undecided"));
       for (const n of notes) lines.push(n.label + " — " + n.text);
@@ -627,9 +758,10 @@
         b.append(s, document.createTextNode(n.text));
         b.onclick = () => {
           report.close();
-          const { key, view, frame, dye, zoom, look } = n;
+          const { key, view, frame, dye, look } = n;
           if (look === ref) $("refCheck").checked = true;
-          change({ key, view, frame, dye, zoom, look });
+          change({ key, view, frame, dye, zoom: n.zoom, look });
+          if (n.spot) zoom(look);
           viewer.scrollIntoView({ block: "center" });
         };
         el.append(b);
@@ -644,7 +776,7 @@
     );
     const a = document.createElement("a");
     a.href = url;
-    a.download = "Mazat-hair-finishes-03.json";
+    a.download = planes ? "Mazat-hair-lab-04.json" : "Mazat-hair-finishes-03.json";
     document.body.append(a);
     a.click();
     a.remove();

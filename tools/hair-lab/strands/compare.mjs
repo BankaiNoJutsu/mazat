@@ -1,7 +1,9 @@
 // Render physical sections directly from two reloaded exports. Both use
-// the same guide keys and swatch. All edits remain in the authoring tree.
+// the same swatch. Default compares cross sections with unchanged rails.
+// --planes compares the Matte rails to the revised cut from Study 04.
 import assert from "node:assert/strict";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { cut } from "../planes/design.mjs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { readAvatar } from "../../../src/avatar.js";
 import { stream } from "../../../src/fit.js";
@@ -13,37 +15,42 @@ import { cuts, lockStudy } from "../cases.mjs";
 import { details } from "./experiments.mjs";
 
 assert.ok(lockStudy, "Select study 03");
+const planes = process.argv.includes("--planes");
 const vrms = resolve(out, "vrm"),
-  dest = resolve(out, "gallery", "method");
+  dest = resolve(out, planes ? "planes" : "gallery", "method");
 for (const dir of [vrms, dest]) mkdirSync(dir, { recursive: true });
-const requested = process.argv.slice(2);
+const requested = process.argv.slice(2).filter((x) => x !== "--planes");
 const data = [];
 for (const name of requested.length ? requested : cuts) {
   assert.ok(Object.hasOwn(details, name), "Unknown lock study");
   const { parent, child, turns } = details[name].lock;
   const models = [];
   let control;
-  for (const rounded of [true, false]) {
-    const { h, recipe, draw } = draft(name, {}, { rounded });
+  for (const first of [true, false]) {
+    const rounded = first && !planes;
+    const { h, recipe, draw } = planes && !first ? cut(name) : draft(name, {}, { rounded });
     const master = h.strokes.get(parent),
       branch = h.strokes.get(child);
     assert.ok(master, parent);
     if (rounded) control = master.guide.keys;
     else {
-      assert.deepEqual(master.guide.keys, control);
+      if (!planes) assert.deepEqual(master.guide.keys, control);
       assert.ok(branch && branch.start === master.end, "Tip must directly follow " + parent);
     }
-    const guide = polish(h, recipe, draw);
-    const bytes = await exportCut(character(name), { name, guide });
+    const kind = planes ? (first ? "matte" : "planes") : rounded ? "round" : "carved";
+    const id = planes ? kind + "-" + name + "-honey" : "lock-" + name + "-" + kind + "-honey";
+    const bytes = planes
+      ? readFileSync(resolve(vrms, id + ".vrm"))
+      : await exportCut(character(name), { name, guide: polish(h, recipe, draw) });
     const avatar = readAvatar(bytes),
       { doc } = avatar;
     const prim = doc.meshes[doc.nodes.find((n) => n.name === "Hair" && n.mesh != null).mesh].primitives[0];
     const ix = stream(avatar, prim.indices);
     assert.ok(ix.length === h.faces.length && ix.every((i, j) => i === h.faces[j]), "Lost named triangles");
-    const kind = rounded ? "round" : "carved";
-    const id = "lock-" + name + "-" + kind + "-honey";
-    writeFileSync(resolve(vrms, id + ".vrm"), bytes);
-    writeFileSync(resolve(vrms, id + ".json"), JSON.stringify(metrics(bytes)));
+    if (!planes) {
+      writeFileSync(resolve(vrms, id + ".vrm"), bytes);
+      writeFileSync(resolve(vrms, id + ".json"), JSON.stringify(metrics(bytes)));
+    }
     const range = { start: master.start, end: branch?.end ?? master.end, indices: ix.length };
     const tri = (range.end - range.start) / 3;
     assert.ok(tri > 90 && tri < 2200);

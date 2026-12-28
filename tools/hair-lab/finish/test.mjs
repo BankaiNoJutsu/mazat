@@ -5,7 +5,8 @@ import { resolve } from "node:path";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
-const gallery = resolve(folder, "finish"),
+import { study, code, planes, samples, labels } from "./round.mjs";
+const gallery = resolve(folder, study),
   web = process.argv.find((s) => s.startsWith("https://"));
 const server = web
   ? null
@@ -60,17 +61,38 @@ async function test(browser, { w, h, blocked = false, iphone = false }) {
   assert.equal(await p.locator(".frame:visible").count(), mobile ? 1 : 4);
   assert.equal(await p.locator("#comment").inputValue(), "");
   assert.equal(await p.isVisible("#saved.warn"), blocked);
+  if (planes) {
+    assert.equal(await p.inputValue("#note-for"), "planes");
+    await hit("#detail");
+    assert.equal(await p.locator("#choose button:visible").count(), 2);
+    await hit("#turn-piece");
+    await hit("#isolate [data-key=context]");
+    await hit("#choose [data-key=matte]");
+    assert.match(await p.getAttribute("#large-image img", "src"), /lock-curve-matte-context-1.webp$/);
+    await hit("#enlarge [data-close]");
+    await hit(".frame[data-kind=planes]");
+    await p.locator("#large-image img").evaluate((im) => im.decode());
+    await hit("#mark-spot");
+    await hit("#large-image");
+    assert.equal(await p.isVisible("#enlarge"), false);
+    assert.match(await p.textContent("#position"), /Marked/);
+    await hit(".frame[data-kind=planes]");
+    assert.ok(await p.isVisible("#pin"));
+    await hit("#mark-spot");
+    assert.ok(!(await p.isVisible("#pin")));
+    await hit("#enlarge [data-close]");
+  }
   await act("[data-cut=shag]");
   await act("#next");
   await p.selectOption("#dye", "dusk");
   await busy();
-  if (mobile) await hit("#switcher [data-key=satin]");
+  if (mobile) await hit("#switcher [data-key=" + samples[2] + "]");
   else {
     await hit("#refToggle");
     assert.equal(await p.locator(".frame:visible").count(), 3);
     await hit("#refToggle");
   }
-  await hit(".frame[data-kind=satin]");
+  await hit(".frame[data-kind=" + samples[2] + "]");
   await hit("#large-image");
   assert.equal(await p.getAttribute("#large-image", "data-zoomed"), "true");
   await hit("#choose [data-key=ref]");
@@ -83,15 +105,21 @@ async function test(browser, { w, h, blocked = false, iphone = false }) {
   await hit("#pick [data-key=matte]");
   const description = "Which lock? <b>Check crown</b>";
   await p.fill("#comment", description);
+  if (planes) {
+    await hit(".frame[data-kind=matte]");
+    await p.locator("#large-image img").evaluate((im) => im.decode());
+    await hit("#mark-spot");
+    await hit("#large-image");
+  }
   await act("[data-cut=layers]");
   assert.equal(await p.inputValue("#comment"), "");
-  await hit("#pick [data-key=satin]");
+  await hit("#pick [data-key=" + samples[2] + "]");
   await act("[data-cut=tails]");
   await p.selectOption("#dye", "pearl");
   await busy();
-  await hit("#pick [data-key=study]");
+  await hit("#pick [data-key=" + samples[0] + "]");
   await act("[data-cut=curve]");
-  await hit("#pick [data-key=satin]");
+  await hit("#pick [data-key=" + samples[2] + "]");
   assert.equal(await p.textContent("#count"), "4/4");
   const mp4 = await p.evaluate(() =>
     document.querySelector("video").canPlayType('video/mp4; codecs="avc1.640029"'),
@@ -136,15 +164,20 @@ async function test(browser, { w, h, blocked = false, iphone = false }) {
     await hit("#save");
     const download = await saving;
     const data = JSON.parse(readFileSync(await download.path(), "utf8"));
-    assert.equal(data.study, "finish-03");
+    assert.equal(data.study, code);
     assert.equal(data.styles[1].notes[0].text, description);
+    if (planes) assert.ok(Math.abs(data.styles[1].notes[0].spot.x - 0.5) < 0.01);
     assert.equal(data.styles[1].pick, "Matte");
-    assert.equal(data.styles[2].pick, "Satin");
-    assert.equal(data.styles[3].pick, "Lab 03");
+    assert.equal(data.styles[2].pick, labels[2]);
+    assert.equal(data.styles[3].pick, labels[0]);
     if (mp4) assert.equal(data.styles[0].notes[0].frame, 51);
   }
   await hit("#list section:nth-child(2) button");
   await busy();
+  if (planes) {
+    assert.ok(await p.isVisible("#pin"));
+    await hit("#enlarge [data-close]");
+  }
   assert.equal(await p.inputValue("#comment"), description);
   assert.equal(await p.inputValue("#note-for"), "matte");
   assert.ok(p.url().endsWith("#shag/matte/dusk/full/5"));
@@ -175,6 +208,37 @@ async function test(browser, { w, h, blocked = false, iphone = false }) {
   assert.ok(
     await p.locator("#dot").evaluate((e) => getComputedStyle(e).backgroundColor !== "rgba(0, 0, 0, 0)"),
   );
+  if (planes && mobile) {
+    // A touch on an enlarged image must never also tap the switcher
+    // underneath it. Preserve the target together with the actual note.
+    await p.selectOption("#dye", "inlay");
+    await busy();
+    for (const [cut, look, view, x, y] of [
+      ["curve", "planes", 0, 0.25, 0.602],
+      ["shag", "matte", 1, 0.56, 0.327],
+      ["layers", "planes", 4, 0.43, 0.279],
+      ["tails", "planes", 2, 0.422, 0.587],
+    ]) {
+      await act("[data-cut=" + cut + "]");
+      await hit("#switcher [data-key=" + look + "]");
+      await p.selectOption("#angle", String(view));
+      await busy();
+      await hit(".frame[data-kind=" + look + "]");
+      await p.locator("#large-image img").evaluate((im) => im.decode());
+      await hit("#mark-spot");
+      const r = await p.locator("#large-image").boundingBox();
+      await p.touchscreen.tap(r.x + r.width * x, r.y + r.height * y);
+      await p.fill("#comment", "Inspect " + cut);
+      assert.equal(await p.inputValue("#note-for"), look);
+    }
+    await hit("#notes");
+    for (const cut of ["curve", "shag", "layers", "tails"]) {
+      const msg = p.locator("#list button").filter({ hasText: "Inspect " + cut });
+      assert.equal(await msg.count(), 1);
+      assert.match(await msg.innerText(), /Mark [56]\d/);
+    }
+    await hit("#report [data-close]");
+  }
   for (const width of mobile ? [320, 375, 390, 430, 820] : [920, 990, 1080, 1440, 2000]) {
     await p.setViewportSize({ width, height: h });
     await noOverflow();

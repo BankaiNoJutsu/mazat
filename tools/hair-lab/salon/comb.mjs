@@ -293,8 +293,9 @@ export function cascade(h, profile, opts = {}) {
       drift = 0,
     } = o;
     const line = path(rows);
+    const contour = h.contour?.(name);
     const sample = (u, v, b) => {
-      const [s, t, sw, r] = line(v),
+      const [s, t, sw, r] = contour ? contour(line(v), v) : line(v),
         h0 = max(0.032, sw);
       const x = u * 2 - 1;
       const a = mirror * s + x * h0;

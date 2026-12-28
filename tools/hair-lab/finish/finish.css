@@ -651,6 +651,7 @@ dialog p {
   padding: 12px;
 }
 #large-image {
+  position: relative;
   margin: 9px auto;
   background: #434451;
   aspect-ratio: 8/9;
@@ -665,6 +666,111 @@ dialog p {
 }
 #enlarge p {
   text-align: center;
+}
+
+#new-cut,
+#lock-bar,
+#annotate {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+#new-cut {
+  background: #202027;
+  border: 1px solid #33333c;
+  border-radius: 13px;
+  margin: 0 0 16px;
+  padding: 12px 17px;
+}
+#new-cut p {
+  font-size: 14px;
+  line-height: 1.48;
+  color: #d5d5dd;
+}
+#new-cut .pill,
+#lock-bar .pill,
+#annotate .pill {
+  flex: none;
+  padding: 0 14px;
+  height: 39px;
+  color: var(--gold);
+  background: var(--press);
+  border: 1px solid #75604a;
+  white-space: nowrap;
+}
+#lock-bar {
+  margin-bottom: 8px;
+}
+#lock-bar .tab {
+  flex: 1;
+}
+#lock-bar .tab button {
+  height: 36px;
+  flex: 1;
+}
+#annotate {
+  margin-top: 10px;
+}
+#annotate p {
+  flex: 1;
+  margin: 0;
+}
+#pin {
+  position: absolute;
+  width: 27px;
+  height: 27px;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  border: 3px solid #ffea98;
+  box-shadow:
+    0 0 0 2px #0e101dde,
+    inset 0 0 0 2px #0e101dde;
+  border-radius: 50%;
+}
+#pin::after {
+  content: "";
+  position: absolute;
+  inset: 8px;
+  border-radius: 50%;
+  background: white;
+  box-shadow: 0 0 0 1px #101016;
+}
+#enlarge.with-lock {
+  max-width: min(100% - 12px, max(301px, calc((100dvh - 244px) * 0.8889)), 924px);
+}
+@media (max-width: 899px) {
+  #new-cut {
+    padding: 10px 11px;
+    margin: 3px 0 12px;
+  }
+  #new-cut p {
+    font-size: 12px;
+  }
+  #new-cut .pill,
+  #lock-bar .pill,
+  #annotate .pill {
+    font-size: 12px;
+    padding: 0 10px;
+  }
+  #new-cut .pill {
+    gap: 5px;
+  }
+  #lock-bar,
+  .with-lock .row,
+  #annotate {
+    gap: 6px;
+  }
+  #lock-bar .tab button {
+    font-size: 12px;
+    padding: 0 5px;
+  }
+  #annotate p {
+    font-size: 12px;
+  }
+  #large-name {
+    font-size: 15px;
+  }
 }
 @media (hover: hover) {
   button:not([aria-pressed="true"]):hover,

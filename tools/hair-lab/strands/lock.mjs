@@ -241,9 +241,10 @@ function release(parent, rows, edge) {
     return [...p.toArray(), w, d, roll];
   });
 }
-export function brush(name, { rounded = false, edits = {} } = {}) {
+export function brush(name, { rounded = false, edits = {}, contour, rails } = {}) {
   const h = salon(name);
   h.strokes = new Map();
+  if (contour) h.contour = contour;
   h.cutLock = (label, rows, options = {}) => {
     const {
       fine = false,
@@ -262,7 +263,7 @@ export function brush(name, { rounded = false, edits = {} } = {}) {
     } = options;
     const opt = { ...options, m, n, back, edge, mirror, zone, fixed, thin: fine, rate };
     if (h.strokes.has(label)) throw Error("Repeated lock " + label);
-    const drawn = curve(rows, opt);
+    const drawn = curve(rails?.(label, rows) ?? rows, opt);
     const initial = opt.seat ? curve(seatedKeys(h, drawn, opt), opt) : drawn;
     const edit = Object.hasOwn(edits, label) ? sculpt(initial, edits[label]) : null;
     const guide = edit ? curve(edit.revised, opt) : initial;

@@ -2,13 +2,15 @@ import { stage, folder, save } from "./render.mjs";
 import { cuts } from "./cases.mjs";
 import { mkdirSync } from "node:fs";
 import { resolve } from "node:path";
-const dir = resolve(folder, "gear");
+const args = process.argv.slice(2).filter((k) => k !== "--planes");
+const prefix = process.argv.includes("--planes") ? "planes-" : "";
+const dir = resolve(folder, prefix + "gear");
 mkdirSync(dir, { recursive: true });
 await stage(async (run) => {
   for (const key of cuts) {
-    if (process.argv[2] && !process.argv.includes(key)) continue;
+    if (args.length && !args.includes(key)) continue;
     for (const item of ["cap", "gear", "pack", "hood"]) {
-      const id = "check-" + key + "-" + item;
+      const id = prefix + "check-" + key + "-" + item;
       const {
         head: [, y, z],
       } = await run("load", { id, width: 360, height: 404 });

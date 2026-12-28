@@ -1,48 +1,24 @@
 // Exercise the authoring tool independently of the browser gallery.
-import { vec } from "../salon/comb.mjs";
+import { checkFaces } from "./check-faces.mjs";
 import { draft, ranges } from "../salon/index.mjs";
 import { details } from "./experiments.mjs";
 import { bounds } from "./edit.mjs";
 import assert from "node:assert/strict";
 
 const points = (h, part) => h.pos.slice(part.start, part.start + part.stride * part.length);
-// A rail that doubles back makes a locally reversed triangle. A vertex
-// normal test can miss this because the normals are deliberately combed.
-// Use the front row's geometric cross product and the guide's face instead.
 let inspected = 0;
-function checkFaces(h) {
-  const p = vec(),
-    a = vec(),
-    b = vec();
-  for (const [name, stroke] of h.strokes) {
-    const { n, m, back } = stroke.section.el;
-    for (let j = 0; j < n; j++) {
-      const out = stroke.guide.at((j + 0.5) / n).n;
-      out.x *= stroke.opt.mirror;
-      for (let f = 0; f < 2 * m; f++) {
-        const k = stroke.start + 6 * j * (m + back) + 3 * f;
-        p.fromArray(h.pos, h.faces[k] * 3);
-        a.fromArray(h.pos, h.faces[k + 1] * 3).sub(p);
-        b.fromArray(h.pos, h.faces[k + 2] * 3).sub(p);
-        assert.ok(a.cross(b).dot(out) > 0, "Reversed face on " + name + " at row " + j);
-        inspected++;
-      }
-    }
-  }
-}
-
 let count = 0;
 for (const [key, { lock }] of Object.entries(details)) {
   const { h: base } = draft(key),
     { h: rounded } = draft(key, {}, { rounded: true });
   assert.ok(base.faces.length < 90000);
-  checkFaces(base);
+  inspected += checkFaces(base);
   const knobs = Object.entries(ranges[key]);
   for (let corner = 0; corner < 2 ** knobs.length; corner++) {
     const controls = Object.fromEntries(knobs.map(([k, v], j) => [k, v[(corner >> j) & 1]]));
-    checkFaces(draft(key, controls).h);
+    inspected += checkFaces(draft(key, controls).h);
   }
-  for (const [k, v] of details[key].probes) checkFaces(draft(key, { [k]: v }).h);
+  for (const [k, v] of details[key].probes) inspected += checkFaces(draft(key, { [k]: v }).h);
   for (const [name, stroke] of base.strokes) {
     const el = stroke.section.el;
     const last = el.start + el.length * el.stride;
@@ -80,7 +56,7 @@ for (const [key, { lock }] of Object.entries(details)) {
   for (const which of [0, 1]) {
     const opt = extreme(which),
       revision = change(opt);
-    checkFaces(revision);
+    inspected += checkFaces(revision);
     assert.equal(revision.faces.length, base.faces.length);
     assert.ok(revision.pos.every(Number.isFinite) && revision.nor.every(Number.isFinite));
     for (const p of base.parts) {

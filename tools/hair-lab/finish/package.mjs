@@ -3,10 +3,11 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { folder } from "../render.mjs";
 import { cuts, catalog, looks, lockStudy } from "../cases.mjs";
-import { samples, dyes } from "./export.mjs";
+import { dyes } from "./export.mjs";
+import { samples, planes, labels, study, code, title } from "./round.mjs";
 import assert from "node:assert/strict";
 assert.ok(lockStudy, "Select study 03");
-const root = resolve(folder, "finish");
+const root = resolve(folder, study);
 const src = resolve(folder, "gallery");
 import { details } from "../strands/experiments.mjs";
 const source = fileURLToPath(new URL(".", import.meta.url));
@@ -17,6 +18,10 @@ function check(path) {
 }
 for (const k of cuts) {
   check("motion/" + k + ".mp4");
+  if (planes)
+    for (const type of ["piece", "context"])
+      for (const kind of samples.slice(1))
+        for (let turn = 0; turn < 3; turn++) check(["method/lock", k, kind, type, turn].join("-") + ".webp");
   for (const n of ["", "c"]) for (let i = 0; i < 7; i++) check("refs/" + k + "-" + n + i + ".webp");
   for (const sample of samples)
     for (const dye of dyes)
@@ -34,9 +39,13 @@ const data = {
   ),
   dyes: Object.fromEntries(dyes.map((k) => [k, looks[k].name])),
   samples,
+  labels,
+  planes,
+  title,
+  code,
 };
 writeFileSync(resolve(root, "keys.js"), "window.FINISHES=" + JSON.stringify(data) + ";\n");
 
 for (const f of ["_headers", "fawn.svg", "inter.woff2", "inter-license.txt", "keys.js"]) check(f);
 for (const f of ["index.html", "finish.css", "review.js"]) copyFileSync(resolve(source, f), resolve(root, f));
-console.log("Finish review", root);
+console.log(title, root);

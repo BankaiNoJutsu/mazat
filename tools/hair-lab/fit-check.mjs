@@ -1,7 +1,8 @@
 import { character, load, out, exportCut, metrics } from "./export.mjs";
 import { instance, fit } from "./mount.mjs";
+import { sculpted } from "./planes/export.mjs";
 import { groom } from "./groom.mjs";
-import { cuts } from "./cases.mjs";
+import { cuts, lockStudy } from "./cases.mjs";
 import { readAvatar } from "../../src/avatar.js";
 import { selectPiece } from "../../src/pieces.js";
 import { wardrobeCatalog, rackEntries } from "../../src/wardrobe.js";
@@ -27,8 +28,13 @@ const wardrobe = [
   "AccessoryNeck-Gorget",
 ];
 const args = process.argv.slice(2);
+const planes = args.includes("--planes");
+if (planes && !lockStudy) throw Error("Use MAZAT_HAIR_STUDY=03 for planes");
+const base = planes ? "planes-" : "";
 const list = cuts.filter((k) => args.includes(k));
-const guides = (list.length ? list : cuts).map((name) => ({ name, guide: groom(name) }));
+const guides = (list.length ? list : cuts).map((name) =>
+  planes ? { name, ...sculpted(name) } : { name, guide: groom(name) },
+);
 const sizes = [
   [0, 0],
   [-100, -100],
@@ -125,8 +131,9 @@ if (args.includes("--gear") || args.includes("--gear-only")) {
       const p = character(g.name, "honey", male);
       if (hat) p.hat = hat;
       selectPiece(p, id.split("-")[0], id, catalog);
-      const bytes = await exportCut(p, g);
-      const key = "check-" + g.name + "-" + test;
+      const raw = await exportCut(p, g);
+      const bytes = planes ? g.apply(raw, "honey").raw : raw;
+      const key = base + "check-" + g.name + "-" + test;
       report.exports.push({ key, ...metrics(bytes) });
       writeFileSync(resolve(path, key + ".vrm"), bytes);
       writeFileSync(resolve(path, key + ".json"), JSON.stringify(report.exports.at(-1)));
@@ -139,7 +146,8 @@ console.log(report.intersections.slice(0, 8));
 writeFileSync(
   resolve(
     out,
-    args.includes("--gear-only") ? "gear.json" : args.includes("--full") ? "full-fit.json" : "fit.json",
+    base +
+      (args.includes("--gear-only") ? "gear.json" : args.includes("--full") ? "full-fit.json" : "fit.json"),
   ),
   JSON.stringify(report, null, 2),
 );

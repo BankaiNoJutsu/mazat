@@ -85,9 +85,8 @@ export function compare(control, trial, gain) {
   );
   return changes;
 }
-export async function build(name, tones) {
-  assert.ok(cuts.includes(name) && lockStudy, "Set MAZAT_HAIR_STUDY to 03 and use a Study 03 key");
-  const { h, recipe, draw } = draft(name);
+// A second geometry experiment can use either finish as a fixed control.
+export function finishDraft({ h, recipe, draw }, refine) {
   for (const { ink } of h.parts) {
     ink.gloss = 0;
     if (ink.facets) ink.facets = facet(ink);
@@ -97,18 +96,31 @@ export async function build(name, tones) {
     draw(book);
     chart = book;
   });
-  const mask = finishBrush(guide, (x, y, z) => chart.sample(x, y, z));
+  const sample = (x, y, z) => chart.sample(x, y, z);
+  const mask = finishBrush(guide, sample);
+  if (refine) refine(guide, sample);
   const maps = new Map();
+  return {
+    guide,
+    apply(painted, tone, kind = "matte") {
+      assert.ok(kind === "matte" || kind === "satin");
+      const gain = gainFor(recipe.finish, tone),
+        k = kind + "-" + gain;
+      if (!maps.has(k)) maps.set(k, mask(kind === "satin", gain));
+      return { raw: replace(painted, maps.get(k), kind, gain), gain };
+    },
+  };
+}
+export async function build(name, tones) {
+  assert.ok(cuts.includes(name) && lockStudy, "Set MAZAT_HAIR_STUDY to 03 and use a Study 03 key");
+  const { guide, apply } = finishDraft(draft(name));
   for (const tone of tones) {
     assert.ok(Object.hasOwn(looks, tone));
     const control = readAvatar(readFileSync(resolve(root, "study-" + name + "-" + tone + ".vrm")));
     const painted = await exportCut(character(name, tone), { name, guide });
     for (const kind of samples.slice(1)) {
-      const gain = gainFor(name, tone),
-        k = kind + "-" + gain;
-      if (!maps.has(k)) maps.set(k, mask(kind === "satin", gain));
       const id = [kind, name, tone].join("-");
-      const raw = replace(painted, maps.get(k), kind, gain);
+      const { raw, gain } = apply(painted, tone, kind);
       const result = metrics(raw);
       const changed = compare(control, readAvatar(raw), gain);
       writeFileSync(resolve(root, id + ".vrm"), raw);

@@ -26,6 +26,7 @@ export function draft(name, edit = {}, options = {}) {
   }
   const h = newCut(name) ? brush(name, options) : salon(name);
   const draw = designers[name](h, params);
+  if (options.details) options.details(h, params);
   if (options.edits)
     for (const key of Object.keys(options.edits)) {
       if (!h.strokes?.has(key)) throw Error("Unknown lock on " + name + ": " + key);

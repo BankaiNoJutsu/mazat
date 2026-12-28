@@ -5,7 +5,7 @@ import { clamp, vec, ease, path } from "../salon/comb.mjs";
 
 // Signed distance from p to the *outermost* hit along n, limited to the
 // local bundle. Möller–Trumbore is two-sided here, including seam edges.
-function cast(p, n, positions, indices, limit) {
+export function cast(p, n, positions, indices, limit) {
   let best = -Infinity;
   const { x: dx, y: dy, z: dz } = n;
   for (let i = 0; i < indices.length; i += 3) {

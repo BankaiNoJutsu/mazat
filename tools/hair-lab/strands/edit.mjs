@@ -7,6 +7,7 @@ export const bounds = {
   depth: [0.58, 1.36, 1],
   twist: [-58, 58, 0],
   taper: [-0.43, 0.55, 0],
+  trim: [0, 0.22, 0],
   bend: [-18, 18, 0],
   push: [-10, 16, 0],
 };
@@ -20,12 +21,14 @@ export function checkEdit(opts) {
 }
 export function sculpt(guide, edits) {
   checkEdit(edits);
-  const { width = 1, depth = 1, twist = 0, taper = 0, bend = 0, push = 0 } = edits;
+  const { width = 1, depth = 1, twist = 0, taper = 0, trim = 0, bend = 0, push = 0 } = edits;
   const size = (v) => mix(1, width, ease(0.135, 0.59, v)) * (1 - taper * ease(0.39, 0.946, v));
   const height = (v) => mix(1, depth, ease(0.11, 0.58, v)) * (1 - 0.52 * taper * ease(0.39, 0.946, v));
   const revised = guide.keys.map(([x, y, z, w, d, r], i) => {
     const v = guide.times[i];
-    const { p, across, n } = guide.at(v);
+    // Slide the existing tip along its own spline, preserving its sharp
+    // cross section and the unsheared length at the root. No amputated lip.
+    const { p, across, n } = guide.at(v - trim * ease(0.29, 1, v));
     const swing = ease(0.275, 0.999, v);
     const end = p.addScaledVector(across, swing * bend).addScaledVector(n, swing * push);
     return [...end.toArray(), w * size(v), d * height(v), r + rad(twist) * ease(0.15, 1, v)];

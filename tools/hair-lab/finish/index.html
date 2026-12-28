@@ -43,8 +43,8 @@
       </header>
       <section id="control">
         <div class="title">
-          <h1>Hair finishes</h1>
-          <p>Compare the roots, shadows and highlights on each cut.</p>
+          <h1 id="title">Hair finishes</h1>
+          <p id="guide">Compare the roots, shadows and highlights on each cut.</p>
         </div>
         <nav id="cuts" aria-label="Hairstyles"></nav>
       </section>
@@ -98,6 +98,12 @@
           <p id="helper"></p>
           <p id="context" aria-live="polite"></p>
         </div>
+        <div id="new-cut" hidden>
+          <p id="cut-note"></p>
+          <button class="pill" id="detail">
+            <svg><use href="#zoom" /></svg>Lock detail
+          </button>
+        </div>
         <div class="meta">
           <div id="rate">
             <div class="row">
@@ -148,9 +154,21 @@
           <svg><use href="#close" /></svg>
         </button>
       </div>
-      <div id="large-image"><img draggable="false" alt="" /></div>
+      <div id="large-image"><img draggable="false" alt="" /><span id="pin" hidden></span></div>
+      <div id="lock-bar" hidden>
+        <div id="isolate" class="tab">
+          <button data-key="piece">Isolated</button>
+          <button data-key="context">In cut</button>
+        </div>
+        <button class="pill" id="turn-piece">
+          Turn <span id="turn-index">1/3</span><svg><use href="#arrow" /></svg>
+        </button>
+      </div>
       <div id="choose" class="tab" aria-label="Choose enlarged version"></div>
-      <p>Tap to zoom. Drag to inspect.</p>
+      <div id="annotate">
+        <p id="large-hint">Tap to zoom. Drag to inspect.</p>
+        <button class="pill" id="mark-spot" hidden>Mark a spot</button>
+      </div>
     </dialog>
     <dialog id="report" aria-label="Review notes">
       <div class="row">

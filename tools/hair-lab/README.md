@@ -2,6 +2,35 @@
 
 This is an internal hairstyle authoring tool. The editor, templates and public catalog have no dependency on it. Run the commands from the repository root.
 
+## Study 04 · Sculpted locks
+
+Use **Current** for the editor, **Matte** for the previous cut with quieter highlights and **Lab 04** for new shapes and painted seams. The same dye inputs can appear on different sections. The reference stills have their own cameras and lighting. **Motion** keeps all three renders on one timeline. **Lock detail** compares the same two named sections, main lock and attached tip, on the last two versions. Choose **In cut** to see their neighbours. The pieces are isolated from the exported meshes with their actual shading.
+
+Build Study 03 including its reference stills, then run the finish comparison below. Both controls stay in place. Outputs for this round are in `exports/hair-lab-03/planes`. Open `index.html` there. VRMs and build intermediates stay outside the gallery.
+
+```powershell
+$env:MAZAT_HAIR_STUDY = "03"
+node tools/hair-lab/planes/test.mjs
+node tools/hair-lab/planes/export.mjs
+node tools/hair-lab/strands/framing.mjs --planes
+node tools/hair-lab/finish/shots.mjs --planes
+node tools/hair-lab/finish/motion.mjs --planes
+node tools/hair-lab/strands/compare.mjs --planes
+node tools/hair-lab/fit-check.mjs --planes --full --gear
+node tools/hair-lab/gear.mjs --planes
+node tools/hair-lab/finish/package.mjs --planes
+node tools/hair-lab/finish/test.mjs --planes --webkit
+```
+
+### Closing the loop on one lock
+
+1. Enlarge a Matte or Lab 04 still and use **Mark a spot**. Tap a point and optionally type a note. There's room for one mark per version, view and swatch. **Notes** lets you revisit the view or save feedback. A different mark on the same image requires removing the first. Nothing is sent automatically.
+2. Use `node tools/hair-lab/strands/locate.mjs path/to/Mazat-hair-lab-04.json`. For text feedback, copy the three numbers after **Mark** into a command such as `node tools/hair-lab/strands/locate.mjs --planes tails 61 .422 .587`. The Matte and original Lab 03 meshes share the same positions, so omit the flag for either. Check the visible hit and nearby locks. Mesh order must match the retained VRM.
+3. Prototype a revision with `node tools/hair-lab/sketch.mjs tails --planes "lock=ear return 1" trim=.12 tone=honey`. Use `--matte` for the previous cut. Changing a value keeps the other local edits. A trim shortens the guide from the end while keeping its point. Inspect the paired render before editing the recipe.
+4. Use `planes/design.mjs` for lock edits and the profiles shared by layered sheets. Underlaps can be pushed beneath specific neighbours with `strands/tuck.mjs`. Each ring moves as one and retains its opening. For strokes crossing several locks, use the millimetre coordinates from the locator in `planes/combs.mjs`. A single chart unwraps the top of the head with the forehead toward positive Y. For individual facets use the reported across and along fractions in `planes/graphic.mjs`. These lines bake into the existing material. The shader, outline interface and rig are unchanged.
+
+The test checks for reversed front triangles at the sampled controls, seated roots and deterministic poses. The export step compares the non-hair meshes and the rig, materials and spring definitions against Matte. See the limits at the end before judging fit.
+
 ## Study 03 · Custom locks
 
 The four new cuts use independent lock shapes, secondary tips and color placement. There are no editor controls or runtime brush code. Current and Experiment use the same character, light, camera and dye inputs. The **Accent** swatch adds the same second dye to both versions so you can compare its placement. Motion and lock studies use **Honey**.

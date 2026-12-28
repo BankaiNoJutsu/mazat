@@ -7,15 +7,14 @@ import { resolve } from "node:path";
 import assert from "node:assert/strict";
 import { cuts, lockStudy } from "../cases.mjs";
 import { stage, folder } from "../render.mjs";
-import { samples } from "./export.mjs";
+import { samples, planes, study, args } from "./round.mjs";
 
 const width = 640,
   height = 720,
   fps = 30,
   frames = 4 * fps;
-const temp = resolve(folder, "light-takes"),
-  target = resolve(folder, "finish", "motion");
-const args = process.argv.slice(2);
+const temp = resolve(folder, planes ? "plane-takes" : "light-takes"),
+  target = resolve(folder, study, "motion");
 assert.ok(lockStudy && args.every((x) => cuts.includes(x) || x === "--proof"));
 for (const dir of [temp, target]) mkdirSync(dir, { recursive: true });
 const portrait = {
@@ -87,25 +86,30 @@ async function render(run, id) {
 await stage(async (run) => {
   for (const cut of chosen.length ? chosen : cuts) {
     for (const view of angles) view.focus = portrait[cut];
-    const id = "satin-" + cut + "-inlay";
-    await run("load", { id, width, height, ss: 1 });
-    const check = await run("measure", { views: angles, stride: 1 });
-    const top = Math.max(...check.map((b) => b[3]));
-    console.log(cut, "closest to top", (0.5 * (1 - top) * 100).toFixed(1) + "%");
-    if (args.includes("--proof")) {
-      await run("load", { id, width: 236, height: 266, ss: 2 });
-      const proof = await run("proof", { views: keyframes, cols: 4 });
-      const { writeFileSync } = await import("node:fs");
-      writeFileSync(resolve(temp, cut + ".png"), Buffer.from(proof, "base64"));
-      continue;
+    for (const version of planes ? samples : [samples.at(-1)]) {
+      const id = version + "-" + cut + "-inlay";
+      await run("load", { id, width, height, ss: 1 });
+      const check = await run("measure", { views: angles, stride: 1 });
+      const top = Math.max(...check.map((b) => b[3]));
+      console.log(id, "closest to top", (0.5 * (1 - top) * 100).toFixed(1) + "%");
+      if (args.includes("--proof")) {
+        await run("load", { id, width: 236, height: 266, ss: 2 });
+        const proof = await run("proof", { views: keyframes, cols: 4 });
+        const { writeFileSync } = await import("node:fs");
+        writeFileSync(
+          resolve(temp, (planes ? version + "-" : "") + cut + ".png"),
+          Buffer.from(proof, "base64"),
+        );
+      } else assert.ok(top < 0.95, "Reframe top of " + id);
     }
-    assert.ok(top < 0.95, "Reframe top of " + cut);
+    if (args.includes("--proof")) continue;
     const clips = [];
     for (const kind of samples) clips.push(await render(run, [kind, cut, "inlay"].join("-")));
-    assert.ok(
-      clips.every((c) => Math.abs(c.peak - clips[0].peak) < 1e-5),
-      "The clips cannot share a pose",
-    );
+    if (!planes)
+      assert.ok(
+        clips.every((c) => Math.abs(c.peak - clips[0].peak) < 1e-5),
+        "The clips cannot share a pose",
+      );
     const strip = resolve(temp, cut + ".mp4");
     execFileSync(
       "ffmpeg",
@@ -142,6 +146,6 @@ await stage(async (run) => {
     assert.equal(+stream.nb_frames, frames);
     assert.equal(+stream.duration, 4);
     renameSync(strip, resolve(target, cut + ".mp4"));
-    console.log(cut, frames, "synced frames", clips[0].peak.toFixed(3), "mm sample");
+    console.log(cut, frames, "synced frames", clips.map((c) => c.peak.toFixed(3)).join(" / "), "mm sample");
   }
 });

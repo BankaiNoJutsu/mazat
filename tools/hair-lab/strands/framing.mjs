@@ -4,12 +4,12 @@ import assert from "node:assert/strict";
 import { lockStudy, cuts, stem } from "../cases.mjs";
 import { stage, angles, timing, filmView } from "../render.mjs";
 assert.ok(lockStudy, "Select study 03");
+const planes = process.argv.includes("--planes");
 const full = angles.filter((v) => v.mode == null || v.mode === "full");
 const film = Array.from({ length: timing.duration * timing.fps }, (_, i) => filmView(i));
 await stage(async (run) => {
   for (const key of cuts) {
-    for (const pilot of [false, true]) {
-      const id = stem(key, pilot);
+    for (const id of planes ? ["planes-" + key + "-honey"] : [stem(key, false), stem(key, true)]) {
       await run("load", { id, width: 400, height: 450, ss: 1 });
       const bounds = await run("measure", { views: [...full, ...film], stride: 1 });
       let edge = 0,

@@ -6,12 +6,16 @@ import { draft, ranges } from "./salon/index.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-const [name, ...args] = process.argv.slice(2);
+const [name, ...flags] = process.argv.slice(2);
+const planes = flags.includes("--planes"),
+  matte = flags.includes("--matte");
+const args = flags.filter((x) => !["--planes", "--matte"].includes(x));
 if (!name || name === "--help") {
   console.log(
     "node tools/hair-lab/sketch.mjs CUT setting=value ... [tone=studio|inlay|ink|honey|pearl|dusk]",
   );
-  console.log("node tools/hair-lab/sketch.mjs CUT --locks");
+  console.log("node tools/hair-lab/sketch.mjs CUT [--planes|--matte] --locks");
+  console.log('node tools/hair-lab/sketch.mjs tails --planes "lock=ear return 1" trim=.12');
   console.log('node tools/hair-lab/sketch.mjs layers "lock=silk curl 1" bend=8 twist=15 width=.85');
   console.log(
     "Local controls",
@@ -29,9 +33,12 @@ if (!name || name === "--help") {
 } else {
   if (!Object.hasOwn(ranges, name)) throw Error("Choose " + Object.keys(ranges).join(", "));
   process.env.MAZAT_HAIR_STUDY = newCut(name) ? "03" : "02";
+  if ((planes && matte) || ((planes || matte) && !newCut(name)))
+    throw Error("Use one finish on a Lab 03 cut");
   const { looks, catalog } = await import("./cases.mjs");
+  const design = planes ? (await import("./planes/design.mjs")).cut : draft;
   if (args.length === 1 && args[0] === "--locks") {
-    const names = draft(name).h.strokes;
+    const names = design(name).h.strokes;
     if (!names) throw Error("Local lock editing requires a study 03 cut.");
     for (const [label, stroke] of names)
       console.log(label, stroke.parent ? "(follows " + stroke.parent + ")" : "");
@@ -61,7 +68,7 @@ if (!name || name === "--help") {
   checkEdit(changes);
   if (!!target !== !!Object.keys(changes).length)
     throw Error("Choose a lock and at least one local edit. Use --locks for names.");
-  if (target && !draft(name).h.strokes.has(target)) throw Error("Unknown lock " + target);
+  if (target && !design(name).h.strokes.has(target)) throw Error("Unknown lock " + target);
   if (!target && !Object.keys(overrides).length)
     throw Error("Supply a design change. Use --help to list controls.");
   const { out, exportCut, character, metrics } = await import("./export.mjs");
@@ -81,8 +88,15 @@ if (!name || name === "--help") {
     ["edit", overrides],
   ]) {
     const id = "sketch-" + name + "-" + which;
-    const guide = style(name, values, 1, target && which === "edit" ? { edits: { [target]: changes } } : {});
-    const bytes = await exportCut(character(name, tone), { name, guide });
+    const edits = target && which === "edit" ? { [target]: changes } : undefined;
+    const build = planes
+      ? (await import("./planes/export.mjs")).sculpted(name, values, edits)
+      : matte
+        ? (await import("./finish/export.mjs")).finishDraft(draft(name, values, { edits }))
+        : null;
+    const guide = build?.guide ?? style(name, values, 1, { edits });
+    const raw = await exportCut(character(name, tone), { name, guide });
+    const bytes = build ? build.apply(raw, tone).raw : raw;
     writeFileSync(resolve(vrm, id + ".vrm"), bytes);
     writeFileSync(resolve(vrm, id + ".json"), JSON.stringify(metrics(bytes)));
     ids.push(id);
