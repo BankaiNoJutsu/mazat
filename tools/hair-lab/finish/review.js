@@ -405,9 +405,45 @@
       choose(samples[cap(Math.floor(((e.clientX - b.x) * 3) / b.width), 0, 2)]);
     }
   };
-  function clips(playNow) {
+  // A static host may send the whole file on byte-range requests. Fetch
+  // each strip once on demand, and give the decoder local seekable bytes.
+  const streams = new Map();
+  let direct = location.protocol === "file:";
+  function stripURL(path) {
+    if (direct) return path;
+    if (!streams.has(path)) {
+      const request = fetch(path)
+        .then((r) => {
+          if (!r.ok) throw Error("Clip unavailable");
+          return r.blob();
+        })
+        .then((blob) => URL.createObjectURL(blob))
+        .catch((e) => {
+          streams.delete(path);
+          throw e;
+        });
+      streams.set(path, request);
+    }
+    return streams.get(path);
+  }
+  async function clips(playNow) {
     const token = ++waiting;
     busy(true);
+    video.onloadeddata = video.onerror = null;
+    video.removeAttribute("src");
+    video.load();
+    const path = "motion/" + state.key + ".mp4";
+    let next;
+    try {
+      next = await stripURL(path);
+    } catch {
+      if (token === waiting) {
+        busy(false, true);
+        running();
+      }
+      return;
+    }
+    if (token !== waiting) return;
     // Some WebKit decoders revert to the first frame if we seek at loadedmetadata.
     video.onloadeddata = () => {
       if (token !== waiting) return;
@@ -416,17 +452,25 @@
       running();
     };
     video.onerror = () => {
+      // Native WebKit media backends on some systems only support HTTP.
+      if (token !== waiting) return;
+      if (next.startsWith("blob:")) {
+        direct = true;
+        URL.revokeObjectURL(next);
+        streams.delete(path);
+        clips(playNow);
+        return;
+      }
       if (token === waiting) {
         busy(false, true);
         running();
       }
     };
-    const next = "motion/" + state.key + ".mp4";
     video.muted = true;
     video.preload = "auto";
     video.src = next;
     video.load();
-    if (playNow) play();
+    if (playNow && !document.hidden) play();
   }
   function change(next = {}, auto = false) {
     video.pause();

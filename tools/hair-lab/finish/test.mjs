@@ -105,7 +105,11 @@ async function test(browser, { w, h, blocked = false, iphone = false }) {
       r.value = 51;
       r.dispatchEvent(new Event("input"));
     });
-    await p.waitForFunction(() => !document.querySelector("video").seeking);
+    await p.waitForFunction(() => {
+      const v = document.querySelector("video");
+      return !v.seeking && Math.floor(v.currentTime * 30) === 51;
+    });
+    if (!iphone && !origin.startsWith("file:")) assert.match(await p.getAttribute("video", "src"), /^blob:/);
     const time = () => p.evaluate(() => document.querySelector("video").currentTime);
     const a = await time();
     if (mobile) await hit("#switcher [data-key=matte]");
