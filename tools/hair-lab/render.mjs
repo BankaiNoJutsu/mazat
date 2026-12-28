@@ -13,7 +13,7 @@ export async function stage(fn) {
     configFile: false,
     publicDir: false,
     logLevel: "error",
-    server: { host: "127.0.0.1", port: 47601, open: false, hmr: false },
+    server: { host: "127.0.0.1", port: 47601, open: false, hmr: false, watch: null },
   });
   let browser;
   try {
@@ -32,7 +32,18 @@ export async function stage(fn) {
       server.resolvedUrls.local[0] + "tools/hair-lab/stage.html?collection=" + labPath.split("/")[1],
     );
     await page.waitForFunction(() => !!window.study);
-    await fn(async (method, params) => page.evaluate(async ([k, p]) => window.study[k](p), [method, params]));
+    await fn(async (method, params) => {
+      // Transfer large matrix batches as one JSON value instead of hundreds
+      // of thousands of individual protocol objects.
+      if (method === "motionBasis") {
+        const json = await page.evaluate(
+          async (p) => JSON.stringify(await window.study.motionBasis(p)),
+          params,
+        );
+        return JSON.parse(json);
+      }
+      return page.evaluate(async ([k, p]) => window.study[k](p), [method, params]);
+    });
   } finally {
     await browser?.close();
     await server.close();

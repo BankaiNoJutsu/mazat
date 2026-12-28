@@ -30,7 +30,7 @@ const gainFor = (name, dye) => {
 function amplify(mat, gain) {
   mat.parametricRimColorFactor = mat.parametricRimColorFactor.map((c) => c * gain);
 }
-function replace(raw, png, kind, gain) {
+export function replace(raw, png, kind, gain) {
   const { doc, binary } = readAvatar(raw);
   const material = doc.materials[mesh(doc).material].extensions.VRMC_materials_mtoon;
   amplify(material, gain);

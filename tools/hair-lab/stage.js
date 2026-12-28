@@ -6,7 +6,9 @@ import { loadMazat, studioPass } from "../../src/integration/loader.mjs";
 
 const collection = new URLSearchParams(location.search).get("collection");
 const modelPath =
-  "/exports/" + (["hair-lab-02", "hair-lab-03"].includes(collection) ? collection : "hair-lab") + "/vrm/";
+  "/exports/" +
+  (["hair-lab-02", "hair-lab-03", "hair-lab-04"].includes(collection) ? collection : "hair-lab") +
+  "/vrm/";
 const out = document.createElement("canvas");
 const ctx = out.getContext("2d", { alpha: false });
 const renderer = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -104,6 +106,21 @@ const framing = {
   sweep: shortPortrait,
   bob: shortPortrait,
   shag: shortPortrait,
+  hime: { full: [1.254, -0.055, 0.702], head: [1.422, -0.034, 0.348] },
+  wolf: {
+    full: [1.356, -0.028, 0.475],
+    head: [1.396, -0.029, 0.396],
+    top: [1.438, -0.034, 0.392],
+    part: [1.416, -0.026, 0.401],
+  },
+  curtain: shortPortrait,
+  side: {
+    full: [1.39, -0.053, 0.504],
+    head: [1.423, -0.042, 0.462],
+    top: [1.435, -0.046, 0.491],
+    part: [1.432, -0.043, 0.458],
+    nape: [1.399, -0.049, 0.454],
+  },
   curve: { ...shortPortrait, head: [1.412, -0.024, 0.352] },
   layers: longPortrait,
   fringe: longPortrait,
@@ -125,7 +142,7 @@ function aim({ az = 0, pitch = 0, mode = "full", time = 0, step = 0, focus, cent
   // Only the second field names a cut. An edit can be called “sweep” on a bun.
   const cut = id.split("-")[1];
   const [y, z, scale] = focus || framing[cut]?.[mode] || portrait[mode];
-  const man = !focus && (cut === "sweep" || cut === "shag");
+  const man = !focus && (cut === "sweep" || cut === "shag" || cut === "curtain");
   const target = man ? 0.1196 + (y - 0.04997) * 1.12 : y;
   const a = radians(az),
     b = radians(pitch),
@@ -139,6 +156,71 @@ function aim({ az = 0, pitch = 0, mode = "full", time = 0, step = 0, focus, cent
   camera.lookAt(centerX, target, z);
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld(true);
+}
+// Each pixel stores its topmost stroke in a lossless mask. 0 is
+// background (including the face), 1 is the structural ground/ties, and
+// strokes start at 2. Use the actual, fully skinned, reloaded VRM.
+function lockIds({ view, rows }) {
+  aim(view);
+  const mesh = state.hair,
+    g = mesh.geometry;
+  if (rows.length > 254 || state.original) throw Error("Mask requires the complete cut");
+  const ids = g.index.array;
+  const colors = new T.BufferAttribute(new Uint8Array(3 * g.attributes.position.count).fill(1), 3, true);
+  const used = new Set();
+  for (const [i, { start, end }] of rows.entries()) {
+    if (start < 0 || start >= end || end > ids.length || start % 3 || end % 3 || used.has(start))
+      throw Error("Invalid lock index");
+    for (let k = start; k < end; k++) {
+      const j = ids[k] * 3;
+      if (colors.array[j] !== 1 && colors.array[j] !== i + 2) throw Error("Ambiguous lock");
+      colors.array.fill(i + 2, j, j + 3);
+    }
+    used.add(start);
+  }
+  const { width: w, height: h } = out;
+  const target = new T.WebGLRenderTarget(w, h, { samples: 0, depthBuffer: true });
+  const previous = renderer.getRenderTarget();
+  const mat = new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide, toneMapped: false });
+  const other = new T.MeshBasicMaterial({ color: 0x000000, side: T.DoubleSide, toneMapped: false });
+  const saved = new Map(),
+    color = g.getAttribute("color");
+  const pixels = new Uint8Array(w * h * 4);
+  try {
+    g.setAttribute("color", colors);
+    scene.traverse((o) => {
+      if (!o.isMesh) return;
+      saved.set(o, o.material);
+      o.material = o === mesh ? mat : other;
+    });
+    renderer.setRenderTarget(target);
+    renderer.clear();
+    renderer.render(scene, camera);
+    renderer.readRenderTargetPixels(target, 0, 0, w, h, pixels);
+  } finally {
+    for (const [o, m] of saved) o.material = m;
+    if (color) g.setAttribute("color", color);
+    else g.deleteAttribute("color");
+    renderer.setRenderTarget(previous);
+    mat.dispose();
+    other.dispose();
+    target.dispose();
+  }
+  const mask = ctx.createImageData(w, h);
+  let count = 0;
+  for (let y = 0; y < h; y++) {
+    const offset = (h - 1 - y) * w * 4;
+    mask.data.set(pixels.subarray(offset, offset + w * 4), 4 * w * y);
+  }
+  for (let i = 0; i < mask.data.length; i += 4) {
+    const label = mask.data[i];
+    if (label > rows.length + 1) throw Error("Bad stroke label");
+    if (label > 1) count++;
+    mask.data[i + 3] = 255;
+  }
+  if (count < w * h * 0.006) throw Error("Cannot see the locks");
+  ctx.putImageData(mask, 0, 0);
+  return out.toDataURL("image/png").split(",")[1];
 }
 function frame(options) {
   const { file = "webp", quality = 0.948 } = options;
@@ -408,6 +490,7 @@ async function clipBounds({ views }) {
   return views.map((v) => stepClip(v, true));
 }
 window.study = {
+  lockIds,
   cue,
   stepClip,
   clipBounds,

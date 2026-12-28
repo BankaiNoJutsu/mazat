@@ -7,7 +7,7 @@ import { bundle } from "./bundle.mjs";
 // The two mounts are above and behind the ears. The gather and binding
 // follow the head. The independent lengths below it use Mazat's two
 // pigtail pivots then hand off to the ordinary drape down the back.
-function tie(h, s, y) {
+export function tie(h, s, y) {
   const axis = unit(0.74, 0.26, -0.62);
   const U = unit(-axis.z, 0, axis.x);
   const V = vec().crossVectors(U, axis);

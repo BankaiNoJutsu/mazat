@@ -2,6 +2,38 @@
 
 This is an internal hairstyle authoring tool. The editor, templates and public catalog have no dependency on it. Run the commands from the repository root.
 
+## Lab 10 · Fitting complete hairstyles
+
+**Hime Cut**, **Wolf Cut**, **Curtain Part** and **Side Pony** use the same faces, lighting and cameras across editions. **Current** shows the editor export. **Auto** fits every new stroke. **Mixed** keeps those automatic fits on 135 locks and directs 52 prominent shapes. The 48 forehead locks include 20 directed shapes. The scalp foundation and ties have separate geometry.
+
+- Open **Forehead → Lock map** and tap a piece. Green marks automatic fits and gold marks directed ones. **Inspect locks** includes hidden pieces. Use **On head** to find a good viewing angle. Try `?cut=curtain&view=fringe&map=1` or `?cut=curtain&group=fringe&lock=45` on the gallery.
+- Use **Compare** to line up two versions. **Motion** follows each exported rig through the same turn, jump, kick and punch in Honey. The reference tab uses stills with their own framing.
+- Notes stay in this browser. Export the JSON from **Review** before leaving, especially if local storage is unavailable.
+
+### Author a complete cut
+
+In `whole/hime.mjs`, `wolf.mjs`, `curtain.mjs` or `side.mjs`, call `lock(zone, name, keys, options)` for every strand. Choose a unique name and a region from `whole/cut.mjs`. Draw in millimeters and start with the automatic fit. When the part, cheek or tip needs a particular silhouette, specify a `lead` profile such as `sweep(...)` from `whole/comb.mjs`. The Auto build ignores those profiles, so the guide and placement stay comparable. Check both edges against the forehead, ear and jaw. Each cross section shares skin weights to avoid bending one edge more sharply than the other.
+
+### Rebuild the review
+
+Use a local Chrome installation, the WebKit build for this checkout's Playwright version, FFmpeg and ffprobe. Point `MAZAT_HAIR_REFS` at the existing local reference gallery root. Its `Phone/refs` directory contains the seven normal and seven close views for each of `miyabi`, `ellen`, `ratio` and `yoimiya`, e.g. `miyabi-0.webp` and `miyabi-c0.webp`.
+
+```powershell
+$env:MAZAT_HAIR_STUDY = '04'
+$env:MAZAT_HAIR_REFS = 'D:/path/to/reference-gallery'
+node --test tools/hair-lab/whole/test.mjs
+node tools/hair-lab/whole/export.mjs
+node tools/hair-lab/whole/isolate.mjs
+node tools/hair-lab/whole/frames.mjs --reuse
+node tools/hair-lab/whole/action.mjs --reuse
+node tools/hair-lab/whole/verify.mjs
+node tools/hair-lab/whole/pack.mjs
+node tools/hair-lab/whole/test-view.mjs
+python -m http.server 8091 --bind 127.0.0.1 --directory exports/hair-lab-04/whole/site
+```
+
+For a quick first look use `node tools/hair-lab/whole/export.mjs curtain --proof`. Use the full commands above before sharing. The packager checks visibility against the picking masks and allows only the review files in `site`. Keep the working VRMs, IDs for editing the source strokes, measurements and reference models local. For UI-only changes to a complete build, `pack.mjs --ui` refreshes the front end. Open the served URL over HTTP so canvas picking works. Clear `MAZAT_HAIR_STUDY` or select the earlier study before running older commands.
+
 ## Lab 09 · Shaping custom locks
 
 Start with **Tousled Shag** and **Long Layers** at a three-quarter angle. Switch between **Smooth** and **Shaped**. Open **Locks → Single lock** to judge the edge, **Group** to see how the smaller locks separate and **In place** to see the complete cut. On Shaped, **Original paint** restores the previous shading on the same geometry. **Motion** keeps the clips synchronized. High Pigtails uses the Tucked crown from Lab 08 throughout. The other three cuts start from Lab 07.

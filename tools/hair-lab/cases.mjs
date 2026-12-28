@@ -1,11 +1,12 @@
 // All study inputs are kept outside the editor catalog. The stock cuts
 // supply physical fit / motion profiles for related lengths of hair.
 export const round = process.env.MAZAT_HAIR_STUDY || "01";
-if (!["01", "02", "03"].includes(round)) throw Error("Unknown hair study " + round);
+if (!["01", "02", "03", "04"].includes(round)) throw Error("Unknown hair study " + round);
 export const salonStudy = round !== "01";
 export const lockStudy = round === "03";
 export const labPath = salonStudy ? "exports/hair-lab-" + round : "exports/hair-lab";
-export const catalog = lockStudy
+export const wholeStudy = round === "04";
+const earlierCatalog = lockStudy
   ? {
       curve: {
         title: "Curved Bob",
@@ -92,10 +93,60 @@ export const catalog = lockStudy
         bun: { title: "Coiled Bun", base: "AllHair-d8ef7bb1655122d1", source: "bun" },
         plaits: { title: "Loose Braids", base: "AllHair-238" },
       };
-export const accents = { curve: "Cool Red", shag: "Aqua", layers: "White", tails: "Aqua" };
+export const catalog = wholeStudy
+  ? {
+      hime: {
+        title: "Hime Cut",
+        base: "AllHair-233",
+        source: "hime",
+        pigment: "#37364a",
+        brows: "#483547",
+        muse: "Miyabi",
+        plate: 1,
+      },
+      wolf: {
+        title: "Wolf Cut",
+        base: "Samira",
+        source: "wolf",
+        pigment: "#412e41",
+        brows: "#4b3140",
+        muse: "Ellen",
+        plate: 1,
+      },
+      curtain: {
+        title: "Curtain Part",
+        base: "AllHair-curtains",
+        source: "curtain",
+        pigment: "#434365",
+        brows: "#3a3244",
+        muse: "Ratio",
+        plate: 1,
+        male: true,
+      },
+      side: {
+        title: "Side Pony",
+        base: "AllHair-218",
+        source: "side",
+        pigment: "#eead69",
+        brows: "#9a5350",
+        muse: "Yoimiya",
+        plate: 1,
+      },
+    }
+  : earlierCatalog;
+export const accents = {
+  hime: "Aqua",
+  wolf: "Cool Red",
+  curtain: "White",
+  side: "Pink",
+  curve: "Cool Red",
+  shag: "Aqua",
+  layers: "White",
+  tails: "Aqua",
+};
 export const looks = {
   ...(salonStudy ? { studio: { name: "Studio", hair: "Cool Gray", saturation: 48 } } : {}),
-  ...(lockStudy ? { inlay: { name: "Accent", hair: "Cool Gray", saturation: 48 } } : {}),
+  ...(lockStudy || wholeStudy ? { inlay: { name: "Accent", hair: "Cool Gray", saturation: 48 } } : {}),
   honey: { name: "Honey", hair: "Light Brown" },
   ink: { name: "Ink", hair: "Black" },
   pearl: { name: "Pearl", hair: "White" },
@@ -105,5 +156,5 @@ export const cuts = Object.keys(catalog).filter((key) => catalog[key].source);
 export const controls = [
   ...new Set(cuts.flatMap((k) => (salonStudy ? [catalog[k].source] : [catalog[k].source, "pony"]))),
 ];
-export const longCuts = new Set(["waves", "pony", "braid", "fringe", "layers", "tails"]);
+export const longCuts = new Set(["waves", "pony", "braid", "fringe", "layers", "tails", "hime", "side"]);
 export const stem = (cut, lab, tone = "honey") => (lab ? "study-" : "stock-") + cut + "-" + tone;

@@ -188,7 +188,7 @@ export function finishBrush(guide, chart) {
     return compact(tex);
   };
 }
-function compact({ tone, width, height }) {
+export function compact({ tone, width, height }) {
   const w = width >> 1,
     h = height >> 1;
   const data = new Uint8Array(w * h);
