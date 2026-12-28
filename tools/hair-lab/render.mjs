@@ -1,0 +1,114 @@
+import { chromium } from "playwright-core";
+import { createServer } from "vite";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { catalog, cuts, controls, looks, stem } from "./cases.mjs";
+
+export const base = fileURLToPath(new URL("../../", import.meta.url));
+export const folder = resolve(base, "exports/hair-lab");
+export async function stage(fn) {
+  const server = await createServer({
+    root: base,
+    configFile: false,
+    publicDir: false,
+    logLevel: "error",
+    server: { host: "127.0.0.1", port: 47601, open: false, hmr: false },
+  });
+  let browser;
+  try {
+    await server.listen();
+    browser = await chromium.launch({
+      channel: process.env.MAZAT_BROWSER || "chrome",
+      headless: true,
+      args: ["--enable-webgl", "--disable-background-timer-throttling", "--ignore-gpu-blocklist"],
+    });
+    const page = await browser.newPage();
+    page.on("pageerror", (err) => console.error(err));
+    page.on("console", (m) => {
+      if (m.type() === "error") console.error(m.text().slice(0, 1000));
+    });
+    await page.goto(server.resolvedUrls.local[0] + "tools/hair-lab/stage.html");
+    await page.waitForFunction(() => !!window.study);
+    await fn(async (method, params) => page.evaluate(async ([k, p]) => window.study[k](p), [method, params]));
+  } finally {
+    await browser?.close();
+    await server.close();
+  }
+}
+const full = (az, pitch = 1) => ({ az, pitch });
+const close = (az, pitch = 1) => ({ az, pitch, mode: "head" });
+export const detail = [
+  close(0),
+  close(45),
+  close(90),
+  close(135),
+  close(180),
+  close(225),
+  close(270),
+  close(315),
+  { az: 0, pitch: 54, mode: "part" },
+  { az: 180, pitch: 85, mode: "top" },
+  { az: 180, pitch: 42, mode: "top" },
+  { az: 180, pitch: -32, mode: "nape" },
+];
+export const angles = [
+  ...Array.from({ length: 24 }, (_, i) => full(i * 15)),
+  ...Array.from({ length: 24 }, (_, i) => close(i * 15)),
+  ...detail.slice(8),
+];
+const check = [
+  close(0),
+  close(43),
+  close(90),
+  close(138),
+  close(180),
+  close(229),
+  close(274),
+  close(318),
+  full(0),
+  full(90),
+  full(146),
+  full(180),
+  detail[8],
+  detail[9],
+  detail[10],
+  detail[11],
+];
+
+export const save = (path, data) => writeFileSync(path, Buffer.from(data, "base64"));
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+  const args = process.argv.slice(2),
+    test = args.includes("--proof"),
+    study = args.includes("--study"),
+    stock = args.includes("--stock");
+  const names = args.filter((a) => a.startsWith("stock-") || a.startsWith("study-"));
+  const ids = study ? [true] : stock ? [false] : [false, true];
+  const choose = Object.keys(catalog).filter((k) => args.includes(k));
+  const colors = Object.keys(looks).filter((k) => args.includes(k));
+  if (!names.length)
+    for (const pilot of ids)
+      for (const k of pilot ? cuts : controls) {
+        if (choose.length && !choose.includes(k)) continue;
+        for (const t of colors.length ? colors : test ? ["honey"] : Object.keys(looks))
+          names.push(stem(k, pilot, t));
+      }
+  const dest = resolve(folder, test ? "proof" : "gallery/shots");
+  mkdirSync(dest, { recursive: true });
+  await stage(async (run) => {
+    for (const id of names) {
+      const start = performance.now();
+      const w = Number(process.env.MAZAT_SIZE || (test ? 336 : 800));
+      const info = await run("load", { id, width: w, height: Math.round(w * 1.125), ss: 2 });
+      if (test) save(resolve(dest, id + ".png"), await run("proof", { views: check, cols: 4 }));
+      else
+        for (const [k, view] of angles.entries())
+          save(resolve(dest, id + "-" + k + ".webp"), await run("frame", view));
+      console.log(
+        info.model,
+        info.head.map((v) => v.toFixed(3)).join("/"),
+        Math.round(performance.now() - start) + "ms",
+      );
+    }
+  });
+}

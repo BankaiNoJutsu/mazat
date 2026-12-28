@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="robots" content="noindex,nofollow,noarchive" />
+    <meta name="theme-color" content="#141419" />
+    <title>Mazat · Hair lab</title>
+    <link rel="icon" type="image/svg+xml" href="fawn.svg" />
+    <link rel="stylesheet" href="review.css" />
+    <script defer src="data.js"></script>
+    <script defer src="feedback.js"></script>
+    <script defer src="review.js"></script>
+  </head>
+  <body>
+    <svg xmlns="http://www.w3.org/2000/svg" class="symbols" aria-hidden="true">
+      <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6" /></symbol>
+      <symbol id="icon-clipboard" viewBox="0 0 24 24">
+        <path d="M9 5H6a2 2 0 0 0-2 2v12q0 2 2 2h12q2 0 2-2V7a2 2 0 0 0-2-2h-3" />
+        <rect x="9" y="3" width="6" height="4" rx="1.5" />
+        <path d="m8.5 14 2.5 2.5 4.5-5" />
+      </symbol>
+      <symbol id="icon-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></symbol>
+      <symbol id="icon-expand" viewBox="0 0 24 24"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m8 0h4v-4" /></symbol>
+      <symbol id="icon-compare" viewBox="0 0 24 24">
+        <rect x="2" y="4" width="20" height="16" rx="3" />
+        <path d="M12 5v14" />
+      </symbol>
+      <symbol id="icon-info" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 11v5m0-9v.35" />
+      </symbol>
+      <symbol id="icon-download" viewBox="0 0 24 24">
+        <path d="M12 3v11m-5-4 5 5 5-5M4 16v3q0 2 2 2h12q2 0 2-2v-3" />
+      </symbol>
+      <symbol id="icon-copy" viewBox="0 0 24 24">
+        <rect x="8" y="8" width="13" height="13" rx="2" />
+        <path d="M4 16q-1 0-1-2V5q0-2 2-2h9q2 0 2 1" />
+      </symbol>
+      <symbol id="icon-play" viewBox="0 0 24 24">
+        <path fill="currentColor" stroke="none" d="M6 4.6Q6 3 7.5 4L20 11Q21.5 12 20 13L7.5 20Q6 21 6 19.4Z" />
+      </symbol>
+      <symbol id="icon-pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14" /></symbol>
+      <symbol id="icon-move" viewBox="0 0 24 24"><path d="M2 12h20m-4-4 4 4-4 4M6 8l-4 4 4 4" /></symbol>
+      <symbol id="icon-note" viewBox="0 0 24 24">
+        <path d="M4 17v3h3L20 7l-3-3-13 13zm11-11 3 3M11 20h9" />
+      </symbol>
+      <symbol id="icon-tick" viewBox="0 0 24 24"><path d="m4 13 5 5L20 6" /></symbol>
+    </svg>
+    <header>
+      <div class="wrap bar">
+        <div class="brand">
+          <img width="31" height="31" src="fawn.svg" alt="" /><b>Mazat</b><span>Hair lab</span>
+        </div>
+        <div class="actions">
+          <button id="about" aria-label="About the experiment">
+            <svg><use href="#icon-info" /></svg><span>Study details</span>
+          </button>
+          <div class="progress"><span id="counter">0 / 4</span><span> reviewed</span></div>
+          <button id="export" class="cream">
+            <svg><use href="#icon-clipboard" /></svg>Review<span> notes</span>
+          </button>
+        </div>
+      </div>
+    </header>
+    <main class="wrap">
+      <nav id="cuts" aria-label="Hairstyles"></nav>
+      <div id="desk">
+        <section id="work" aria-label="Matched comparison" data-layout="both">
+          <div class="workbar">
+            <div id="mode" class="switch" aria-label="Comparison mode">
+              <button data-mode="both">
+                <svg><use href="#icon-compare" /></svg>Compare
+              </button>
+              <button data-mode="stock">Current</button>
+              <button data-mode="study">Experiment</button>
+            </div>
+            <div class="hint">
+              <svg><use href="#icon-move" /></svg><span id="hint">Drag to turn</span>
+            </div>
+            <button id="enlarge" class="icon" aria-label="Expand comparison" title="Expand comparison">
+              <svg><use href="#icon-expand" /></svg>
+            </button>
+          </div>
+          <div id="frames" tabindex="0" aria-label="Drag or use the arrow keys to rotate the hair">
+            <figure class="panel" id="stock">
+              <img alt="" draggable="false" /><video muted playsinline preload="none" hidden></video>
+              <figcaption>Current<span id="stockname"></span></figcaption>
+            </figure>
+            <figure class="panel" id="study">
+              <img alt="" draggable="false" /><video muted playsinline preload="none" hidden></video>
+              <figcaption>Experiment</figcaption>
+            </figure>
+            <div id="waiting" hidden>Loading</div>
+            <button id="hold" hidden>Hold to compare</button>
+          </div>
+          <div id="turn">
+            <button class="icon" id="prev" aria-label="Turn left">
+              <svg><use href="#icon-arrow" /></svg>
+            </button>
+            <label for="degrees" id="orientation"></label>
+            <input id="degrees" type="range" min="0" max="23" step="1" value="0" aria-label="Rotation angle" />
+            <button class="icon" id="next" aria-label="Turn right">
+              <svg class="flip"><use href="#icon-arrow" /></svg>
+            </button>
+          </div>
+          <div id="playback" hidden>
+            <button id="toggle" class="icon" aria-label="Play video">
+              <svg><use href="#icon-play" /></svg>
+            </button>
+            <input
+              id="scrub"
+              type="range"
+              aria-label="Scrub motion"
+              min="0"
+              max="7.967"
+              step=".001"
+              value="0"
+            />
+            <span id="clock">0.0 / 8 s</span>
+          </div>
+          <div id="spotbar" hidden></div>
+        </section>
+        <aside id="options">
+          <section class="intro">
+            <div class="pair">
+              <h1 id="name"></h1>
+              <span id="index"></span>
+            </div>
+            <p id="description"></p>
+            <button id="variant" aria-haspopup="dialog">
+              <span></span><svg class="flip"><use href="#icon-arrow" /></svg>
+            </button>
+            <label id="reference" hidden
+              >Compare with<select id="source">
+                <option value="plaits">Loose Braids</option>
+                <option value="pony">Low Pony</option>
+              </select></label
+            >
+          </section>
+          <section class="group settings">
+            <div class="switch" id="framesize" aria-label="Framing">
+              <button data-size="full">Full</button><button data-size="close">Close-up</button>
+              <button data-size="film">
+                <svg><use href="#icon-play" /></svg>Motion
+              </button>
+            </div>
+            <div id="still">
+              <div class="pair colors">
+                <strong>Color</strong>
+                <div id="swatches"></div>
+                <span id="colorname"></span>
+              </div>
+              <div id="angles" aria-label="View angle"></div>
+            </div>
+            <div id="movie" hidden>
+              <p>Both VRMs play the same turns and nods with hair springs on. Motion is shown in Honey.</p>
+              <button id="rate" class="linebutton">Half speed</button>
+            </div>
+          </section>
+          <section class="group feedback">
+            <div class="pair"><strong>Your take</strong><span id="savehint" aria-live="polite"></span></div>
+            <div id="vote" aria-label="Review experiment">
+              <button data-vote="Keep">
+                <svg><use href="#icon-tick" /></svg>Keep
+              </button>
+              <button data-vote="Revise">
+                <svg><use href="#icon-note" /></svg>Revise
+              </button>
+              <button data-vote="Prefer current">Prefer current</button>
+            </div>
+            <label class="note"
+              ><span id="viewlabel"></span>
+              <textarea id="note" rows="3" placeholder="Leave a note on this view…"></textarea>
+            </label>
+            <div id="bookmarks"></div>
+            <button id="advance" class="linebutton advance">
+              <span>Next style</span><svg class="flip"><use href="#icon-arrow" /></svg>
+            </button>
+          </section>
+        </aside>
+      </div>
+    </main>
+    <dialog id="review">
+      <div class="pair">
+        <h2>Review notes</h2>
+        <button class="icon" data-close aria-label="Close">
+          <svg><use href="#icon-close" /></svg>
+        </button>
+      </div>
+      <p id="storage"></p>
+      <textarea id="summary" readonly aria-label="All feedback"></textarea>
+      <div class="buttons">
+        <button id="save" class="linebutton">
+          <svg><use href="#icon-download" /></svg>Save JSON
+        </button>
+        <button class="cream" id="copy">
+          <svg><use href="#icon-copy" /></svg>Copy feedback
+        </button>
+      </div>
+      <small role="status" id="copymsg"></small>
+    </dialog>
+    <dialog id="method">
+      <div class="pair">
+        <h2>One base, four styles</h2>
+        <button class="icon" data-close aria-label="Close">
+          <svg><use href="#icon-close" /></svg>
+        </button>
+      </div>
+      <p>
+        These four styles start from the same part, temple locks and seven sections of hair. The back can fall
+        loose, gather into a tie, weave into a braid or twist into a bun.
+      </p>
+      <div id="method-cuts" class="switch" aria-label="Experiment variants"></div>
+      <h3 id="testname"></h3>
+      <div class="demonstration">
+        <figure>
+          <img id="recipe" alt="" />
+          <figcaption>Experiment</figcaption>
+        </figure>
+        <figure>
+          <img id="edit" alt="" />
+          <figcaption id="change"></figcaption>
+        </figure>
+      </div>
+      <p id="edittext"></p>
+      <h3>Export check</h3>
+      <div id="counts"></div>
+      <p id="gearlabel">
+        Each pair uses exported VRMs with AAA Anime in Three.js, with the same character, camera and lights.
+        Counts cover the hair only.
+      </p>
+      <h3>Clothing and headwear</h3>
+      <div id="checks"></div>
+      <p class="fine">
+        The experiment runs on a separate feature branch. This gallery contains renders only. Your notes stay on
+        this device until you share them.
+      </p>
+    </dialog>
+    <div id="warning" role="alert" hidden></div>
+  </body>
+</html>

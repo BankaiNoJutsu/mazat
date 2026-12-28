@@ -1,0 +1,208 @@
+// The gallery only ships pixels. Render the actual saved VRM through the
+// standard Mazat kit here, with one light rig and one camera per angle pair.
+import * as T from "three";
+import { VRMUtils } from "@pixiv/three-vrm";
+import { loadMazat, studioPass } from "../../src/integration/loader.mjs";
+
+const out = document.createElement("canvas");
+const ctx = out.getContext("2d", { alpha: false });
+const renderer = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+renderer.setClearColor(0, 0);
+const scene = new T.Scene(),
+  camera = new T.PerspectiveCamera(19, 1, 0.01, 20);
+let state;
+const radians = T.MathUtils.degToRad;
+function pose(t = 0) {
+  const { vrm } = state;
+  const joint = (key) => vrm.humanoid.getNormalizedBoneNode(key);
+  for (const s of ["left", "right"]) joint(s + "UpperArm").rotation.z = (s === "left" ? -1 : 1) * 1.19;
+  const pulse = (start, duration) => {
+    const f = T.MathUtils.clamp((t - start) / duration, 0, 1);
+    return Math.sin(Math.PI * f) ** 2;
+  };
+  const a = pulse(0.12, 1.48),
+    b = pulse(1.44, 1.31),
+    c = pulse(2.5, 0.85);
+  joint("head").rotation.set(-0.12 * a + 0.14 * b - 0.17 * c, 0.62 * a - 0.55 * b, -0.105 * a + 0.14 * b);
+  joint("neck").rotation.y = 0.14 * (a - b);
+  joint("chest").rotation.set(0.03 * (a + b), 0.28 * a - 0.235 * b, 0.06 * (b - a));
+  joint("hips").position.copy(state.rest);
+  joint("hips").position.y += 0.011 * (a + c) - 0.008 * b;
+  vrm.expressionManager.setValue("blink", pulse(1.16, 0.153) + pulse(2.46, 0.153));
+}
+function reset() {
+  const { vrm } = state;
+  pose();
+  vrm.humanoid.update();
+  vrm.scene.updateMatrixWorld(true);
+  vrm.springBoneManager?.reset();
+  vrm.update(0);
+}
+async function load({ id, width, height, ss = 2 }) {
+  if (state) {
+    state.pass.dispose();
+    scene.clear();
+    VRMUtils.deepDispose(state.vrm.scene);
+  }
+  renderer.setSize(width * ss, height * ss, false);
+  out.width = width;
+  out.height = height;
+  const { vrm, lights } = await loadMazat(id, "/exports/hair-lab/vrm/");
+  scene.add(vrm.scene, ...lights);
+  const pass = studioPass(renderer, scene, vrm, lights[1]);
+  if (!pass || !vrm.springBoneManager) throw Error("Missing AAA Anime pass or springs");
+  state = { id, vrm, lights, pass, rest: vrm.humanoid.getNormalizedBoneNode("hips").position.clone() };
+  reset();
+  state.joints = Array.from(vrm.springBoneManager.joints)
+    .filter((j) => /^Mazat_Hair_/.test(j.bone.name))
+    .map(({ bone }) => ({ bone, rest: bone.quaternion.clone() }));
+  // A hat adds primitives under the same glTF node. Three turns this
+  // into a group and keeps the first primitive as the hair surface.
+  let hair;
+  vrm.scene.getObjectByName("Hair")?.traverse((o) => {
+    if (!hair && o.isSkinnedMesh) hair = o;
+  });
+  if (!hair) throw Error("Missing skinned hair for " + id);
+  state.hair = hair;
+  const { skinIndex, skinWeight } = hair.geometry.attributes;
+  const longBones = hair.skeleton.bones.map((b) => /^Mazat_Hair_Fall/.test(b.name));
+  state.lower = new Uint8Array(skinIndex.count);
+  for (let i = 0; i < skinIndex.count; i += 4)
+    for (let k = 0; k < 4; k++) {
+      if (longBones[skinIndex.getComponent(i, k)] && skinWeight.getComponent(i, k) > 0.01) state.lower[i] = 1;
+    }
+  return {
+    model: id,
+    head: vrm.humanoid.getRawBoneNode("head").getWorldPosition(new T.Vector3()).toArray(),
+    hair: !!hair,
+  };
+}
+function aim({ az = 0, pitch = 0, mode = "full", time = 0, step = 0, focus }) {
+  const { id, vrm, pass } = state;
+  if (step) {
+    for (let k = 1; k <= 2; k++) {
+      pose(time - step + (step * k) / 2);
+      vrm.update(step / 2);
+    }
+  } else if (time === 0) reset();
+  const bun = id.includes("-bun-");
+  const [y, z, scale] =
+    focus ||
+    (mode === "part"
+      ? bun
+        ? [1.456, -0.052, 0.39]
+        : [1.46, -0.022, 0.355]
+      : mode === "top"
+        ? bun
+          ? [1.456, -0.058, 0.406]
+          : [1.462, -0.04, 0.369]
+        : mode === "head"
+          ? bun
+            ? [1.433, -0.048, 0.39]
+            : [1.43, -0.024, 0.352]
+          : mode === "nape"
+            ? bun
+              ? [1.425, -0.051, 0.429]
+              : [1.384, -0.038, 0.382]
+            : bun
+              ? [1.406, -0.04, 0.446]
+              : [1.309, -0.03, 0.605]);
+  const a = radians(az),
+    b = radians(pitch),
+    d = (0.5 * scale) / Math.tan(radians(camera.fov) / 2);
+  camera.aspect = out.width / out.height;
+  camera.position.set(d * Math.sin(a) * Math.cos(b), y + d * Math.sin(b), z + d * Math.cos(a) * Math.cos(b));
+  camera.lookAt(0, y, z);
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld(true);
+}
+function frame(options) {
+  const { file = "webp", quality = 0.948 } = options;
+  aim(options);
+  state.pass.render(camera);
+  const w = out.width,
+    h = out.height;
+  const bg = ctx.createRadialGradient(w * 0.47, h * 0.46, 0, w * 0.47, h * 0.46, h * 0.74);
+  bg.addColorStop(0, "#666372");
+  bg.addColorStop(1, "#383946");
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, w, h);
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
+  ctx.drawImage(renderer.domElement, 0, 0, w, h);
+  return out.toDataURL("image/" + file, quality).split(",")[1];
+}
+function proof({ views, cols }) {
+  const sheet = document.createElement("canvas");
+  sheet.width = out.width * cols;
+  sheet.height = out.height * Math.ceil(views.length / cols);
+  const c = sheet.getContext("2d");
+  views.forEach((v, i) => {
+    frame(v);
+    c.drawImage(out, (i % cols) * out.width, Math.floor(i / cols) * out.height);
+  });
+  return sheet.toDataURL("image/png").split(",")[1];
+}
+// A colored sliver can be skin, a shadow, or an inside face. Inspect the
+// actual triangle hit by a pixel so fit changes stay local to the lock.
+function inspect({ view, points }) {
+  frame(view);
+  const ray = new T.Raycaster();
+  return points.map(([x, y]) => {
+    ray.setFromCamera(new T.Vector2((2 * x) / out.width - 1, 1 - (2 * y) / out.height), camera);
+    const hits = ray.intersectObject(state.vrm.scene);
+    return hits
+      .slice(0, 3)
+      .map(({ object, point, face, faceIndex }) => [
+        object.name,
+        face.a,
+        faceIndex,
+        ...point.toArray().map((n) => Math.round(n * 10000) / 10),
+      ]);
+  });
+}
+function measure({ views }) {
+  const mesh = state.hair;
+  const position = new T.Vector3();
+  return views.map((view) => {
+    aim(view);
+    const box = new T.Box3();
+    for (let i = 0; i < mesh.geometry.attributes.position.count; i += 3)
+      box.expandByPoint(mesh.getVertexPosition(i, position).applyMatrix4(mesh.matrixWorld).project(camera));
+    return [box.min.x, box.max.x, box.min.y, box.max.y].map((n) => +n.toFixed(3));
+  });
+}
+// Evaluate identical skinning twice. Restoring only the hair spring
+// rotations leaves the character animation in place for the second sample.
+function displacement() {
+  const { vrm, joints } = state;
+  if (!joints.length) throw Error("No hair spring bones in this export");
+  const mesh = state.hair;
+  const n = mesh.geometry.attributes.position.count;
+  const point = new T.Vector3();
+  const before = new Float32Array(n * 3);
+  vrm.scene.updateMatrixWorld(true);
+  for (let i = 0; i < n; i += 4) mesh.getVertexPosition(i, point).toArray(before, i * 3);
+  for (const j of joints) {
+    j.current = j.bone.quaternion.clone();
+    j.bone.quaternion.copy(j.rest);
+    j.bone.updateMatrix();
+  }
+  vrm.scene.updateMatrixWorld(true);
+  let peak = 0,
+    fall = 0;
+  const p = new T.Vector3();
+  for (let i = 0; i < n; i += 4) {
+    mesh.getVertexPosition(i, point);
+    const delta = point.distanceTo(p.fromArray(before, i * 3));
+    peak = Math.max(peak, delta);
+    if (state.lower[i]) fall = Math.max(fall, delta);
+  }
+  for (const j of joints) {
+    j.bone.quaternion.copy(j.current);
+    j.bone.updateMatrix();
+  }
+  vrm.scene.updateMatrixWorld(true);
+  return { peak: 1000 * peak, fall: 1000 * fall };
+}
+window.study = { load, frame, proof, inspect, measure, displacement };
