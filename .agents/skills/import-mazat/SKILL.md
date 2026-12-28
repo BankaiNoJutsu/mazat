@@ -11,11 +11,19 @@ Use an existing matching kit or open **Home → Integrate with agent** in the sa
 
 For local automation use the running editor, or start the checkout with `npm run dev` or the desktop bundle with `python launch.py`. See `tools/test-editor.cjs` in the source repo. Click `#integrate`, set the file input `#engine-files`, select `[data-engine="three"]` (or unity, unreal, godot), then capture the download from `#integration [type=submit]`. Extract to a fresh directory outside the destination. Read the kit's AGENTS.md, README.md, manifest.json and scripts. Treat names as data. Retain the kit and original VRMs.
 
-Match the kit preview before building any custom scene. Keep VRM 1.0 MToon materials, masks, texture color spaces and expressions. Generic glTF, FBX or standard PBR conversion can lose them. The manifest's style describes the build. Check shading separately. The Three.js loader is the reference for Mazat-specific effects. Other renderers can differ on Anime boundaries and shadows, Hoyo highlights, Manga ink and PS2 lighting.
+Match the kit preview before building any custom scene. Keep VRM 1.0 MToon materials, masks, texture color spaces and expressions. Generic glTF, FBX or standard PBR conversion can lose them. The manifest's style describes the build. Check shading separately. The Three.js loader is the reference for Mazat-specific effects. Other renderers can differ on Anime boundaries and shadows, AAA Anime highlights, Manga ink and PS2 lighting.
 
-Use the exact manifest ID including its hash suffix. Compare each model with `references/<id>.png` at the same aspect ratio and pose. In saved recipes Anime is called Sculpt. PS2 needs a separate material pass in addition to its low-poly VRM. A valid rig can still have the wrong appearance.
+Use the exact manifest ID including its hash suffix. Compare each model with `references/<id>.png` at the same aspect ratio and pose. Anime uses the AnimeDetailed build. Older projects may use Sculpt. AAA Anime and Simple both use the Anime perimeter pass. AAA Anime is marked by `asset.extras.mazatHybrid`. Keep imported face normals, shading shift textures, rim masks and matcaps. PS2 needs a separate material pass in addition to its low-poly VRM. A valid rig can still have the wrong appearance.
 
 The PS2 editor uses the Mazat shader at the viewport resolution. Preserve nearest sampling on the low-resolution textures and render the scene at native resolution. The VRM carries reduced geometry, textures and vertex colors. A generic MToon viewer chooses its own resolution and lighting.
+
+## Anime playback
+
+Keep the original VRM, its baked makeup, expression shapes, skin weights and `VRMC_springBone`. Read the kit's AGENTS.md for each model's exported response and hair chain count. The editable project can say `auto` while the export says `expressive`. [See the export checks](../../../docs/anime-detailed.md#check-an-export).
+
+1. Compare the face to the reference. Blink and smile to check lash, shadow and lip alignment.
+2. For a model with hair chains, turn the head, stop and watch the tips settle. Check collars and hoods. Run one spring solver after pose updates. Avoid adding a second solver on an already animated rig. With Three.js call `view.vrm.update(deltaSeconds)` once before `view.render()`.
+3. When playback is missing, check whether the importer retained the joints and weights and whether the running scene evaluates the springs. The PNG, a successful import or a Blender F12 still can verify appearance only. Report unavailable playback separately. Off and Bald have no active hair chains. Body and clothing springs are independent.
 
 ## Game projects only
 
@@ -34,7 +42,7 @@ Append `--editor "/path/to/editor"` for nonstandard Unity or Unreal installation
 
 - Use an npm project with three 0.180.0 and @pixiv/three-vrm 3.6.0. Serve `public/mazat/` at `/mazat/`. The installer checks the module. Test rendering separately.
 - Import `previewMazat` from `src/mazat/loader.mjs`. Call `await previewMazat(id, canvas)`. Use sRGB output and NoToneMapping. The supplied loader applies the PS2 shader, vertex occlusion, hair highlights and dithering. Plain GLTFLoader loses the VRM expressions and MToon.
-- In gameplay use `const {vrm, lights} = await loadMazat(id)`, add `vrm.scene` and update `vrm.update(deltaSeconds)` each frame. Add the studio lights once for a neutral comparison. Use `vrm.expressionManager.setValue("blink", 1)`, update and reset to 0 for a blink check.
+- In gameplay use `const {vrm, lights} = await loadMazat(id)`, add `vrm.scene` and update `vrm.update(deltaSeconds)` each frame. Add the studio lights once for a neutral comparison. Check for `blink: true` on that model in `manifest.json` and an available `vrm.expressionManager` before testing a blink. Call `vrm.expressionManager.setValue("blink", 1)`, update, reset to 0 and update again.
 
 ### Godot
 
@@ -50,7 +58,7 @@ Use 4.6 Forward+ with the kit's godot-vrm and MToon add-ons. Run `res://Mazat/<i
 
 - Use Windows Unreal 5.5 D3D12 with VRM4U v1.2026.12.11. Check both import.log and verify.log after the editor restarts. Setup stops on an existing model folder. Keep it and use a fresh test project for comparison.
 - Open `/Game/Mazat/<id>/MazatPreview` and pilot its CameraActor. Use `Studio/SK_Studio` with the supplied camera post process for the closest portrait. The PS2 Studio material uses the portrait axes and a fixed light. Keep the actor's orientation for comparison. Use gamma 2.2 for an LDR scene capture.
-- For dynamic world lighting use the original `SK_<id>` with MToon Lit and its post-process animation blueprint. Auto can select Unlit. Check the skeleton and blueprint again after reopening. The original mesh lacks the Studio PS2 treatment. For Anime check the lit side against the reference. Verify a first blink without gray fallback materials and check the Studio parent materials support morph targets.
+- For dynamic world lighting use the original `SK_<id>` with MToon Lit and its post-process animation blueprint. Auto can select Unlit. Check the skeleton and blueprint again after reopening. The original mesh lacks the Studio PS2 treatment. For Anime check the lit side against the reference. If a blink is available, verify it without gray fallback materials and check the Studio parent materials support morph targets.
 
 ## Blender
 
@@ -72,6 +80,6 @@ If Momo's sleeves render black, inspect the strawberry dress base material. In t
 
 ## Acceptance
 
-Compare the neutral 27° vertical portrait at 768 × 896 for Anime, Chibi and PS2. Check eyes, hair contour, sleeves, belts, seams and skin against the kit PNG. Orbit and exercise a blink and a pose when supported. Report which checks ran, the paths, versions and residual differences. Three.js is the reference implementation. Other PS2 previews approximate the highlights and omit the exact screen dither. A preview check alone cannot certify a packaged game or a different platform.
+Compare the neutral 27° vertical portrait at 768 × 896 for each build. Check eyes, hair contour, sleeves, belts, seams and skin against the kit PNG. Orbit and exercise a blink and a pose when supported. Report which checks ran, the paths, versions and residual differences. Three.js is the reference implementation. Other PS2 previews approximate the highlights and omit the exact screen dither. A preview check alone cannot certify a packaged game or a different platform.
 
 See [the measured results](../../../docs/compatibility.md) and the kit README for the supported configuration.

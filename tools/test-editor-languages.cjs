@@ -1,5 +1,5 @@
 // Run after npm run build with Playwright and Chrome available, like test-site.cjs.
-const { chromium } = require("playwright");
+const { chromium } = require("playwright-core");
 const assert = require("node:assert/strict");
 const fs = require("node:fs/promises");
 
@@ -39,7 +39,7 @@ async function check(browser, root) {
   await page.waitForSelector("#gallery button");
   await language("ar");
   await page.click("#create");
-  await page.click("#sculpt");
+  await page.click("#animedetailed");
   await page.click("#starters button:last-child");
   await page.waitForSelector("#export:enabled", { timeout: 60000 });
   await page.fill("#name", "رائد 01");

@@ -55,8 +55,9 @@ import {
   LockKeyhole,
 } from "lucide";
 import { templates as characters, fromTemplate } from "./templates.js";
-import { builds, buildLabel, usesSculpt } from "./physiques.js";
-import { findModel, project, validate, sculptStarter } from "./catalog.js";
+import { builds, buildDescriptions, buildLabel, usesSculpt } from "./physiques.js";
+import { detailed, detailedDefaults } from "./detailed/settings.js";
+import { findModel, project, validate, sculptStarter, detailedStarter } from "./catalog.js";
 import { readAvatar, packAvatar, projectSource } from "./avatar.js";
 import { editableParts, fromBase64 } from "./compose.js";
 import { preview } from "./preview.js";
@@ -245,7 +246,7 @@ function templates(root, full = false) {
       () => openProject(fromTemplate(m.id)),
     );
     const body = t(findModel(m.recipe.base).body);
-    item.title = [m.name, body, t(buildLabel(m.recipe.build ?? "Sculpt"))].join(
+    item.title = [m.name, body, t(buildLabel(m.recipe.build))].join(
       " · ",
     );
     item.setAttribute("aria-label", item.title);
@@ -270,7 +271,7 @@ function styles() {
       builds
         .map((build) => {
           const id = build.toLowerCase();
-          return `<button class="style ${id}" id="${id}"><strong>${buildLabel(build)} <i data-lucide="arrow-right"></i></strong></button>`;
+          return `<button class="style ${id}" id="${id}"><strong>${t(buildLabel(build))} <i data-lucide="arrow-right"></i></strong><small>${t(buildDescriptions[build])}</small></button>`;
         })
         .join("") +
       "</div>",
@@ -292,7 +293,11 @@ function styles() {
             m.background,
             () =>
               openProject({
-                ...(usesSculpt(build) ? sculptStarter(id) : project(id, true)),
+                ...(build === detailed
+                  ? detailedStarter(id)
+                  : usesSculpt(build)
+                    ? sculptStarter(id)
+                    : project(id, true)),
                 name: t("Untitled character"),
                 build,
               }),
@@ -321,14 +326,17 @@ async function instructions() {
     imported
       ? "Edit my self-contained VRM 1.0 in Mazat. Inspect its materials first. Preserve the source and shading unless I request changes. Use an inputVrm recipe."
       : "Build an editable character in Mazat from my description or references. For revisions start from my saved .avatar.json and preserve untouched choices.",
-    webSamples ? "Use a local Mazat checkout. If needed, clone https://github.com/maravillalabs/mazat.git and run npm ci." : "Project directory: " + root,
-    "Read AGENTS.md and .agents/skills/" + (imported ? "edit-avatar-item" : "create-avatar") + "/SKILL.md there. Use local tools/mcp.js or node tools/create.mjs.",
-    ...(!imported ? [
-      "Use the fitted library. Search avatar_options and list_pieces or run node tools/create.mjs --list and --pieces [query]. Inspect candidate previews, then use --pieces ID --details for finishes and dye keys. See examples/wardrobe.json.",
-      "Match with existing cuts, layers and colors. Describe any approximations. Only create custom clothes when requested, as reusable Mazat library items based on similar cuts. Keep the outfit in Mazat.",
-      "Use build Sculpt for Anime, Chibi for compact proportions or PS2 for retro. Keep MToon.",
-    ] : []),
-    "Save a new .avatar.json and .vrm under exports. Check both and return their paths. For engine delivery follow .agents/skills/import-mazat/SKILL.md, use the matching integration kit and compare a target render with the reference PNG. Report unverified checks.",
+    webSamples
+      ? "Use a local Mazat checkout. If needed, clone https://github.com/maravillalabs/mazat.git and run npm ci."
+      : "Project directory: " + root,
+    "Start with AGENTS.md in that folder. Use node tools/create.mjs or the Mazat MCP tools.",
+    ...(imported
+      ? ["Follow .agents/skills/edit-avatar-item/SKILL.md."]
+      : [
+          "Use the fitted library. Search several names at once with --find or find_assets and check the previews. Use --pieces ID --details or list_pieces for alternate finishes. See examples/wardrobe.json. Only author new clothing if requested, as reusable Mazat library items.",
+          "Anime uses build AnimeDetailed, AAA Anime shading and a complete cut. See examples/anime-detailed.json. Keep detailed.hairMotion on auto unless requested or already set.",
+        ]),
+    "Save a new .avatar.json and .vrm under exports. Check both and return their paths. For an engine, follow .agents/skills/import-mazat/SKILL.md. Verify the chosen shader against the kit PNG and test motion separately. Say what remains unverified.",
   ].join("\n");
 }
 function agentDialog() {
@@ -464,47 +472,64 @@ function actions() {
   $("reset").disabled = !loaded;
   $("save").disabled = $("export").disabled = !output || !recipe.name.trim();
 }
-function rebuild(delay = 0) {
+let shownTicket, dragging, inFlight, queuedPreview;
+// Don't send every pointer event to a busy worker. Keep just the most
+// recent slider position and the authoritative build at pointer rest.
+function previewLatest() {
+  if (!queuedPreview || inFlight) return;
+  inFlight = queuedPreview.refit;
+  worker.postMessage(queuedPreview);
+  queuedPreview = null;
+}
+function rebuild(delay = 0, preview = false) {
+  const fitted = preview && loaded && (output || dragging);
   const ticket = ++sequence;
+  dragging = fitted ? shownTicket : null;
+  queuedPreview = dragging && {
+    refit: dragging,
+    settings: recipe.detailed,
+    hairLength: recipe.values.hairLength,
+    hairVolume: recipe.values.hairVolume,
+  };
+  previewLatest();
   clearTimeout(updateTimer);
   output = null;
   actions();
   $("loading").hidden = false;
   $("loading").textContent = loaded ? "" : t("Loading…");
   $("loading").classList.toggle("updating", loaded);
-  updateTimer = setTimeout(
-    () =>
-      worker.postMessage({
-        ticket,
-        recipe: { ...recipe, name: recipe.name.trim() || t("Untitled character") },
-      }),
-    delay,
-  );
+  updateTimer = setTimeout(() => {
+    queuedPreview = null;
+    worker.postMessage({
+      ticket,
+      recipe: { ...recipe, name: recipe.name.trim() || t("Untitled character") },
+    });
+  }, delay);
 }
-worker.onmessage = async ({
-  data: { ticket, bytes: result, error, source },
-}) => {
+worker.onmessage = async ({ data: { ticket, bytes: result, error, source, refit, patch } }) => {
+  if (refit) {
+    if (refit === inFlight) {
+      inFlight = null;
+      previewLatest();
+    }
+    if (loaded && recipe?.build === detailed && refit === dragging && shownTicket === refit)
+      viewer.refit(patch);
+    return;
+  }
   if (ticket !== sequence) return;
   try {
     if (error) throw Error(error);
     const editable = readAvatar(result);
     const nextParts = editableParts(editable.doc);
-    await viewer.show(
-      result,
-      !loaded,
-      () => ticket === sequence,
-      editable,
-      source,
-    );
+    await viewer.show(result, !loaded, () => ticket === sequence, editable, source);
     if (ticket !== sequence) return;
     const wear = JSON.stringify(recipe.wear);
     const update =
-      !loaded ||
-      parts.build !== recipe.build ||
-      parts.outfit !== recipe.outfit ||
-      parts.wear !== wear;
+      !loaded || parts.build !== recipe.build || parts.outfit !== recipe.outfit || parts.wear !== wear;
     parts = { ...nextParts, wear, build: recipe.build, outfit: recipe.outfit, cameraView: viewer.cameraView };
     $("workspace").classList.remove("pending");
+    shownTicket = ticket;
+    dragging = inFlight = queuedPreview = null;
     output = editable;
     loaded = true;
     $("loading").hidden = true;
@@ -558,12 +583,19 @@ function change(apply, control = null) {
     return;
   }
   if (tab === "Shading") {
-    viewer.shade(shadingFor(recipe));
-    if (control?.startsWith("light.")) return;
+    const lightOnly = control?.startsWith("light.");
+    viewer.shade(shadingFor(recipe), lightOnly);
+    if (lightOnly) return;
     rebuild(control ? 220 : 0);
     return;
   }
-  rebuild(control ? 115 : 0);
+  const fast =
+    recipe.build === detailed &&
+    (control === "detailed.blend" ||
+      (control?.startsWith("detailed.body.") && control !== "detailed.body.tone") ||
+      control === "hairLength" ||
+      control === "hairVolume");
+  rebuild(fast ? 265 : control ? 115 : 0, fast);
 }
 function history(direction) {
   const [from, to] = direction === -1 ? [undo, redo] : [redo, undo];
@@ -643,6 +675,7 @@ function openProject(p, id = crypto.randomUUID()) {
     $("notice").hidden = true;
     modal.close();
     content.replaceChildren();
+    if (p.build === detailed) p.detailed ??= detailedDefaults(findModel(p.base).body);
     recipe = p;
     viewer.shade(shadingFor(p));
     initial = structuredClone(p);
@@ -757,6 +790,7 @@ async function showRecent() {
   }
 }
 function goHome() {
+  dragging = inFlight = queuedPreview = shownTicket = null;
   sequence++;
   clearTimeout(updateTimer);
   viewer?.close();

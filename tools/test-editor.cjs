@@ -33,7 +33,7 @@ module.exports = async function testEditor(page, root) {
   await page.waitForSelector("#try-sample");
   await page.click("#agent:enabled");
   const brief = await page.locator("#brief").inputValue();
-  for (const cue of ["AGENTS.md", "list_pieces", "--pieces", "examples/wardrobe.json", "import-mazat/SKILL.md"])
+  for (const cue of ["AGENTS.md", "find_assets", "--find", "list_pieces", "--pieces", "examples/wardrobe.json", "examples/anime-detailed.json", "detailed.hairMotion", "import-mazat/SKILL.md"])
     assert(brief.includes(cue), "Missing agent guidance: " + cue);
   await page.keyboard.press("Escape");
   for (const name of ["bad.vrm", "bad.avatar.json"]) {
@@ -95,8 +95,8 @@ module.exports = async function testEditor(page, root) {
   await ready();
   assert.equal(await color.inputValue(), "#159591");
   await tab("Shading");
-  const { presets } = await import("../src/shading.js");
-  for (const preset of [...Object.keys(presets).filter(key => key !== "Hoyo"), "Hoyo"]) {
+  const { visiblePresets: presets } = await import("../src/shading.js");
+  for (const preset of [...Object.keys(presets).filter(key => key !== "AAA Anime"), "AAA Anime"]) {
     await page.click('[data-preset="' + preset + '"]');
     await ready();
     assert.equal(await page.locator(".shade-card[aria-pressed=true]").getAttribute("data-preset"), preset);
@@ -107,13 +107,13 @@ module.exports = async function testEditor(page, root) {
   assert.equal(saved.name, "Lagoon.avatar.json");
   const project = JSON.parse(saved.buffer);
   assert.equal(project.tints[0], "#159591");
-  assert.equal(project.shading.preset, "Hoyo");
+  assert.equal(project.shading.preset, "AAA Anime");
   const exported = await download("#export");
   assert.equal(exported.name, "Lagoon.vrm");
   const {doc} = readAvatar(exported.buffer);
   assert.equal(doc.extensions.VRMC_vrm.meta.name, "Lagoon");
   assert(doc.extensions.VRMC_vrm.humanoid.humanBones.head);
-  assert.equal(doc.asset.extras.mazatStyle, "Hoyo");
+  assert.equal(doc.asset.extras.mazatStyle, "AAA Anime");
   assert(doc.materials[0].extensions.VRMC_materials_mtoon);
   await page.click("#home");
   await page.locator("#saved .recent-card").first().click();
@@ -152,6 +152,7 @@ module.exports = async function testEditor(page, root) {
       unity: id + "_Mazat.unity", unreal: id + "/MazatPreview",
     }[engine]));
     assert(instructions.includes(manifest.models[0].shading + " shading"));
+    assert(instructions.includes("blink set to true in manifest.json"));
     assert(files["references/" + id + ".png"].length > 1000);
     assert(exported.buffer.equals(files["models/" + id + ".vrm"]));
     assert.equal(sha256, createHash("sha256").update(exported.buffer).digest("hex"));

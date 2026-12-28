@@ -1,4 +1,5 @@
 import { listPieces, pieceArgs } from "./pieces.mjs";
+import { findArgs, findAssets } from "./find.mjs";
 import { prints, printCuts, printHats } from "../src/patterns.js";
 import { traits } from "../src/traits.js";
 import {
@@ -10,7 +11,7 @@ import {
 } from "../src/physiques.js";
 import { hairStyle, hairColors, normalizeHair } from "../src/hair.js";
 import { defaultTints, normalizeOutfit, wardrobeCatalog, fabrics } from "../src/wardrobe.js";
-import { presets, ranges, shadowColors, shadingFor } from "../src/shading.js";
+import { visiblePresets as presets, ranges, shadowColors, exportShader, shadingFor } from "../src/shading.js";
 import { readFile, writeFile, mkdir, mkdtemp, rm } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -22,10 +23,13 @@ import {
   features,
   project,
   sculptStarter,
+  detailedStarter,
   fantasyTones,
 } from "../src/catalog.js";
+import { detailed, detailedDefaults, detailedLimits, detailGroups, designs, fullCuts, hairMotions } from "../src/detailed/settings.js";
+import { cosmeticChoices, cosmeticStrengths, cosmeticColors, makeupDefaults, looks } from "../src/detailed/cosmetics.js";
 import { compose } from "../src/compose.js";
-import { readAvatar, projectSource } from "../src/avatar.js";
+import { readAvatar, projectSource, detailedHairReport } from "../src/avatar.js";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
 const library = path.join(root, "public", "library");
@@ -37,7 +41,23 @@ async function index() {
     return { importOnly: true, skins: [], hair: [] };
   }
 }
-export async function availableOptions() {
+// Preserve the full catalog when no fields are requested. Agents can read a
+// smaller section by its ordinary JSON path, without loading it into chat.
+export async function availableOptions(fields = []) {
+  const data = await catalog();
+  if (!fields.length || data.importOnly) return data;
+  return Object.fromEntries(fields.map(field => {
+    let value = data;
+    for (const key of field.split(".")) {
+      if (value == null || typeof value !== "object" || !Object.hasOwn(value, key))
+        throw Error("Unknown option " + field + ". Top-level fields include " + Object.keys(data).join(", "));
+      value = value[key];
+    }
+    return [field, value];
+  }));
+}
+
+async function catalog() {
   const lib = await index();
   if (lib.importOnly)
     return {
@@ -59,10 +79,36 @@ export async function availableOptions() {
   }));
   return {
     builds,
+    detailed: {
+      usage:
+        "Anime uses build AnimeDetailed with AAA Anime shading by default. See examples/anime-detailed.json. Put preset, absolute values, eye, iris, brow and mouth IDs inside detailed. Pick one styles entry. Use locks.AllHair for AllHair- IDs or Bald. For rig IDs set style and empty locks. Use the normal hair palette and detailed.tips. detailed.saturation runs from Natural at 0 to Classic at 100. Set detailed.skinColor to #RRGGBB. Keep detailed.hairMotion on auto to follow the cut. Copying styles[].hairMotion selects a fixed strength. detailed.motion controls female body springs separately.",
+      designs,
+      hairMotions,
+      makeup: {
+        usage: "Set detailed.makeup to individual controls, or copy a look's makeup and set the top-level lip hex. Colors take #RRGGBB. Use an empty string for original lash or liner ink. Omit options to keep the base appearance.",
+        choices: cosmeticChoices,
+        colors: Object.keys(cosmeticColors),
+        ranges: Object.fromEntries(Object.keys(cosmeticStrengths).map((k) => [k, [0, 100]])),
+        defaults: makeupDefaults,
+        looks,
+      },
+      styles: [...fullCuts.values()].filter((c) => !c.alt).map(({ id, label, motion }) => ({ id, label, hairMotion: motion })),
+      controls: { saturation: [0, 100], shine: [0, 150], fringe: [0, 100], reach: [0, 1] },
+      ...Object.fromEntries(
+        Object.entries(detailGroups).map(([body, presets]) => [
+          body,
+          {
+            defaults: detailedDefaults(body),
+            presets,
+            ranges: Object.fromEntries(Object.keys(presets.Athletic).map((k) => [k, detailedLimits(k)])),
+          },
+        ]),
+      ),
+    },
     sculpt: {
       labels: sculptLabels,
       usage:
-        "Set build to Sculpt (Anime) or PS2. New characters default to Athletic. Choose sculpt.preset and supply optional absolute overrides in sculpt.values from -100 to 100. Standard body sliders remain saved for other builds.",
+        "Use for PS2 and older Sculpt projects only. New characters default to Athletic. Choose sculpt.preset and supply optional absolute overrides in sculpt.values from -100 to 100. Standard body sliders remain saved for other builds.",
       ...Object.fromEntries(
         Object.keys(physiques).map((body) => [
           body,
@@ -87,9 +133,11 @@ export async function availableOptions() {
       pieces: printCuts,
       hat: printHats,
       choices: Object.fromEntries(Object.entries(prints).map(([k, [label]]) => [k, label])),
-      usage: 'Set patterns by equipped piece ID, e.g. {"Tops-OCP":"tiger","hat":"tiger"}. Omit for the original fabric.',
+      usage:
+        'Set patterns by equipped piece ID, e.g. {"Tops-OCP":"tiger","hat":"tiger"}. Omit for the original fabric.',
     },
-    preserveFullBody: "Optional boolean for fitted characters. Set true to keep all skin beneath clothes in the VRM. This can expose clipping in motion.",
+    preserveFullBody:
+      "Optional boolean for fitted characters. Set true to keep all skin beneath clothes in the VRM. This can expose clipping in motion.",
     fittedParts:
       "Search with node tools/create.mjs --pieces [query] [--slot Tops] [--body Female] or MCP list_pieces. Use --pieces ID --details before choosing materials. wear maps slots to fitted IDs, locks maps hair IDs. Use locks.AllHair = Bald by itself to remove hair. Scalp color follows hair automatically. Select a finish ID in wear, then use that finish's dyes[].key for Primary/Secondary/Tertiary hex tints or PNG textures. materials[].key edits a whole surface. Omit unwanted slots. Use outfit none for no clothes.",
     shading: {
@@ -97,20 +145,18 @@ export async function availableOptions() {
       ranges,
       shadowColors,
       usage:
-        'Use shading: { preset: "Anime" } with optional control overrides. Use a Mazat integration kit for the target renderer and check its light against the reference PNG.',
+        'Use shading: { preset: "AAA Anime" } with optional control overrides. Use a Mazat integration kit for the target renderer and check its light against the reference PNG.',
     },
     skinTones: lib.skins.map((s, i) => [i + 1, s.color]),
     fantasySkinTones: fantasyTones.map(({ value, color }) => [value, color]),
-    ...Object.fromEntries(
-      Object.entries(traits).map(([k, v]) => [k, ["none", ...Object.keys(v)]]),
-    ),
+    ...Object.fromEntries(Object.entries(traits).map(([k, v]) => [k, ["none", ...Object.keys(v)]])),
     toenails: "none or #RRGGBB",
     hair: hairColors(lib.hair).map((h) => h.label),
     brows,
     irises,
     features,
     usage:
-      "To edit your own model, supply inputVrm with a VRM 1.0 file path instead of a starter. Set template to a template id and override individual fields. Set body to Female or Male for a plain starter. Templates and starters default to Sculpt (Anime). Set build to PS2 for faceted geometry and retro lighting. Set build to Chibi for compact proportions and mobile VRM export. All share the wardrobe. Use rig IDs for base and style (hair mesh). Choose clothing with wear and list_pieces. Use Onepiece for a dress or costume. Use a tone number from skinTones or fantasySkinTones, hair label, iris name, brow number, browColor (#RRGGBB or hair to follow hair color), eyeColor and lip hex and values from -100 to 100. tints maps material keys to hex. Use hat for headwear and hatColors to override primary, secondary and tertiary colors as #RRGGBB. Use optics with ach, highcut, covered or maritime. Set opticsRaised to true to stow. Choose comms for headset, earpiece or none. Use eyewear and covering separately, with optional eyewearColors and coveringColors as for hats. Stow optics with eyewear or gas mask. Set paintStrength from 0 to 100 for camo or grime. With ears, earColors accepts primary (fur), secondary (inner ear) and tertiary (tuft) as #RRGGBB.",
+      "To edit your own model, supply inputVrm with a VRM 1.0 file path instead of a starter. Set template to a template id and override individual fields. Set body to Female or Male for a plain starter. Plain starters default to AnimeDetailed (Anime) with AAA Anime shading. Templates keep their authored build. Use AnimeDetailed for makeup, detailed face designs and full cuts with motion. Use --find or MCP find_assets for compact matches. Set build to PS2 for faceted geometry and retro lighting. Set build to Chibi for compact proportions and mobile VRM export. All share the wardrobe. Use rig IDs for base and style (hair mesh). Choose clothing with wear and list_pieces. Use Onepiece for a dress or costume. Use a tone number from skinTones or fantasySkinTones, hair label, browColor (#RRGGBB or hair to follow hair color), eyeColor and lip hex and values from -100 to 100. For legacy controls use an iris name and brow number. tints maps material keys to hex. Use hat for headwear and hatColors to override primary, secondary and tertiary colors as #RRGGBB. Use optics with ach, highcut, covered or maritime. Set opticsRaised to true to stow. Choose comms for headset, earpiece or none. Use eyewear and covering separately, with optional eyewearColors and coveringColors as for hats. Stow optics with eyewear or gas mask. Set paintStrength from 0 to 100 for camo or grime. With ears, earColors accepts primary (fur), secondary (inner ear) and tertiary (tuft) as #RRGGBB.",
   };
 }
 export async function createCharacter(input, stem = "avatar") {
@@ -121,6 +167,8 @@ export async function createCharacter(input, stem = "avatar") {
   if (!input || typeof input !== "object" || Array.isArray(input))
     throw Error("Expected a JSON object.");
   const { body, template, inputVrm, ...options } = input;
+  // Validate before merging defaults so invalid fields cannot silently disappear.
+  if (options.shading !== undefined) shadingFor(options);
   const lib = await index();
   if (inputVrm !== undefined) {
     if (
@@ -157,9 +205,19 @@ export async function createCharacter(input, stem = "avatar") {
   if (body && !["Female", "Male"].includes(body))
     throw Error("Choose Female or Male.");
   const starter = body === "Male" ? "Rimor" : "Yvette-Proto";
+  // Full saved projects, old modular hair and bundled outfits use their
+  // original build. New briefs and preset templates use the public styles.
+  if (!input.version && template === undefined && options.base !== "import") {
+    const legacy = (options.sculpt && !options.detailed) ||
+      (options.base && !options.outfit && !options.wear) ||
+      Object.keys(options.locks ?? {}).some((key) => key !== "AllHair") ||
+      (options.outfit && options.outfit !== "none" && !options.wear);
+    options.build ??= legacy ? "Sculpt" : detailed;
+    if (options.build === detailed) options.shading = { preset: "AAA Anime", ...options.shading };
+  }
   const useSculptStarter =
     template === undefined &&
-    ["PS2", "Sculpt"].includes(options.build ?? "Sculpt") &&
+    ["PS2", "Sculpt", detailed].includes(options.build ?? "Sculpt") &&
     !options.base &&
     !options.wear &&
     !options.outfit;
@@ -167,7 +225,9 @@ export async function createCharacter(input, stem = "avatar") {
     template !== undefined
       ? fromTemplate(template)
       : useSculptStarter
-        ? sculptStarter(starter)
+        ? options.build === detailed
+          ? detailedStarter(starter)
+          : sculptStarter(starter)
         : project(options.base ?? starter, !options.base);
   if (body && cast.find((m) => m.id === recipe.base)?.body !== body)
     throw Error("Base does not match the requested body.");
@@ -176,6 +236,7 @@ export async function createCharacter(input, stem = "avatar") {
       !Object.hasOwn(recipe, key) &&
       key !== "shading" &&
       key !== "sculpt" &&
+      key !== "detailed" &&
       !Object.hasOwn(traits, key) &&
       key !== "earColors" &&
       key !== "hatColors" &&
@@ -206,11 +267,21 @@ export async function createCharacter(input, stem = "avatar") {
       recipe.tints = {};
       recipe.textures = {};
     }
+    if (options.detailed && recipe.detailed)
+      options.detailed = { ...recipe.detailed, ...options.detailed };
+    if (options.shading && recipe.shading)
+      options.shading = { ...recipe.shading, ...options.shading };
     if (options.values)
       options.values = { ...recipe.values, ...options.values };
   }
   if (useSculptStarter && options.style && !options.locks) recipe.locks = {};
   Object.assign(recipe, options);
+  if (recipe.build === detailed) {
+    const sex = cast.find((m) => m.id === recipe.base)?.body;
+    if (sex && recipe.detailed === undefined) recipe.detailed = detailedDefaults(sex, recipe.sculpt?.preset);
+    if (Object.keys(recipe.locks ?? {}).some((k) => k !== "AllHair") && !input.version)
+      throw Error("Anime uses complete hairstyles. Use locks.AllHair or style.");
+  }
   Object.assign(recipe, normalizeHair(normalizeOutfit(recipe)));
   const cache = new Map();
   function load(file) {
@@ -251,12 +322,14 @@ export async function createCharacter(input, stem = "avatar") {
       !result.doc.extensions.VRMC_vrm.humanoid?.humanBones?.head
     )
       throw Error("Character verification failed.");
+    const hair = detailedHairReport(result.doc);
     return {
       project: projectPath,
       vrm,
       bytes: bytes.length,
       build: doc.asset.extras?.mazatBuild ?? recipe.build,
-      shading: doc.asset.extras?.mazatStyle ?? shadingFor(recipe)?.preset ?? "Source MToon",
+      shading: exportShader(doc, recipe),
+      ...(hair && { hairMotion: { ...(saved.base !== "import" && { choice: saved.detailed?.hairMotion ?? "auto" }), ...hair } }),
       engineHandoff:
         "File checks only. For engine work use Home → Integrate with agent with this VRM. For Blender select Three.js and run blender_preview.py from the kit. Compare a target render with references/. Read " +
         path.join(root, ".agents/skills/import-mazat/SKILL.md"),
@@ -275,26 +348,28 @@ if (
   try {
     const [file, stem] = process.argv.slice(2);
     const usage = [
-      "node tools/create.mjs --list",
+      'node tools/create.mjs --find "Long layers" "Peach tea" hoodie --body Female',
+      "node tools/create.mjs --list [fields...]   e.g. --list hair detailed.designs.iris",
       "node tools/create.mjs --pieces [query] [--slot Tops] [--body Male|Female] [--offset 24] [--details]",
       "node tools/create.mjs recipe.json [output-name]",
-      "Start with AGENTS.md and examples/wardrobe.json. Use --pieces ID --details for finishes and dye keys.",
+      "See AGENTS.md, examples/anime-detailed.json and examples/wardrobe.json. Use --pieces ID --details for alternate finishes and dye keys.",
     ].join("\n");
     if (!file) throw Error(usage);
     if (file === "--help") {
       console.log(usage);
       process.exit(0);
     }
-    const result =
-      file === "--pieces"
-        ? await listPieces(pieceArgs(process.argv.slice(3)))
-        : file === "--list"
-        ? await availableOptions()
-        : await createCharacter(
-            JSON.parse((await readFile(file, "utf8")).replace(/^\uFEFF/, "")),
-            stem,
-          );
-    console.log(JSON.stringify(result, null, 2));
+    const args = process.argv.slice(3);
+    let result;
+    if (file === "--find") result = await findAssets(findArgs(args));
+    else if (file === "--pieces") result = await listPieces(pieceArgs(args));
+    else if (file === "--list") result = await availableOptions(args);
+    else {
+      const json = (await readFile(file, "utf8")).replace(/^\uFEFF/, "");
+      result = await createCharacter(JSON.parse(json), stem);
+    }
+    const compact = file === "--find" || (file === "--list" && stem);
+    console.log(JSON.stringify(result, null, compact ? 0 : 2));
   } catch (e) {
     console.error(e.message);
     process.exitCode = 1;

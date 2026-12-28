@@ -639,6 +639,7 @@ export async function dress(
   suit = false,
   preserveFullBody = false,
   contact,
+  paintSkin,
 ) {
   const src = pixels(png),
     { width, height } = src,
@@ -664,6 +665,7 @@ export async function dress(
   };
   apply(src);
   if (suit) return masked();
+  paintSkin?.(data, width, height);
   polish(data, width, height, toenails);
   // Both fitted rigs share the same chest UV islands. Shade the skin before
   // underwear and coverage masks so fabric always covers this optional layer.

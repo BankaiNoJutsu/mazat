@@ -30,6 +30,21 @@ export function readAvatar(bytes) {
   };
 }
 
+// File evidence for the CLI and kit. Only report Mazat hair chains. A fitted
+// outfit or body can have its own springs even with hair motion turned off.
+export function detailedHairReport(doc) {
+  const extras = doc.asset?.extras;
+  if (extras?.mazatBuild !== "AnimeDetailed") return null;
+  const mode = extras.mazatHair?.motion;
+  const springs = doc.extensions?.VRMC_springBone?.springs;
+  return {
+    resolved: ["off", "subtle", "natural", "expressive", "dynamic"].includes(mode) ? mode : null,
+    chains: Array.isArray(springs)
+      ? springs.filter(s => typeof s?.name === "string" && s.name.startsWith("Mazat_Hair_")).length
+      : 0,
+  };
+}
+
 export function materialRole(name = "") {
   if (/_Face_\d+_SKIN/i.test(name)) return "face";
   if (/_Body_\d+_SKIN/i.test(name)) return "body";

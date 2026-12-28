@@ -39,10 +39,10 @@ export function hairChoice(row) {
     ? index.get("AllHair-9d94523aea539770")
     : info;
 }
-export function hairRack(rows, selected) {
+export function hairRack(rows, selected, full = false) {
   const found = new Map();
   for (const row of rows) {
-    const info = hairChoice(row);
+    const info = full ? hairStyle(row) : hairChoice(row);
     const key = info.ids[0];
     if (!found.has(key) || row.id === selected ||
         (row.id === key && found.get(key).id !== selected))

@@ -1,6 +1,6 @@
 # VRM 1.0 shader compatibility
 
-For a new import start with the [current kit workflow](../.agents/skills/import-mazat/SKILL.md). The measurements below predate the updated Anime garment outlines and directional shadows. Use the matching kit PNG to check current results in your target renderer.
+For a new import start with the [current kit workflow](../.agents/skills/import-mazat/SKILL.md). The measurements below use the earlier Anime Classic model and predate the updated garment outlines and AAA Anime shading. Use the matching kit PNG to check current results in your target renderer.
 
 ## Style checks on 17 December 2026
 

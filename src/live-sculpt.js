@@ -47,3 +47,48 @@ export function liveSculpt(gltf, model, source) {
     return true;
   };
 }
+
+// A drag changes only the visible preview. The worker builds fresh VRM
+// bytes for the settled value before Save / Export becomes available.
+export function liveDetailed(gltf) {
+  const { vrm } = gltf.userData,
+    doc = gltf.parser.json;
+  const meshes = new Map(),
+    skeletons = new Map();
+  vrm.scene.traverse((mesh) => {
+    if (!mesh.isSkinnedMesh) return;
+    const ref = gltf.parser.associations.get(mesh);
+    if (ref?.meshes == null) return;
+    const node = doc.nodes.find((n) => n.mesh === ref.meshes && n.skin != null);
+    if (!node) return;
+    skeletons.set(mesh.skeleton, node.skin);
+    if (node.name !== "Body" && node.name !== "Hair") return;
+    const material = doc.meshes[ref.meshes].primitives[ref.primitives]?.material;
+    meshes.set(mesh.geometry, { mesh: ref.meshes, material });
+  });
+  return ({ geometry, joints, binds }) => {
+    const updates = [];
+    for (const [g, { mesh, material }] of meshes) {
+      const part = geometry[mesh]?.find((x) => x.material === material);
+      if (!part) return false;
+      for (const [key, data] of Object.entries(part.attributes)) {
+        const a = g.attributes[key];
+        if (a?.array?.length !== data.length) return false;
+        updates.push([a, data]);
+      }
+    }
+    for (const [skel, i] of skeletons) if (skel.boneInverses.length * 16 !== binds[i]?.length) return false;
+    for (const [attr, data] of updates) {
+      attr.array.set(data);
+      attr.needsUpdate = true;
+    }
+    for (const g of meshes.keys()) {
+      g.computeBoundingBox();
+      g.computeBoundingSphere();
+    }
+    pivots.forEach((k, i) => vrm.humanoid.getRawBoneNode(k).position.fromArray(joints[i]));
+    for (const [skel, i] of skeletons) skel.boneInverses.forEach((m, j) => m.fromArray(binds[i], j * 16));
+    vrm.scene.updateMatrixWorld(true);
+    return true;
+  };
+}

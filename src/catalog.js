@@ -1,3 +1,4 @@
+import { detailed, detailedDefaults, detailedSettings, fullCut, fullCuts } from "./detailed/settings.js";
 import { printFile } from "./patterns.js";
 import { validateTraits } from "./traits.js";
 import { builds, defaultPreset, sculptSettings } from "./physiques.js";
@@ -195,6 +196,16 @@ export function sculptStarter(id) {
   };
   return p;
 }
+export function detailedStarter(id) {
+  const p = sculptStarter(id);
+  const body = findModel(id).body;
+  p.build = detailed;
+  p.shading = { preset: "AAA Anime" };
+  p.detailed = detailedDefaults(body);
+  if (body === "Female") p.locks = { AllHair: "AllHair-a5e131cedde06917" };
+  p.eyeColor = "";
+  return p;
+}
 export function validate(p, lib) {
   if (
     !p ||
@@ -229,7 +240,7 @@ export function validate(p, lib) {
       throw Error("Invalid parts");
   if (
     p.build !== undefined &&
-    ((!builds.includes(p.build) && p.build !== "Hoyo-like") || p.base === "import")
+    ((!builds.includes(p.build) && p.build !== "Sculpt" && p.build !== "Hoyo-like") || p.base === "import")
   )
     throw Error("Choose a supported starter build.");
   if (p.base === "import") {
@@ -247,6 +258,14 @@ export function validate(p, lib) {
     !findModel(p.style)
   )
     throw Error("Unknown starter or incompatible outfit.");
+  if (p.build === detailed || p.detailed !== undefined) {
+    if (p.base === "import") throw Error("Anime requires a Mazat starter.");
+    detailedSettings(findModel(p.base).body, p.detailed, lib.hair);
+    if (p.build === detailed && p.outfit !== "none" && !Object.keys(p.wear || {}).length)
+      throw Error("Anime needs fitted clothes. Choose wardrobe pieces or set outfit to none.");
+    if (p.build === detailed && fullCut(p) !== "Bald" && !fullCuts.has(fullCut(p)))
+      throw Error("Choose a full hairstyle for Anime.");
+  }
   validateTraits(p);
   if (p.preserveFullBody !== undefined && typeof p.preserveFullBody !== "boolean")
     throw Error("Invalid body export setting.");

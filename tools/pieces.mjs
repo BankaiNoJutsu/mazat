@@ -16,27 +16,36 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = fileURLToPath(new URL("../", import.meta.url));
-const preview = id => id === bald ? null : path.join(root, "public/library/pieces", id + ".webp");
+const maleTank = (id, body) => id === "InnerTop-003" && body === "Male";
+export const labelFor = (x, body) => maleTank(x.id, body) ? "Ribbed tank" : cutName(x);
+const finishLabel = (x, body) => maleTank(x.id, body) ? "Ribbed tank" : garmentName(x);
+export const previewPath = (id, body) =>
+  "pieces/" + id + (maleTank(id, body) ? "-male" : "") + ".webp";
+const preview = (id, body) => id === bald ? null :
+  path.join(root, "public/library", previewPath(id, body));
 
-// Keep the agent catalog on the same normalized slots, labels, finishes
-// and body filters as the editor, including pieces with legacy filenames.
-export async function listPieces({ slot = "", body, query = "", offset = 0, compact = false } = {}) {
-  const entries = wardrobeCatalog(
-    JSON.parse(
-      await readFile(
-        path.join(root, "public/library/pieces/index.json"),
-        "utf8",
-      ),
-    ),
-  );
-  entries.push({ id: bald, slot: "AllHair", label: bald });
-  const normalize = text => text.toLowerCase().replace(/[-_\s]+/g, " ").trim();
+export async function catalogRows() {
+  let raw;
+  try {
+    raw = await readFile(path.join(root, "public/library/pieces/index.json"), "utf8");
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+    throw Error("Missing public/library/pieces/index.json. Use the full Mazat folder with its matching public/library for fitted assets.");
+  }
+  return wardrobeCatalog(JSON.parse(raw));
+}
+
+export const normalize = text => text.toLowerCase().replace(/[-_\s]+/g, " ").trim();
+
+// Both agent searches share the editor's normalized slots, labels, finishes
+// and body filters, including pieces with legacy filenames.
+export function matchingRows(entries, { slot = "", body, query = "" }) {
   const needle = normalize(query);
   const ranked = [];
   for (const x of entries) {
     if (x.hidden || (slot && x.slot.toLowerCase() !== slot.toLowerCase()) || !fits(x, body)) continue;
     const labels = x.parts
-      ? [garmentName(x), cutName(x)]
+      ? [labelFor(x, body), garmentName(x)]
       : [hairStyle(x).label, hairStyle(x).group, x.label];
     const score = x.id.toLowerCase() === query.toLowerCase() ? 0
       : labels.some(name => name && normalize(name).includes(needle)) ? 1
@@ -46,14 +55,19 @@ export async function listPieces({ slot = "", body, query = "", offset = 0, comp
     if (score !== null) ranked.push({ x, score });
   }
   ranked.sort((a, b) => a.score - b.score || hairStyle(a.x).order - hairStyle(b.x).order);
-  const matches = ranked.map(r => r.x);
   const seen = new Set();
-  const found = matches.filter((x) => {
+  return ranked.map(r => r.x).filter((x) => {
     const id = x.parts ? (x.family ?? x.id) : hairChoice(x).ids[0];
     if (seen.has(id)) return false;
     seen.add(id);
     return true;
   });
+}
+
+export async function listPieces({ slot = "", body, query = "", offset = 0, compact = false } = {}) {
+  const entries = await catalogRows();
+  entries.push({ id: bald, slot: "AllHair", label: bald });
+  const found = matchingRows(entries, { slot, body, query });
   const page = found.slice(offset, offset + 24);
   return {
     slots: [...new Set(entries.map((x) => x.slot))],
@@ -62,10 +76,10 @@ export async function listPieces({ slot = "", body, query = "", offset = 0, comp
     ...(found.length ? {} : { hint: "Try one broader search term or browse the slot without a query. Check the thumbnail before choosing a nearby cut." }),
     items: page.map((x) => ({
       id: x.id,
-      label: x.parts ? cutName(x) : hairStyle(x).label,
+      label: x.parts ? labelFor(x, body) : hairStyle(x).label,
       slot: x.slot,
       ...(compact
-        ? { ...(x.parts && { finish: garmentName(x) }) }
+        ? { ...(x.parts && { finish: finishLabel(x, body) }) }
         : x.parts
         ? {
             fit: fitFor(x),
@@ -75,8 +89,8 @@ export async function listPieces({ slot = "", body, query = "", offset = 0, comp
             patterns: printCuts.includes(x.id) ? Object.keys(prints) : undefined,
             finishes: finishes(entries, x, body).map((r) => ({
               id: r.id,
-              label: garmentName(r),
-              preview: preview(r.id),
+              label: finishLabel(r, body),
+              preview: preview(r.id, body),
               dyes: dyeOptions(r),
               materials: surfaces(r),
             })),
@@ -86,7 +100,7 @@ export async function listPieces({ slot = "", body, query = "", offset = 0, comp
             aliases: hairStyle(x).ids.filter((id) => id !== x.id),
           }),
       field: x.parts ? "wear" : "locks",
-      preview: preview(x.id),
+      preview: preview(x.id, body),
     })),
   };
 }

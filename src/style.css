@@ -549,72 +549,65 @@ dialog p,
   margin: 14px 0 18px;
 }
 dialog.style-chooser {
-  width: min(810px, 94vw);
+  width: min(940px, 94vw);
 }
 .choices {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  gap: clamp(10px, 1.5vw, 18px);
 }
 .style {
   position: relative;
   isolation: isolate;
-  aspect-ratio: 0.8;
-  overflow: hidden;
-  border: 1px solid #ffa965;
-  border-radius: 14px;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  text-align: start;
+  align-content: end;
   align-items: end;
-  justify-content: start;
-  padding: 18px;
-  box-shadow: inset 0 -85px 75px -17px #101014ef;
+  justify-items: stretch;
+  min-width: 0;
+  min-height: clamp(282px, 36vw, 370px);
+  overflow: hidden;
+  border: 1px solid #ffa96585;
+  border-radius: 14px;
+  gap: 6px;
+  padding: clamp(12px, 1.6vw, 20px);
 }
-.style:before {
+.style:before, .style:after {
   content: "";
   position: absolute;
   inset: 0;
-  background: #29292f;
   z-index: -2;
 }
 .style:after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(transparent 52%, #141417fa);
+  background: linear-gradient(transparent 46%, #1212163d 56%, #121216ed 79%, #121216 100%);
   z-index: -1;
 }
 .style strong {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  width: 100%;
-  font-size: 18px;
+  gap: 4px;
+  font-size: clamp(18px, 2vw, 23px);
+  line-height: 1.2;
+  color: white;
+}
+.style small {
+  display: block;
+  color: #e2dfe5;
+  font-size: clamp(12px, 1.2vw, 14px);
+  line-height: 1.4;
+  font-weight: 450;
+  min-height: 2.8em;
+  text-wrap: pretty;
 }
 .style:hover:enabled {
+  border-color: var(--gold);
   transform: translateY(-3px);
-}
-.style:disabled {
-  filter: grayscale(1);
-  opacity: 0.76;
-  border-color: #696778;
-}
-.style span {
-  position: absolute;
-  top: 14px;
-  inset-inline-start: 14px;
-  font-size: 12px;
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  background: #151523b5;
-  border-radius: 8px;
-  padding: 6px 9px;
-}
-.style span svg {
-  width: 14px;
 }
 .chibi:before {
   background:
-    url("../public/library/models/chibi-portrait.webp") 50% 100% / 111% auto no-repeat,
+    url("../public/library/models/chibi-portrait.webp") 50% 100% / auto 114% no-repeat,
     radial-gradient(circle at 15% 12%, #fffcee 0 1px, transparent 2px),
     radial-gradient(circle at 89% 18%, #fffcee 0 2px, transparent 3px),
     radial-gradient(circle at 83% 8%, #ffefb4 0 1px, transparent 2px),
@@ -624,24 +617,42 @@ dialog.style-chooser {
   background: url("../public/library/models/ps2-portrait.webp") center / cover no-repeat,
     radial-gradient(ellipse at 48% 44%, #a8a1bb, #504e68 67%, #272638);
 }
-.sculpt:before {
+.animedetailed:before {
   background:
-    url("../public/library/models/sculpt-portrait.webp") center center / cover no-repeat,
-    linear-gradient(145deg, #234141, #539994 60%, #cfbd91);
+    url("../public/library/models/animedetailed-portrait.webp") center / cover no-repeat,
+    linear-gradient(145deg, #633d50, #cd7b59 65%, #f1bf85);
 }
-@media (max-width: 720px) {
+.style-chooser .style svg {
+  width: 1em;
+  flex-shrink: 0;
+}
+@media (max-width: 690px) {
   .style-chooser .choices {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
   }
   dialog.style-chooser {
-    width: min(94vw, 510px);
+    width: min(94vw, 430px);
   }
   .style-chooser .style {
-    aspect-ratio: 0.92;
+    min-height: clamp(114px, 18dvh, 152px);
+    padding: 14px 12px;
+    padding-inline-start: 41%;
+    grid-template-rows: auto auto;
+    align-content: center;
+    background: #1e1e24;
   }
-}
-.sato:before {
-  background: #252529;
+  .style:before {
+    width: 40%;
+    inset-inline-start: 0;
+    inset-inline-end: auto;
+    background-position: center 18%;
+    background-size: cover;
+  }
+  .style.chibi:before { background-position: center 49%; }
+  .style:after {
+    background: linear-gradient(to right, transparent 23%, #1e1e24 40%);
+  }
+  [dir="rtl"] .style:after { transform: scaleX(-1); }
 }
 #starters {
   grid-template-columns: repeat(2, 1fr);
@@ -1556,18 +1567,6 @@ dialog[open]::backdrop {
   }
   .choices {
     gap: 7px;
-  }
-  .style {
-    padding: 8px;
-    aspect-ratio: 0.62;
-  }
-  .style span {
-    top: 7px;
-    inset-inline-start: 7px;
-    padding: 3px 6px;
-  }
-  .style strong {
-    font-size: 12px;
   }
   dialog {
     padding: 18px;

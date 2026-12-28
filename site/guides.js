@@ -1,7 +1,7 @@
 export const solRecipe = {
   inputVrm: "Samples/Sol.vrm",
   name: "Lagoon",
-  shading: { preset: "Anime" },
+  shading: { preset: "Simple" },
   tints: { 0: "#159591" },
 };
 const code = (text) => "<pre><code>" + text + "</code></pre>";
@@ -23,13 +23,15 @@ export const guides = {
  <h3>1. Start the desktop editor</h3><p>Extract the ZIP into a writable folder. On Windows, double-click <b>Start Studio.cmd</b>. On macOS, open Terminal in the extracted folder and run</p>${code("python3 launch.py")}
  <p>Keep the terminal open while you work. If a browser tab doesn’t open, visit <a href="http://127.0.0.1:46127/" target="_blank" rel="noopener">127.0.0.1:46127</a>. Press Ctrl+C in the terminal to stop the local server.</p>
  <h3>2. Open a character</h3><p>Select Mika under <b>Templates</b>. Try a new cut in <b>Hair</b> or switch tops in <b>Clothes</b>. To use a saved project or a VRM, choose <b>Open character</b>.</p>
- <h3>3. Save your first change</h3><p>Choose <b>Shading → Anime</b> and adjust the outline. Save an editable project, then select <b>Export VRM</b>. You can try the exported model in Canopy Walk using the file button.</p><button data-play class="btn">Play demo</button>`,
+ <h3>3. Save your first change</h3><p>Choose <b>Shading → AAA Anime</b> and adjust the outline. Save an editable project, then select <b>Export VRM</b>. You can try the exported model in Canopy Walk using the file button.</p><button data-play class="btn">Play demo</button>`,
   ],
 edit: [
     "Editing a model",
     `<p>Try the highlighted controls below to see each change. In Mazat, drag the preview to orbit and choose <b>Face</b>, <b>Torso</b> or <b>Full body</b> to frame the area you’re editing.</p>
     <p class="guide-note">Start from a template or new character to use the complete wardrobe, hairstyles and body controls. With an imported VRM, start with <b>Shading</b> and <b>Clothes → Material</b>. Available edits depend on the model.</p>
 
+    <h3>Customize the face</h3>
+    <p>In <b>Anime</b>, choose <b>Face → Features</b> to mix eye shapes, irises, brows and mouths. Select <b>Base</b> under Eye shape for the original eyes. Try a look in <b>Makeup</b>, then adjust its lashes, eyeshadow and lip color.</p>
     <h3>Change the hair</h3>
     <p>Open <b>Hair → Styles</b> and pick a cut. Choose a <b>Hair color</b> tile separately. Try the same color on two cuts, then turn the head to check the fringe and ears.</p>
     <figure data-example="hair"></figure>
@@ -43,7 +45,7 @@ edit: [
     <h3>Compare shader styles</h3>
     <p>Open <b>Shading</b> and switch presets under the same light. Watch the shadow under the bangs, the highlights on the hair and the line around the jaw.</p>
     <figure data-example="shade"></figure>
-    <p><b>Flat</b> softens shadows. <b>Anime</b> gives a crisp cel shade. <b>Hoyo</b> adds a third tone and rim light. <b>Manga</b> uses black and white with heavier outlines. The PS2 style has its own shading controls.</p>
+    <p><b>Toon</b> gives flat color. <b>Simple</b> gives crisp cel shading. <b>AAA Anime</b> is the default for Anime, with warmer skin, shaped cheek shadows, hair highlights and a cool rim light. <b>Manga</b> uses black and white with heavier outlines. The PS2 style has its own shading controls.</p>
     <p>Adjust <b>Cel threshold</b> to move the shadow boundary. Double-click a slider to reset it. On an imported character, choose <b>Restore imported materials</b> to return to the original look.</p>
 
     <h3>Dress and recolor</h3>
@@ -118,13 +120,17 @@ Report before and after counts, file sizes, output paths, comparison renders and
   ],
   agents: [
     "Working with agents",
-    `<p>Install Node.js 22.12+ and run the following in your extracted Mazat folder. The visual editor itself does not need Node.</p>${code("npm ci --omit=dev\nnode tools/create.mjs --list")}
- <h3>Give your agent a task</h3><p>Choose <b>Build with an agent</b> on the editor home screen and copy the local instructions. Paste them into your coding agent and describe the change.</p>
- ${code("Start from Mika. Use the clothing catalog to choose a teal jacket and the hair catalog to find a short bob. Keep Anime shading. Save a project and export a VRM.")}
- <h3>Choose existing assets</h3><p>Start with <code>AGENTS.md</code> in the Mazat folder. Search fitted pieces, check their preview images and choose a finish and colors. The example exports Mika in a teal hoodie.</p>
- ${code("node tools/create.mjs --pieces hoodie --slot Tops --body Female\nnode tools/create.mjs --pieces Tops-Initial_050 --details\nnode tools/create.mjs examples/wardrobe.json sora")}
- <p>Find both files under <code>exports/</code>. For custom clothing, build a reusable library item from a similar cut in the source checkout. For <a href="#docs/engines">engine integration</a>, compare a render with the kit reference.</p>
- <h3>Connect over MCP</h3><p>In a trusted MCP client, configure a local stdio server with command <code>node</code> and the absolute path to <code>tools/mcp.js</code> as its argument. Use <code>avatar_options</code> and <code>list_pieces</code> before <code>create_avatar</code>. For an existing VRM use <code>inspect_avatar</code> first. Review file access and data sharing before using private models.</p>`,
+    `<h3>Describe your character</h3>
+ <p>Choose <b>Build with an agent</b> on the editor home screen. Paste the instructions into a coding agent that can open your local Mazat folder. Add a description or reference photo. Mention what matters to you and where you’ll use the character. Let your agent choose the rest.</p>
+ ${code("Make an athletic anime courier with long brown hair that sways when she runs, peach makeup, a navy hoodie, jeans and sneakers. I want to edit her later and use her in Three.js.")}
+ <h3>Change one thing</h3>
+ <p>Keep the editable <code>.avatar.json</code> alongside the exported <code>.vrm</code>. Give your agent the project file when you want to make a change.</p>
+ ${code("Use my saved project. Change only the hoodie fabric to red, keep the trim and everything else the same, and export a new copy.")}
+ <h3>Run a local example</h3>
+ <p>For local agent tools, install Node.js 22.12+ and run these commands in the extracted desktop folder. The visual editor itself does not need Node. The first lookup searches for several assets at once. The last command exports Lina with makeup and hair motion.</p>
+ ${code('npm ci --omit=dev\nnode tools/create.mjs --find "Long layers" "Peach tea" hoodie --body Female\nnode tools/create.mjs examples/anime-detailed.json lina')}
+ <p>Find both files under <code>exports/</code>. Open the project in Mazat to keep editing. For <a href="#docs/engines">engine integration</a>, compare a render with the kit reference and test movement in the destination.</p>
+ <h3>Connect over MCP</h3><p>In a trusted MCP client, configure a local stdio server with command <code>node</code> and the absolute path to <code>tools/mcp.js</code> as its argument. Start with <code>AGENTS.md</code> and <code>find_assets</code>. For extra options use <code>avatar_options</code> or <code>list_pieces</code>. Export with <code>create_avatar</code>. For an existing VRM use <code>inspect_avatar</code> first. Review file access and data sharing before using private models.</p>`,
   ],
   engines: [
     "Engine integrations",

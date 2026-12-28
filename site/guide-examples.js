@@ -23,7 +23,7 @@ const examples = {
   },
   shade: {
     path: "Shading",
-    groups: [{ label: "Preset", type: "orbs", options: ["Flat", "Anime", "Hoyo", "Manga"], initial: 1 }],
+    groups: [{ label: "Preset", type: "orbs", options: ["Toon", "Simple", "AAA Anime", "Manga"], initial: 2 }],
   },
   cloth: {
     path: "Clothes → Tops",
@@ -49,7 +49,7 @@ function option(group, label, index) {
     case "colors":
       return `<span style="background:${group.colors[index]}"></span>`;
     case "orbs":
-      return `<span class="orb-${label}"></span>${label}`;
+      return `<span class="orb-${label.replaceAll(" ", "-")}"></span>${label}`;
     default:
       return label;
   }

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { posix } from "node:path";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { unzipSync } from "fflate";
 import { readAvatar } from "../src/avatar.js";
@@ -72,7 +73,8 @@ for (const id of "01 02 03 04 05 06 08 09 10 11 12 20 30 31 32 40".split(" ")) {
 }
 for (const { id, style } of demoCast) {
   const { doc } = readAvatar(readFileSync(dir + "demo/" + id + ".vrm"));
-  assert.equal(doc.asset.extras.mazatBuild, style === "Anime" ? "Sculpt" : style);
+  assert.equal(doc.asset.extras.mazatBuild, style === "Anime" ? "AnimeDetailed" : style);
+  if (style === "Anime") assert.equal(doc.asset.extras.mazatHybrid.name, "AAA Anime");
   assert.equal(doc.extensions.VRMC_vrm.meta.name.toLowerCase(), id);
   assert.ok(doc.extensions.VRMC_vrm.humanoid.humanBones.head);
   assert.ok(doc.materials.some(m => m.extensions?.VRMC_materials_mtoon));
@@ -90,7 +92,7 @@ for (const name of Object.keys(pack)) {
       name,
     );
     if (!name.startsWith("dist/"))
-      for (const [, dep] of src.matchAll(/from\s*["'](\.{1,2}\/[^"']+)["']/g)) {
+      for (const [, dep] of src.matchAll(/(?:from\s*|import\s*\(\s*)["'](\.{1,2}\/[^"']+)["']/g)) {
         const path = new URL(
           dep,
           "https://package.local/" + name,
@@ -134,8 +136,21 @@ for (const required of [
   "AGENTS.md",
   "src/asset-tags.json",
   "tools/create.mjs",
+  "tools/qa-detailed.mjs",
+  "tools/qa-hair-motion.mjs",
+  "docs/anime-detailed.md",
+  "docs/tactical-gear.md",
+  "src/detailed/runtime.js",
+  "src/detailed/settings.js",
+  "src/detailed/cosmetics.js",
+  "src/detailed/face/makeup.js",
+  "src/detailed/face/lashes.js",
+  "src/detailed/hair/motion.js",
+  "src/detailed/hair/cuts.json",
   "tools/pieces.mjs",
+  "tools/find.mjs",
   "examples/wardrobe.json",
+  "examples/anime-detailed.json",
   "docs/wardrobe-authoring.md",
   ".agents/skills/create-avatar/SKILL.md",
   ".agents/skills/edit-avatar-item/SKILL.md",
@@ -144,6 +159,20 @@ for (const required of [
   "tools/mcp.js",
 ])
   assert.ok(pack[required], required);
+
+// Keep the agent's next step available in the desktop ZIP, away from this checkout.
+for (const file of Object.keys(pack).filter(name =>
+  name === "AGENTS.md" || name.endsWith("/SKILL.md") ||
+  name === "docs/anime-detailed.md" || name === "docs/tactical-gear.md"
+)) {
+  const guide = new TextDecoder().decode(pack[file]);
+  for (const [, link] of guide.matchAll(/\]\(([^)#\s]+)/g)) {
+    if (/^[a-z]+:/i.test(link)) continue;
+    const target = posix.join(posix.dirname(file), link);
+    assert.ok(pack[target], file + " links to missing " + target);
+  }
+}
+
 console.log(
   "Verified",
   files.length,

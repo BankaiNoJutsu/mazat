@@ -4,6 +4,8 @@ import { fileURLToPath } from "node:url";
 import { printCuts, prints, printFile } from "../src/patterns.js";
 import { cast, brows, irises } from "../src/catalog.js";
 import { templates, fromTemplate } from "../src/templates.js";
+import { cosmeticChoices, looks } from "../src/detailed/cosmetics.js";
+import { designs, detailGroups, fullCuts } from "../src/detailed/settings.js";
 import { builds, physiques } from "../src/physiques.js";
 import { traits } from "../src/traits.js";
 import { wardrobeCatalog } from "../src/wardrobe.js";
@@ -117,6 +119,23 @@ export function checkLibrary(directory) {
   for (const [body, options] of Object.entries(physiques))
     for (const v of Object.keys(options))
       requireFile("models/sculpt-" + body + "-" + v + ".webp");
+  requireFile("detailed/outlines.bin");
+  for (const sex of ["F", "M"]) {
+    for (const id of ["base", ...Object.keys(looks)]) requireFile(`detailed/makeup/${sex}-looks-${id}.webp`);
+    for (const [name, values] of Object.entries(cosmeticChoices))
+      if (name !== "markSide")
+        for (const id of Object.keys(values).slice(1)) requireFile(`detailed/makeup/${sex}-${name}-${id}.webp`);
+  }
+  for (const {parent} of fullCuts.values()) requireFile("detailed/hair/" + parent + ".webp");
+  for (const [body, group] of Object.entries(detailGroups)) {
+    const sex = body[0];
+    for (const k of ["fit","body","detail",...designs.eye.map(o => o.id).filter(id => id !== "base")])
+      requireFile(`detailed/${sex}-${k}.bin`);
+    for (const key of Object.keys(group))
+      requireFile(`models/animedetailed-${body}-${key}.webp`);
+    for (const [key, options] of Object.entries(designs))
+      for (const {id} of options)requireFile(`detailed/face/${sex}-${key}-${id}.webp`);
+  }
   requireFile("pieces/InnerTop-003-male.webp");
   requireFile("pieces/ribbed-tank.png");
   if (errors.length)

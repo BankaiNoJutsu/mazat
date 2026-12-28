@@ -1,5 +1,7 @@
 import { libraryUrl } from "./library-url.js";
 import { printHats, hatPalette, printCuts, prints, setPrint } from "./patterns.js";
+import { detailed, fullCut, fullCuts, detailedDefaults } from "./detailed/settings.js";
+import { detailedPanel, resetDetailed } from "./detailed/panel.js";
 import { traits, enabled, earDefaults, hatDefaults, hasMount, fitsComms, commsFor, faceGearColors, neckWrap, fitFaceGear } from "./traits.js";
 import {
   builds,
@@ -25,7 +27,7 @@ import {
   activeMaterials,
   fabrics,
 } from "./wardrobe.js";
-import { shadingFor, presets, ranges, shadowColors } from "./shading.js";
+import { shadingFor, presets, shaderChoices, ranges, shadowColors } from "./shading.js";
 import { selectPiece, clothes, styles } from "./pieces.js";
 import {
   cast,
@@ -34,6 +36,7 @@ import {
   brows,
   irises,
   naturalLip,
+  detailedStarter,
   fantasyTones,
   skinFor,
 } from "./catalog.js";
@@ -73,6 +76,7 @@ export function resetSection(p, initial, tab) {
     else delete p.shading;
     return;
   }
+  resetDetailed(p, initial, tab);
   const keys = {
     Face: [
       "ears",
@@ -147,7 +151,7 @@ export function panel(root, tab, p, lib, parts, change, upload) {
         btn.append(image);
         if (background) image.style.backgroundColor = background;
       }
-      if (cls === "looks" || cls === "trait-grid" || (!img && !color))
+      if (cls === "looks" || cls === "trait-grid" || cls.startsWith("detail-picks") || (!img && !color))
         btn.append(node("span", "", label));
       btn.onclick = () => choose(value);
       grid.append(btn);
@@ -196,6 +200,41 @@ export function panel(root, tab, p, lib, parts, change, upload) {
   const colors = (list) =>
     list.map((color) => ({ value: color, color, label: color }));
   const stock = findModel(p.base);
+  const detailUI =
+    stock && p.build === detailed
+      ? detailedPanel({ root, node, p, stock, change, lib, libraryUrl, options, heading, hexInput })
+      : null;
+  function skinPicker() {
+    if (!parts.skin || lib.importOnly) return;
+    const custom = detailUI?.r.skinColor;
+    const selected = skinFor(lib, p.tone);
+    heading("Skin tone", custom || selected?.label || "Original");
+    const palette = node("select", "wide");
+    palette.setAttribute("aria-label", t("Skin palette"));
+    palette.add(new Option(t("Human"), "human"));
+    if (lib.skins[7]) palette.add(new Option(t("Fantasy"), "fantasy"));
+    palette.value = selected?.fantasy ? "fantasy" : "human";
+    const tones = node("div", "tone-tiles");
+    root.append(palette, tones);
+    palette.onchange = () => {
+      tones.replaceChildren();
+      options(
+        palette.value === "fantasy"
+          ? fantasyTones
+          : lib.skins.map((x, i) => ({ ...x, value: i + 1 })),
+        custom ? null : p.tone,
+        (tone) => change((q) => {
+          q.tone = tone;
+          if (detailUI && q.detailed) delete q.detailed.skinColor;
+        }),
+        "swatches",
+        tones,
+      );
+    };
+    palette.onchange();
+    detailUI?.skin(selected);
+  }
+
   function colorPicker(label, hexLabel, tint, applyTint, base) {
     const swatches = Object.entries(fabrics).map(([label, color]) => ({
       label,
@@ -390,16 +429,36 @@ export function panel(root, tab, p, lib, parts, change, upload) {
       field = hair ? "locks" : "wear",
       defaultSlot = hair ? "AllHair" : "Tops";
     const shaved = hair && p.locks?.AllHair === bald;
-    const slot = shaved && root.dataset[field] === "Base"
-      ? defaultSlot : root.dataset[field] || defaultSlot;
+    const slot =
+      (hair && detailUI) || (shaved && root.dataset[field] === "Base")
+        ? defaultSlot
+        : root.dataset[field] || defaultSlot;
     root.dataset[field] = slot;
-    const chosen = p[field] || {};
+    const chosen = hair && detailUI ? { AllHair: fullCut(p) } : p[field] || {};
     const row = node("div", "slot-tabs");
-    const order = hair ? Object.keys(styles) : [
-      "Tops", "Bottoms", "Socks", "Shoes", "InnerTop", "InnerBottom", "Outerwear",
-      "Hats", "AccessoryNeck", "AccessoryArm", "AccessoryShoulder", "AccessoryLeg",
-      "Earrings", "FaceGear", "AccessoryWaist", "AccessoryBack", "Onepiece",
-    ];
+    const order = hair
+      ? detailUI
+        ? []
+        : Object.keys(styles)
+      : [
+          "Tops",
+          "Bottoms",
+          "Socks",
+          "Shoes",
+          "InnerTop",
+          "InnerBottom",
+          "Outerwear",
+          "Hats",
+          "AccessoryNeck",
+          "AccessoryArm",
+          "AccessoryShoulder",
+          "AccessoryLeg",
+          "Earrings",
+          "FaceGear",
+          "AccessoryWaist",
+          "AccessoryBack",
+          "Onepiece",
+        ];
     const worn = {
       FaceGear: enabled(p.eyewear) || (enabled(p.covering) && !neckWrap(p)),
       Hats: enabled(p.hat) || enabled(p.optics) || enabled(commsFor(p)),
@@ -438,7 +497,7 @@ export function panel(root, tab, p, lib, parts, change, upload) {
       };
       row.append(b);
     }
-    root.append(row);
+    if (order.length) root.append(row);
     if (slot === "FaceGear") {
       const choices = { eyewear: "Eyewear", covering: "Face coverings" };
       if (neckWrap(p) || (enabled(p.optics) && !p.opticsRaised) || ["flight","riot","shemagh"].includes(p.hat))
@@ -551,7 +610,16 @@ export function panel(root, tab, p, lib, parts, change, upload) {
         })),
       );
     }
-    if (hair) tiles = hairRack(tiles, chosen[slot]);
+    if (hair) {
+      tiles = hairRack(tiles, chosen[slot], !!detailUI);
+      if (detailUI)
+        tiles = tiles
+          .filter((tile) => fullCuts.has(tile.id))
+          .map((tile) => {
+            const cut = fullCuts.get(tile.id);
+            return { ...tile, label: cut.label, img: "detailed/hair/" + cut.parent + ".webp" };
+          });
+    }
     if (slot === "AllHair") tiles.unshift({ label: bald, value: bald });
     if (!hair || !["Front", "Back", "AllHair", "Base"].includes(slot)) {
       tiles.unshift({ label: "None", value: "" });
@@ -608,14 +676,12 @@ export function panel(root, tab, p, lib, parts, change, upload) {
         delete root.dataset.packSurface;
         delete root.dataset.companion;
         change((q) => {
-          if (hair && findModel(value)) {
+          if (hair && detailUI && value && !findModel(value)) {
+            q.locks = { AllHair: value };
+          } else if (hair && findModel(value)) {
             q.locks = chosen.Base ? { Base: chosen.Base } : {};
             q.style = value;
-          } else if (
-            value ||
-            chosen[slot] ||
-            (!hair && slot === "Onepiece" && !Object.keys(chosen).length)
-          )
+          } else if (value || chosen[slot] || (!hair && slot === "Onepiece" && !Object.keys(chosen).length))
             selectPiece(q, slot, value, lib.pieces);
         });
       },
@@ -718,23 +784,25 @@ export function panel(root, tab, p, lib, parts, change, upload) {
     if (retro) heading("PS2 Style");
     else {
       const buttons = node("div", "shade-presets");
-      for (const preset of Object.keys(presets)) {
+      for (const [preset, id] of Object.entries(shaderChoices)) {
         const b = node("button", "shade-card");
         b.dataset.preset = preset;
         b.append(node("i", "shade-orb"), node("span", "", preset));
-        b.setAttribute("aria-pressed", current?.preset === preset);
+        b.setAttribute("aria-pressed", current?.preset === id);
         b.onclick = () =>
           change((q) => {
             // Keep the light fixed to make side-by-side style comparisons useful.
             const prev = shadingFor(q);
             q.shading = { preset };
             for (const key of ["azimuth", "elevation", "intensity"])
-              if (prev && prev[key] !== presets[preset][key])
+              if (prev && prev[key] !== presets[id][key])
                 q.shading[key] = prev[key];
           });
         buttons.append(b);
       }
       root.append(buttons);
+      if (current?.preset === "Hoyo")
+        root.append(node("p", "outfit-note", "Using legacy Hoyo shading."));
     }
     if (!retro && p.base === "import") {
       const restore = node(
@@ -815,15 +883,18 @@ export function panel(root, tab, p, lib, parts, change, upload) {
     }
   } else if (tab === "Face" && parts.face) {
     if (stock && !lib.importOnly) {
+      if (!detailUI && root.dataset.detail === "makeup") delete root.dataset.detail;
       const section = root.dataset.detail || "features",
         tabs = node("div", "slot-tabs");
       for (const [key, label] of Object.entries({
         features: "Features",
+        ...(detailUI ? { makeup: "Makeup" } : {}),
         ears: "Ears",
         facePaint: "Face paint",
         facialHair: "Facial hair",
       })) {
-        const b = node("button", enabled(p[key]) ? "filled" : "", label);
+        const selected = key === "makeup" ? Object.keys(p.detailed?.makeup ?? {}).length : enabled(p[key]);
+        const b = node("button", selected ? "filled" : "", label);
         b.setAttribute("aria-pressed", section === key);
         b.onclick = () => {
           root.dataset.detail = key;
@@ -833,6 +904,11 @@ export function panel(root, tab, p, lib, parts, change, upload) {
         tabs.append(b);
       }
       root.append(tabs);
+      if (section === "makeup") {
+        detailUI.makeup(skinPicker);
+        root.scrollTop = scroll;
+        return;
+      }
       if (section !== "features") {
         if (section === "facePaint" && ["camo","grime"].includes(p.facePaint)) {
           const label = node("label","range shade-range","Intensity");
@@ -859,8 +935,12 @@ export function panel(root, tab, p, lib, parts, change, upload) {
         return;
       }
     }
-    if (!lib.importOnly) {
-      heading("Iris style", p.iris || "Original");
+    if (detailUI) {
+      detailUI.face("eye", "Eye shape");
+      detailUI.face("iris", "Iris style");
+    }
+    if (!lib.importOnly && (!detailUI || detailUI.r.iris === "base")) {
+      if (!detailUI) heading("Iris style", p.iris || "Original");
       options(
         [
           { label: "Base", value: "" },
@@ -876,10 +956,15 @@ export function panel(root, tab, p, lib, parts, change, upload) {
       );
     }
     heading("Eye color");
-    options(colors(eyeTones), p.eyeColor, set("eyeColor"));
+    options(
+      [...(detailUI ? [{ label: "Base", value: "" }] : []), ...colors(eyeTones)],
+      p.eyeColor,
+      set("eyeColor"),
+    );
     sliders(["eyeSize", "spacing", "tilt"]);
-    heading("Eyebrows");
-    if (!lib.importOnly)
+    if (detailUI) detailUI.face("brow", "Eyebrows");
+    else heading("Eyebrows");
+    if (!lib.importOnly && (!detailUI || detailUI.r.brow === "base"))
       options(
         brows.map((n) => ({
           value: n,
@@ -892,6 +977,7 @@ export function panel(root, tab, p, lib, parts, change, upload) {
       );
     if (parts.brows) browPalette();
     sliders(["browHeight", "browAngle"]);
+    if (detailUI) detailUI.face("mouth", "Mouth shape");
     heading("Face shape");
     sliders(["jaw", "chin", "nose", "mouth"]);
     if (p.tone && stock) {
@@ -929,14 +1015,34 @@ export function panel(root, tab, p, lib, parts, change, upload) {
         "swatches hair-colors",
       );
     }
+    if (detailUI && !shaved) detailUI.hair();
     if (parts.face && !shaved) sliders(groups.Hair);
   } else if (tab === "Body" && (parts.skin || (parts.face && parts.body))) {
     if (stock) {
-      heading("Style");
+      heading("Style", p.build === "Sculpt" ? buildLabel(p.build) : "");
+      const bundled = p.outfit !== "none" && !Object.keys(p.wear ?? {}).length;
+      if (bundled)
+        root.append(
+          node(
+            "p",
+            "outfit-note",
+            "Anime will replace this legacy costume with starter clothes. Use Undo to restore it.",
+          ),
+        );
       options(
         builds.map((value) => ({ value, label: buildLabel(value) })),
         p.build ?? "Hoyo-like",
-        set("build"),
+        (value) =>
+          change((q) => {
+            if (value === detailed && q.build !== detailed && !q.detailed &&
+                (!q.shading || q.shading.preset === "Anime"))
+              q.shading = { ...q.shading, preset: "AAA Anime" };
+            q.build = value;
+            if (value === detailed) {
+              q.detailed ??= detailedDefaults(stock.body, q.sculpt?.preset);
+              if (bundled) q.wear = detailedStarter(q.base).wear;
+            }
+          }),
         "build-options",
       );
       if (p.outfit === "none" || Object.keys(p.wear ?? {}).length) {
@@ -959,7 +1065,8 @@ export function panel(root, tab, p, lib, parts, change, upload) {
     }
     const sculptEnabled =
       stock && usesSculpt(p.build) && parts.face && parts.body;
-    if (sculptEnabled) {
+    if (sculptEnabled && detailUI) detailUI.physique();
+    else if (sculptEnabled) {
       const sculpt = sculptSettings(stock.body, p.sculpt);
       heading("Physique");
       const grid = node("div", "physique-grid");
@@ -969,11 +1076,9 @@ export function panel(root, tab, p, lib, parts, change, upload) {
         const img = node("img", "");
         img.alt = "";
         img.onerror = () => img.remove();
-        img.src =
-          libraryUrl("models/sculpt-" + stock.body + "-" + preset + ".webp");
+        img.src = libraryUrl("models/sculpt-" + stock.body + "-" + preset + ".webp");
         btn.append(img, node("span", "", preset));
-        btn.onclick = () =>
-          change((q) => (q.sculpt = { preset }), "sculpt.preset");
+        btn.onclick = () => change((q) => (q.sculpt = { preset }), "sculpt.preset");
         grid.append(btn);
       }
       root.append(grid);
@@ -982,30 +1087,7 @@ export function panel(root, tab, p, lib, parts, change, upload) {
         sliders(keys, sculpt);
       }
     }
-    if (parts.skin && !lib.importOnly) {
-      const selected = skinFor(lib, p.tone);
-      heading("Skin tone", selected?.label || "Original");
-      const palette = node("select", "wide");
-      palette.setAttribute("aria-label", t("Skin palette"));
-      palette.add(new Option(t("Human"), "human"));
-      if (lib.skins[7]) palette.add(new Option(t("Fantasy"), "fantasy"));
-      palette.value = selected?.fantasy ? "fantasy" : "human";
-      const tones = node("div", "tone-tiles");
-      root.append(palette, tones);
-      palette.onchange = () => {
-        tones.replaceChildren();
-        options(
-          palette.value === "fantasy"
-            ? fantasyTones
-            : lib.skins.map((x, i) => ({ ...x, value: i + 1 })),
-          p.tone,
-          set("tone"),
-          "swatches",
-          tones,
-        );
-      };
-      palette.onchange();
-    }
+    skinPicker();
     if (!sculptEnabled && parts.face && parts.body) {
       heading("Proportions");
       sliders(groups.Body);

@@ -22,7 +22,12 @@ def package():
             key = path.relative_to(ROOT).as_posix()
             if archive.read(key) != path.read_bytes():
                 raise RuntimeError("Incorrect packaged asset " + key)
-        for key in ("dist/index.html", "launch.py", "tools/mcp.js", "tools/create.mjs", "AGENTS.md", "tools/pieces.mjs", "examples/wardrobe.json"):
+        for key in (
+            "dist/index.html", "launch.py", "AGENTS.md", "tools/mcp.js",
+            "tools/create.mjs", "tools/pieces.mjs", "tools/find.mjs",
+            "examples/wardrobe.json", "examples/anime-detailed.json",
+            "docs/anime-detailed.md", "docs/tactical-gear.md",
+        ):
             archive.getinfo(key)
     if output.stat().st_size >= 2**31:
         raise RuntimeError("Package too large for GitHub Releases")

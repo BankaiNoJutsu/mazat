@@ -13,7 +13,8 @@ module.exports = async function testLibrary(page) {
     const {doc} = readAvatar(fs.readFileSync(await file.path()));
     assert(doc.extensions.VRMC_vrm.humanoid.humanBones.head);
     assert(doc.materials.some(m => m.extensions?.VRMC_materials_mtoon));
-    if (style === "PS2" || style === "Chibi") assert.equal(doc.asset.extras.mazatBuild, style);
+    assert.equal(doc.asset.extras.mazatBuild, style);
+    if (style === "AnimeDetailed") assert.equal(doc.asset.extras.mazatHybrid.name, "AAA Anime");
     return file.suggestedFilename();
   };
 
@@ -32,14 +33,25 @@ module.exports = async function testLibrary(page) {
     console.log("Exported", t.name, recipe.build);
     await page.click("#home");
   }
-  for (const style of ["chibi","sculpt","ps2"]) {
+  for (const style of ["chibi","animedetailed","ps2"]) {
     for (let body = 0; body < 2; body++) {
       await page.click("#create");
+      assert.deepEqual(await page.locator(".choices .style strong").evaluateAll(
+        labels => labels.map(node => node.textContent.trim())), ["Chibi", "Anime", "PS2"]);
+      assert.equal(await page.locator(".choices .style small").count(), 3);
       await page.click("#" + style);
       await page.locator("#starters .card").nth(body).click();
       await ready();
       if (style !== "chibi")
         assert.equal(await page.locator(".physique[aria-pressed=true]").innerText(),"Athletic");
+      if (style === "animedetailed") {
+        await page.click('[data-tab="Shading"]');
+        assert.deepEqual(await page.locator(".shade-card").allTextContents(), ["Toon", "Simple", "AAA Anime", "Manga"]);
+        assert.equal(await page.locator('.shade-card[aria-pressed="true"]').textContent(), "AAA Anime");
+        await page.click('[data-tab="Face"]');
+        await page.locator("[data-design=eye] img").evaluateAll(images => Promise.all(images.map(img => img.decode())));
+        assert.equal(await page.locator('[data-design=eye] [aria-label=Base] img').count(), 1);
+      }
       await page.click("#home");
     }
   }
@@ -108,7 +120,7 @@ module.exports = async function testLibrary(page) {
   await page.locator(".slot-tabs").getByRole("button", {name:"Hats"}).click();
   await page.locator(".dye-tabs").getByRole("button", {name:"Secondary"}).click();
   assert.equal(await trim.inputValue(), "#342a65");
-  await exportModel("Sculpt");
+  await exportModel("AnimeDetailed");
   await page.click("#home");
   await page.click("#saved .remove-recent");
   await page.click("#confirm-remove");

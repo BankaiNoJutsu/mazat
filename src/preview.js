@@ -1,6 +1,6 @@
-import { liveSculpt } from "./live-sculpt.js";
+import { liveSculpt, liveDetailed } from "./live-sculpt.js";
 import { applyMazatStyle, studioPass } from "./integration/loader.mjs";
-import { setLight, surface } from "./shading.js";
+import { setLight, surface, celPreset } from "./shading.js";
 import { playback } from "./playback.js";
 import { still } from "./motion.js";
 import * as T from "three";
@@ -54,7 +54,7 @@ export function preview(canvas) {
   // Scenery changes only the backdrop and ground shadow. Keep all avatar
   // lighting and material uniforms under the user's Shading controls.
   const shadows = { day: 0x243451, golden: 0x49253f, night: 0x071244 };
-  let settings, environment, model, reshape, pass;
+  let settings, environment, model, reshape, refit, pass;
   function relight() {
     model?.userData?.setPS2Light?.(settings);
     const source = settings ?? pass?.settings.light;
@@ -163,7 +163,7 @@ export function preview(canvas) {
     if (model) {
       pass?.dispose();
       pass = undefined;
-      reshape = undefined;
+      reshape = refit = undefined;
       motion.setModel(null);
       scene.remove(model.scene);
       VRMUtils.deepDispose(model.scene);
@@ -175,14 +175,17 @@ export function preview(canvas) {
       environment = name;
       relight();
     },
-    shade(next) {
+    shade(next, lightOnly = false) {
       settings = next;
       relight();
+      // Detailed hair has cut-specific shade and outline factors. Moving a
+      // light must keep these in sync with the authored values in the VRM.
+      if (lightOnly) return;
       // Preview continuous edits directly on the loaded MToon uniforms. The
       // worker also bakes the matching settings into the next export.
       for (const m of model?.materials ?? []) {
         if (!m.isMToonMaterial) continue;
-        const values = surface(m.name, settings, settings?.preset === "Anime" && pass?.isFabric(m));
+        const values = surface(m.name, settings, celPreset(settings?.preset) && pass?.isFabric(m));
         if (!values) continue;
         m.shadeColorFactor.fromArray(values.shadeColorFactor);
         m.shadingShiftFactor = values.shadingShiftFactor;
@@ -190,6 +193,9 @@ export function preview(canvas) {
         if (m.outlineWidthMode === "worldCoordinates")
           m.outlineWidthFactor = values.outlineWidthFactor;
       }
+    },
+    refit(patch) {
+      return refit?.(patch);
     },
     reshape(body, settings) {
       return reshape?.(body, settings);
@@ -205,6 +211,7 @@ export function preview(canvas) {
         throw Error("The selected file has no VRM avatar.");
       dispose();
       model = gltf.userData.vrm;
+      if (gltf.parser.json.asset.extras?.mazatBuild === "AnimeDetailed") refit = liveDetailed(gltf);
       if (source) reshape = liveSculpt(gltf, editable, source);
       chibi = gltf.parser.json.asset.extras?.mazatBuild === "Chibi";
       applyMazatStyle(model, gltf.parser.json);

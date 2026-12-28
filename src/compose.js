@@ -1,6 +1,7 @@
+import { detailed, detailedRender } from "./detailed/settings.js";
 import { bald, normalizeHair } from "./hair.js";
-import { tuckHair } from "./hats.js";
 import { enabled } from "./traits.js";
+import { tuckHair } from "./hats.js";
 import { markings } from "./markings.js";
 import { fitShoes } from "./footwear.js";
 import { neckSeam } from "./chibi.js";
@@ -12,7 +13,7 @@ import { mobileAvatar } from "./mobile.js";
 import { chibi } from "./chibi.js";
 import { materialKeys, normalizeOutfit } from "./wardrobe.js";
 import { dyeRegions, printedFabric } from "./dyes.js";
-import { shadingFor, shadeMaterial } from "./shading.js";
+import { shadingFor, shadeMaterial, celPreset, shaderName } from "./shading.js";
 import { decode, encode, convertIndexedToRgb } from "fast-png";
 import {
   readAvatar,
@@ -435,9 +436,26 @@ function carrierInk(doc, chunks, length) {
   return offset + png.length;
 }
 
-export async function compose(p, lib, load, beforeSculpt) {
+function cover(p) {
+  const hood = [
+    "Outerwear-Ghillie",
+    "Outerwear-Rain",
+    "Outerwear-Initial_013",
+    "Outerwear-Initial_014",
+  ].includes(p.wear?.Outerwear);
+  const hat = hood ? "shemagh" : enabled(p.hat) ? p.hat : null;
+  return { hat, hood };
+}
+
+export async function compose(p, lib, load, beforeSculpt, beforeDetailed) {
   p = normalizeHair(normalizeOutfit(p));
   validate(p, lib);
+  const isDetailed = p.build === detailed;
+  const template = p.base !== "import" && matchingTemplate(p);
+  if (isDetailed) p = detailedRender(p, findModel(p.base).body);
+  const runtime = isDetailed && (await import("./detailed/runtime.js"));
+  const art = isDetailed && (await runtime.assets(load, p.detailed));
+  const layer = cover(p);
   const shading =
     p.build === "PS2"
       ? shadingFor({ shading: { preset: "Anime" } })
@@ -476,9 +494,9 @@ export async function compose(p, lib, load, beforeSculpt) {
     lib.hair.find((h) => h.label === p.hair)?.color,
   );
   const model = readAvatar(fitted.packed || assembled.slice()),
-    { doc, binary } = model;
+    { doc } = model;
   const contact = p.preserveFullBody ? undefined : shirtContact(fitted.garments, rig, p.build);
-  const anime = shading?.preset === "Anime" && p.build !== "PS2" &&
+  const anime = celPreset(shading?.preset) && p.build !== "PS2" &&
     p.build !== "Chibi" && (!imported || doc.asset.extras?.mazatStyle === "Anime");
   if (doc.images?.some((img) => img.uri && !img.uri.startsWith("data:")))
     throw Error("Use a self-contained VRM with embedded images.");
@@ -501,8 +519,15 @@ export async function compose(p, lib, load, beforeSculpt) {
     )
       throw Error("Invalid material index: " + index);
   }
+  // Use the same neutral face/body pair as the fantasy palette, keeping
+  // the selected swatch for switching back. Key every intermediate map
+  // by the actual override so changing skin never reuses an old neck.
+  const customSkin = isDetailed && p.detailed.skinColor;
+  const skinKey = customSkin || p.tone;
+  const lip = imported ? "" :
+    isDetailed && p.detailed.makeup && p.detailed.makeup.finish !== "base" ? naturalLip : p.lip;
   const changes = fitted.maps || new Map(),
-    skin = skinFor(lib, p.tone),
+    skin = customSkin ? { ...skinFor(lib, 8), color: customSkin, fantasy: true } : skinFor(lib, p.tone),
     color = lib.hair.find((h) => h.label === p.hair);
   for (const [i, m] of doc.materials.entries()) {
     if (!m.pbrMetallicRoughness?.baseColorTexture) {
@@ -524,15 +549,15 @@ export async function compose(p, lib, load, beforeSculpt) {
     if (skin && (role === "body" || role === "face"))
       image = await load(skin[role]);
     if (skin && role === "body")
-      image = neck(image, p.tone, skin.fantasy && skin.color);
+      image = neck(image, skinKey, skin.fantasy && skin.color);
     if (skin && role === "face")
       image = faceColor(
         image,
-        imported ? "" : p.lip,
+        lip,
         "face/" +
-          p.tone +
+          skinKey +
           "/" +
-          (imported ? "" : p.lip) +
+          lip +
           "/" +
           (shading?.skin ?? 100),
         shading?.skin ?? 100,
@@ -540,12 +565,8 @@ export async function compose(p, lib, load, beforeSculpt) {
         skin.fantasy && skin.color,
         anime,
       );
-    if (skin && !imported && /_FaceEyeline_/.test(name))
-      image = eyelids(
-        image ?? imageAt(model, i),
-        skin,
-        "lid/" + p.base + "/" + p.tone,
-      );
+    if (skin && !imported && !art?.eyes && /_FaceEyeline_/.test(name))
+      image = eyelids(image ?? imageAt(model, i), skin, "lid/" + p.base + "/" + skinKey);
     if (!imported && /_CLOTH/.test(name) && (image || !fitted.separates)) {
       solarFabric(m);
       if (!image && !custom)
@@ -577,11 +598,12 @@ export async function compose(p, lib, load, beforeSculpt) {
         suit,
         !!p.preserveFullBody,
         p.build,
+        isDetailed && p.detailed.values.tone,
         detail,
         p.toenails,
         customHarness,
         rig,
-        p.tone,
+        skinKey,
         p.wear,
         layers.map((k) => p.tints[k]),
       ]);
@@ -603,6 +625,7 @@ export async function compose(p, lib, load, beforeSculpt) {
           suit,
           p.preserveFullBody,
           suit ? undefined : contact,
+          isDetailed ? runtime.paintSkin(p.detailed, art.ink) : undefined,
         );
         if (!overrides) skins.set(key, image);
       } else image = skins.get(key);
@@ -610,7 +633,7 @@ export async function compose(p, lib, load, beforeSculpt) {
       image = dressSkin(
         imageAt(model, i),
         image,
-        p.outfit + "/" + p.tone,
+        p.outfit + "/" + skinKey,
         p.outfit,
         rig === "Ella"
           ? await fabricMap(rig + "-" + i + ".png", imageAt(model, i))
@@ -624,20 +647,16 @@ export async function compose(p, lib, load, beforeSculpt) {
         toon.outlineWidthMode = "worldCoordinates";
         toon.outlineWidthFactor = 0.0006;
       }
-      if (color)
-        image = strandColor(
-          await load(color.file),
-          color,
-          shading?.hair ?? 100,
-        );
+      if (color && (!isDetailed || m.extras?.ornament || p.locks?.AllHair === bald))
+        image = strandColor(await load(color.file), color, shading?.hair ?? 100);
     }
     shadeMaterial(m, shading, anime);
-    if (color && p.locks?.AllHair !== bald && /_HairBack_/.test(name)) {
+    if (!isDetailed && color && p.locks?.AllHair !== bald && /_HairBack_/.test(name)) {
       image = fitted.cap;
       paint = color.color;
       mode = "scalp";
     }
-    if (/_EyeIris_/.test(name)) {
+    if (/_EyeIris_/.test(name) && (!isDetailed || p.detailed.iris === "base")) {
       if (p.iris) image = await load("features/iris-" + p.iris + ".png");
       paint = p.eyeColor;
       mode = "eyes";
@@ -647,12 +666,12 @@ export async function compose(p, lib, load, beforeSculpt) {
       mode = "cloth";
     }
     if (/_FaceBrow_/.test(name)) {
-      if (p.brow && !custom) {
+      if (p.brow && !custom && (!isDetailed || p.detailed.brow === "base")) {
         image = await load("features/brow-" + p.brow + ".png");
         if (!imported) fitBrows(model, p.brow);
       }
       const browColor = p.browColor === "hair" ? color?.color : p.browColor;
-      if (browColor) {
+      if (browColor && (!isDetailed || p.detailed.brow === "base" || custom)) {
         paint = browColor;
         mode = "brow";
       }
@@ -671,7 +690,7 @@ export async function compose(p, lib, load, beforeSculpt) {
         paint,
         imported || custom || printed || fitted.packed || role === "face"
           ? null
-          : [p.outfit, p.base, p.iris, p.hair, p.brow, p.tone, i, mode, paint]
+          : [p.outfit, p.base, p.iris, p.hair, p.brow, skinKey, i, mode, paint]
               .join("/"),
         mode,
       );
@@ -683,6 +702,7 @@ export async function compose(p, lib, load, beforeSculpt) {
     if (image) changes.set(i, image);
   }
   if (!imported) refineFace(model);
+  if (isDetailed) runtime.fitFace(model, p, p.detailed, art.eyes, changes, color);
   if (
     (!imported && p.wear?.Tops) ||
     (fitted.garments?.some((r) => r.shell) && p.wear?.Bottoms) ||
@@ -695,14 +715,19 @@ export async function compose(p, lib, load, beforeSculpt) {
   if (p.wear?.Shoes && p.wear?.Bottoms && !imported)
     fitCuffs(model, changes, rig);
   if (shading) {
-    if (doc.asset.extras) delete doc.asset.extras.mazatAnime;
+    const extra = (doc.asset.extras ??= {});
+    // The public shader label travels even on rigs without the garment pass.
+    // Keep mazatStyle for older loaders that decide which render passes to enable.
+    extra.mazatShader = p.build === "PS2" ? "PS2" : shaderName(shading.preset);
+    delete extra.mazatAnime;
+    delete extra.mazatHybrid;
     if (anime) {
       const { outline, clothing, azimuth, elevation, intensity } = shading;
       doc.asset.extras = {
         ...doc.asset.extras, mazatStyle: "Anime",
         mazatAnime: { outline, clothing, light: { azimuth, elevation, intensity } },
       };
-    } else if (["Hoyo", "Manga"].includes(shading.preset))
+    } else if (isDetailed || ["Hoyo", "Manga", "AAA Anime"].includes(shading.preset))
       doc.asset.extras = { ...doc.asset.extras, mazatStyle: shading.preset };
     else if (doc.asset.extras) delete doc.asset.extras.mazatStyle;
   }
@@ -722,6 +747,10 @@ export async function compose(p, lib, load, beforeSculpt) {
   if (usesSculpt(p.build)) {
     const shared = { ...p.values };
     for (const key of bodyKeys) delete shared[key];
+    if (isDetailed) {
+      delete shared.hairLength;
+      delete shared.hairVolume;
+    }
     shape(model, shared);
     fitDrape(model, true);
     // Assembly information stays on the editor model, outside the VRM.
@@ -732,15 +761,24 @@ export async function compose(p, lib, load, beforeSculpt) {
       });
     }
     if (p.build === "Sculpt") beforeSculpt?.(model);
-    sculpt(model, findModel(p.base).body, p.sculpt);
+    sculpt(model, findModel(p.base).body, isDetailed ? { preset: "Athletic" } : p.sculpt);
+    if (isDetailed) {
+      beforeDetailed?.(runtime.refitter(model, p, art, fitted.garments ?? [], lib, load, layer));
+      runtime.fitBody(model, p.detailed, art, fitted.garments ?? [], p.wear);
+      await runtime.installHair(model, p, lib, load, changes, shading, mangaMap);
+    }
   } else {
     shape(model, p.values);
     if (p.wear?.Bottoms || (p.build === "Chibi" && p.wear?.Tops))
       fitDrape(model, false);
   }
-  const hood = ["Outerwear-Ghillie", "Outerwear-Rain", "Outerwear-Initial_013", "Outerwear-Initial_014"].includes(p.wear?.Outerwear);
-  if (!imported && (hood || enabled(p.hat) || p.comms === "headset"))
-    tuckHair(model, hood ? "shemagh" : p.hat, p.comms, p.optics, p.opticsRaised);
+  const { hood, hat } = layer;
+  if (!imported && (hat || p.comms === "headset")) {
+    if (isDetailed && doc.asset.extras?.mazatHair)
+      runtime.seatCover(model, hat, p.comms, p.optics, p.opticsRaised, hood);
+    else tuckHair(model, hat ?? p.hat, p.comms, p.optics, p.opticsRaised);
+  }
+  if (isDetailed) runtime.fringe(model, p, changes, shading);
   if (p.build === "Chibi") {
     chibi(model, p.values);
     weld?.();
@@ -755,7 +793,6 @@ export async function compose(p, lib, load, beforeSculpt) {
   doc.extensions.VRMC_vrm.meta.name = p.name.trim();
   let portrait;
   if (!imported) {
-    const template = matchingTemplate(p);
     if (template) {
       // The first gallery bake and older libraries may lack square PNGs.
       portrait = await load("templates/" + template + "-icon.png").catch(
@@ -770,10 +807,18 @@ export async function compose(p, lib, load, beforeSculpt) {
     }
     if (!portrait) delete doc.extensions.VRMC_vrm.meta.thumbnailImage;
   }
+  const { binary } = model;
   const chunks = [binary];
-  const length = anime && !imported ? carrierInk(doc, chunks, binary.length) : binary.length;
+  let length = anime && !imported ? carrierInk(doc, chunks, binary.length) : binary.length;
+  // Imported models have arbitrary UVs and normals. They get the compatible
+  // MToon palette only. Never bake Mazat's facial field into a foreign rig.
+  if (shading?.preset === "AAA Anime" && !imported) {
+    const { hybrid } = await import("./detailed/hybrid.js");
+    length = hybrid(model, shading, changes, chunks, length, imageAt);
+  }
   const packed = packAvatar(doc, chunks, length, portrait);
   const result = changes.size ? replaceTextures(packed, changes) : packed;
+  if (isDetailed) return runtime.compact(result);
   if (p.build === "PS2") return ps2Avatar(result, p, imageAt);
   return p.build === "Chibi" ? mobileAvatar(result) : result;
 }

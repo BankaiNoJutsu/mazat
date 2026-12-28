@@ -1,0 +1,148 @@
+{
+  "iris": [
+    {
+      "id": "lagoon",
+      "name": "Lagoon"
+    },
+    {
+      "id": "kiln",
+      "name": "Ember"
+    },
+    {
+      "id": "haze",
+      "name": "Dusk"
+    },
+    {
+      "id": "jade",
+      "name": "Jade"
+    },
+    {
+      "id": "wild",
+      "name": "Catseye"
+    },
+    {
+      "id": "flame",
+      "name": "Flare"
+    },
+    {
+      "id": "drop",
+      "name": "Icefall"
+    },
+    {
+      "id": "lens",
+      "name": "Signal"
+    },
+    {
+      "id": "flower",
+      "name": "Bloom"
+    },
+    {
+      "id": "binary",
+      "name": "Eclipse"
+    },
+    {
+      "id": "star",
+      "name": "Northstar"
+    },
+    {
+      "id": "opal",
+      "name": "Opal"
+    }
+  ],
+  "brow": [
+    {
+      "id": "willow",
+      "name": "Willow"
+    },
+    {
+      "id": "dawn",
+      "name": "Soft arch"
+    },
+    {
+      "id": "level",
+      "name": "Straight"
+    },
+    {
+      "id": "glide",
+      "name": "Silk"
+    },
+    {
+      "id": "saber",
+      "name": "Saber"
+    },
+    {
+      "id": "edge",
+      "name": "Hard angle"
+    },
+    {
+      "id": "block",
+      "name": "Bold"
+    },
+    {
+      "id": "slash",
+      "name": "Razor cut"
+    },
+    {
+      "id": "drift",
+      "name": "Falling"
+    },
+    {
+      "id": "feather",
+      "name": "Feather"
+    },
+    {
+      "id": "pip",
+      "name": "Petite"
+    },
+    {
+      "id": "leaf",
+      "name": "Brush"
+    }
+  ],
+  "mouth": [
+    {
+      "id": "smile",
+      "name": "Soft smile"
+    },
+    {
+      "id": "quiet",
+      "name": "Quiet"
+    },
+    {
+      "id": "slant",
+      "name": "Half smile"
+    },
+    {
+      "id": "bow",
+      "name": "Cupid’s bow"
+    },
+    {
+      "id": "point",
+      "name": "Cat curl"
+    },
+    {
+      "id": "press",
+      "name": "Pressed"
+    },
+    {
+      "id": "sulk",
+      "name": "Pout"
+    },
+    {
+      "id": "stern",
+      "name": "Downturn"
+    },
+    {
+      "id": "petal",
+      "name": "Full lips"
+    },
+    {
+      "id": "grin",
+      "name": "Crooked grin"
+    },
+    {
+      "id": "fang",
+      "name": "Fang"
+    }
+  ]
+}

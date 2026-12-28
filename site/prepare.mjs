@@ -5,6 +5,7 @@ import {
   writeFileSync as write,
   mkdirSync,
   cpSync,
+  readdirSync,
 } from "node:fs";
 import { compose } from "../src/compose.js";
 import { fromTemplate } from "../src/templates.js";
@@ -42,6 +43,7 @@ const editor = await build({
   configFile: false,
   base: "./",
   publicDir: false,
+  worker: { format: "es" },
   logLevel: "error",
   build: {
     outDir: out + "web/studio",
@@ -67,13 +69,19 @@ for (const path of [
   "AGENTS.md",
   "tools/create.mjs",
   "tools/pieces.mjs",
+  "tools/find.mjs",
   "tools/qa-shirts.mjs",
+  "tools/qa-detailed.mjs",
+  "tools/qa-hair-motion.mjs",
+  "docs/anime-detailed.md",
+  "docs/tactical-gear.md",
   "tools/bake-shirt-coverage.mjs",
   "tools/shirt-model.mjs",
   "tools/shirt-poses.mjs",
   "tools/shirt-report.mjs",
   "docs/shirt-qa.md",
   "examples/wardrobe.json",
+  "examples/anime-detailed.json",
   "docs/wardrobe-authoring.md",
   "tools/mcp.js",
   "examples/anime.json",
@@ -115,6 +123,11 @@ for (const path of [
   "src/asset-tags.json",
   "src/shirt-coverage.json",
   "src/hairstyles.json",
+  ...readdirSync("src/detailed", { recursive: true })
+    // The browser bundle already contains the editor panels. Keep the raw
+    // modules here limited to the compositor and command-line tools.
+    .filter((file) => !["panel.js", "makeup-panel.js"].includes(file) && /\.(js|json)$/.test(file))
+    .map((file) => "src/detailed/" + file.replaceAll("\\", "/")),
   ".agents/skills/create-avatar/SKILL.md",
   ".agents/skills/edit-avatar-item/SKILL.md",
   ".agents/skills/import-mazat/SKILL.md",
@@ -163,8 +176,9 @@ Choose Open character to load a project, a VRM or a robot from Samples.
 Keep public/library with the editor. It contains the complete character and asset catalogs.
 
 For agents, start with AGENTS.md. Install Node 22.12+ and run npm ci --omit=dev.
-Search fitted clothing with node tools/create.mjs --pieces hoodie --slot Tops
+Search several names at once with node tools/create.mjs --find hoodie jeans sneakers --body Female
 Try node tools/create.mjs examples/wardrobe.json sora to export a dressed character.
+For makeup and automatic hair motion, try node tools/create.mjs examples/anime-detailed.json lina.
 For engine delivery choose Integrate with agent and read the kit's AGENTS.md.
 The agent tools use the local files under src, tools and .agents. This archive includes
 the built visual editor. The website and editor build sources are separate.

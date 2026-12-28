@@ -11,6 +11,24 @@ export const shadowColors = {
   Graphite: "#858585",
 };
 const light = { azimuth: 31, elevation: 41, intensity: 100 };
+// Preserve pre-rename project IDs. New recipes use the same names as the picker.
+export const shaderChoices = { Toon: "Flat", Simple: "Anime", "AAA Anime": "AAA Anime", Manga: "Manga" };
+export function shaderName(id) {
+  return Object.keys(shaderChoices).find((name) => shaderChoices[name] === id) ?? id;
+}
+// mazatStyle stays "Anime" for both finishes so older importers still
+// enable the garment pass. Report the visible finish in agent handoffs.
+export function exportShader(doc, recipe) {
+  const extra = doc.asset.extras;
+  if (extra?.mazatBuild === "PS2") return "PS2";
+  if (extra?.mazatHybrid?.version === 1) return "AAA Anime";
+  if (typeof extra?.mazatShader === "string" && Object.hasOwn(shaderChoices, extra.mazatShader))
+    return extra.mazatShader;
+  if (typeof extra?.mazatStyle === "string" && Object.hasOwn(presets, extra.mazatStyle))
+    return shaderName(extra.mazatStyle);
+  return shaderName(recipe && shadingFor(recipe)?.preset) || "Embedded MToon";
+}
+export const celPreset = (id) => ["Anime", "Simple", "AAA Anime"].includes(id);
 export const presets = {
   Flat: {
     skin: 0,
@@ -53,6 +71,12 @@ export const presets = {
     ...light,
   },
 };
+// Same starting light and wardrobe response as Simple. Skin and hair have
+// separate, calibrated palettes and extra maps in the AAA finish.
+presets["AAA Anime"] = { ...presets.Anime };
+export const visiblePresets = Object.fromEntries(
+  Object.entries(shaderChoices).map(([name, id]) => [name, presets[id]]),
+);
 export const ranges = {
   skin: ["Skin", 0, 100],
   hair: ["Hair", 0, 100],
@@ -69,7 +93,9 @@ export function shadingFor(p) {
   if (s === undefined && p.base === "import") return null;
   if (s !== undefined && (!s || typeof s !== "object" || Array.isArray(s)))
     throw Error("Invalid shading settings.");
-  const preset = s?.preset === "Illustrated" ? "Hoyo" : (s?.preset ?? "Anime");
+  const id = s?.preset ?? "Anime";
+  const preset = id === "Illustrated" ? "Hoyo" :
+    typeof id === "string" && Object.hasOwn(shaderChoices, id) ? shaderChoices[id] : id;
   if (typeof preset !== "string" || !Object.hasOwn(presets, preset))
     throw Error("Unknown shading preset.");
   for (const [key, value] of Object.entries(s || {})) {
@@ -114,12 +140,11 @@ function region(name) {
 }
 // Keep the original slider scale on saved projects. Calibrate the default
 // Slate palette to the Anime study, with headroom for stronger shadows.
-function animeShade(tint, channel, strength) {
+function animeShade(tint, channel, strength, palette = [0.175, 0.207, 0.294], anchor = presets.Anime.clothing / 100) {
   const neutral = [130, 137, 159][channel] / 255 +
     presets.Anime.warmth / 100 * [0.22, -0.045, -0.22][channel];
-  const target = [0.175, 0.207, 0.294][channel];
+  const target = palette[channel];
   const value = Math.min(1, target * (tint / neutral) ** 2.2);
-  const anchor = presets.Anime.clothing / 100;
   return strength < anchor
     ? 1 - (1 - value) * strength / anchor
     : value * (1 - 0.8 * (strength - anchor) / (1 - anchor));
@@ -130,6 +155,11 @@ export function surface(name, s, anime = false) {
   if (!s || !group) return;
   const fabric = anime && group === "clothing";
   const strength = s[group] / 100;
+  const face = /_Face_\d+_SKIN|^face$/i.test(name);
+  const hair = group === "hair" && !/hairback/i.test(name);
+  const hybrid = s.preset === "AAA Anime" && (group === "skin" || hair);
+  const palette = hair ? [0.528, 0.48, 0.65] :
+    face ? [0.695, 0.395, 0.43] : [0.715, 0.505, 0.51];
   const warm = s.preset === "Manga" ? 0 : s.warmth / 100;
   const shade = (s.preset === "Manga" ? "#141414" : s.color)
     .match(/\w\w/g)
@@ -138,10 +168,20 @@ export function surface(name, s, anime = false) {
         parseInt(c, 16) / 255 +
         [warm * 0.22, -Math.abs(warm) * 0.045, -warm * 0.22][k];
       const channel = Math.min(1, Math.max(0, tint));
+      if (hybrid) return animeShade(channel, k, strength, palette, presets.Anime[group] / 100);
       return fabric ? animeShade(channel, k, strength) : 1 - strength * (1 - channel ** 2.2);
     });
   // Raise the light cutoff on skin so the eyes and nose stay readable.
   const shift = 1 - (2 * s.threshold) / 100;
+  if (hybrid) {
+    const offset = hair ? -0.095 : face ? 0.018 : 0.031;
+    return {
+      shadeColorFactor: shade,
+      shadingToonyFactor: hair ? 0.929 : face ? 0.957 : 0.93,
+      shadingShiftFactor: Math.max(-1, Math.min(1, offset + (presets.Anime.threshold - s.threshold) / 50)),
+      outlineWidthFactor: (hair ? 0.00123 : 0.0008) * s.outline / 100,
+    };
+  }
   if (fabric) return {
     shadeColorFactor: shade,
     shadingToonyFactor: 0.984,

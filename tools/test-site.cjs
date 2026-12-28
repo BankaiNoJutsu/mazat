@@ -1,5 +1,5 @@
 // Run after npm run build with Playwright and Chrome available.
-const {chromium}=require("playwright");
+const {chromium}=require("playwright-core");
 const assert=require("node:assert/strict");
 const fs=require("node:fs");
 (async()=>{

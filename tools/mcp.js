@@ -1,4 +1,5 @@
 import { listPieces } from "./pieces.mjs";
+import { findAssets } from "./find.mjs";
 import {
   readFile,
   mkdir,
@@ -18,8 +19,8 @@ import { offsetSurface } from "../src/geometry.js";
 import { availableOptions, createCharacter } from "./create.mjs";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const server = new McpServer({ name: "anime-avatar-api", version: "0.1.0" });
-const reply = (value) => ({
-  content: [{ type: "text", text: JSON.stringify(value, null, 2) }],
+const reply = (value, compact = false) => ({
+  content: [{ type: "text", text: JSON.stringify(value, null, compact ? 0 : 2) }],
 });
 const base = z
   .string()
@@ -44,7 +45,7 @@ async function save(name, data) {
 }
 server.tool(
   "list_items",
-  "Source files only. For a character recipe use list_pieces. Native Studio files are not fitted wear IDs.",
+  "Source files only. For character recipes start with find_assets. Native Studio files are not fitted wear IDs.",
   { query: z.string().default("") },
   async ({ query }) => {
     const { items } = JSON.parse(
@@ -63,7 +64,7 @@ server.tool(
 );
 server.tool(
   "search_stock",
-  "Raw resources only. For wearable clothing or hair use list_pieces first.",
+  "Raw resources only. For wearable clothing or hair start with find_assets.",
   {
     query: z.string(),
     offset: z.number().int().nonnegative().default(0),
@@ -87,8 +88,18 @@ server.tool(
   },
 );
 server.tool(
+  "find_assets",
+  "Start here for a brief. Search several names at once for complete cuts, Anime face designs and makeup, or fitted clothes. Pass terms like ['Long layers','Peach tea','hoodie'] or a tag like ['Cozy'] with slot Tops. Returns up to five choices per term with recipe fields and previews.",
+  {
+    terms: z.array(z.string().trim().min(1)).min(1),
+    body: z.enum(["Female", "Male"]).optional(),
+    slot: z.string().optional(),
+  },
+  async options => reply(await findAssets(options), true),
+);
+server.tool(
   "list_pieces",
-  "Start here for every outfit and hairstyle. Search fitted Mazat assets and inspect preview images before choosing. Use a finish ID in wear, and that finish’s dye keys in tints or textures. Hair IDs go in locks.",
+  "Inspect a fitted ID for alternate finishes, textures and dyes. Set compact=true to browse names. Use the finish ID in wear and that finish’s dye keys in tints. Use find_assets for Anime hair.",
   {
     slot: z.string().default(""),
     compact: z.boolean().default(false),
@@ -149,13 +160,13 @@ server.tool(
 );
 server.tool(
   "avatar_options",
-  "List body styles, local template IDs, hair, fabrics, colors, brows and shape controls",
-  {},
-  async () => reply(await availableOptions()),
+  "Look up exact options. Request fields like ['hair','detailed.designs.iris','detailed.makeup.looks.peach']. Omit fields only for the full catalog.",
+  { fields: z.array(z.string()).optional() },
+  async ({ fields }) => reply(await availableOptions(fields), !!fields?.length),
 );
 server.tool(
   "create_avatar",
-  "Build an editable Mazat project and VRM using fitted IDs from list_pieces. Recolor existing cuts before authoring any new clothes. Engine delivery requires the integration kit and a visual check.",
+  "Export a new editable .avatar.json and VRM from a recipe or saved project. For Anime see examples/anime-detailed.json. Use fitted assets. Retain untouched fields on edits. Verify engine playback separately using the kit.",
   {
     recipe: z.record(z.string(), z.unknown()),
     stem: z

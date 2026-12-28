@@ -1,8 +1,15 @@
 // Independent of the original body sliders. Overrides are absolute control
 // values so recipes, double-click reset and switching styles agree.
-export const builds = ["Chibi", "Sculpt", "PS2"];
-export const buildLabel = (id) => (id === "Sculpt" ? "Anime" : id);
-export const usesSculpt = (build) => build === "Sculpt" || build === "PS2";
+// Creation choices only. Old builds remain valid for saved projects.
+export const builds = ["Chibi", "AnimeDetailed", "PS2"];
+export const buildLabel = (id) =>
+  id === "Sculpt" ? "Anime Classic" : id === "AnimeDetailed" ? "Anime" : id;
+export const buildDescriptions = {
+  Chibi: "Good for mobile games and more cartoon styles",
+  AnimeDetailed: "Good for anime-style games with more visual complexity",
+  PS2: "Good for retro games with 3D pixel art aesthetics",
+};
+export const usesSculpt = (build) => build === "Sculpt" || build === "PS2" || build === "AnimeDetailed";
 export const bodyKeys = ["shoulders", "bust", "waist", "hips", "thighs"];
 export const sculptLabels = {
   frame: "Shoulder width",

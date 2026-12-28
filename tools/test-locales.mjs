@@ -1,3 +1,7 @@
+import { buildDescriptions } from "../src/physiques.js";
+import { shaderChoices } from "../src/shading.js";
+import { cosmeticChoices, looks } from "../src/detailed/cosmetics.js";
+import { hairMotions } from "../src/detailed/settings.js";
 import hairstyles from "../src/hairstyles.json" with { type: "json" };
 import { fabrics } from "../src/wardrobe.js";
 import { languages, resolveLanguage } from "../src/languages.js";
@@ -30,6 +34,33 @@ test("every supported translation has matching keys and placeholders", async () 
       "All",
       "Surface",
       "Skin palette",
+      ...Object.values(buildDescriptions),
+      ...Object.keys(shaderChoices),
+      "Anime Classic",
+      "Eye shape",
+      "Mouth shape",
+      "Blend presets",
+      "Cup size",
+      "Secondary motion",
+      "Color strength",
+      "Hair shine",
+      "Hair motion",
+      ...Object.values(hairMotions),
+      ...Object.values(cosmeticChoices).flatMap(Object.values),
+      ...Object.values(looks).map((x) => x.name),
+      "Makeup",
+      "Custom skin color",
+      "Makeup looks",
+      "Lash color",
+      "Eyeliner",
+      "Eyeshadow",
+      "Eyeshadow strength",
+      "Under-eye shading",
+      "Blush strength",
+      "Beauty mark",
+      "Lip finish",
+      "Fringe shadow",
+      "Dyed tips",
       "Human",
       "Fantasy",
       "Coming soon",

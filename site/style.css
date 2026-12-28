@@ -883,9 +883,9 @@ aside a:hover {
   border-radius: 50%;
   margin: 4px auto 9px;
 }
-.orb-Flat { background: #ffd199; }
-.orb-Anime { background: radial-gradient(circle at 65% 27%, #ffd199 59%, #cb7e63 60%); }
-.orb-Hoyo {
+.orb-Toon { background: #ffd199; }
+.orb-Simple { background: radial-gradient(circle at 65% 27%, #ffd199 59%, #cb7e63 60%); }
+.orb-AAA-Anime {
   background: radial-gradient(ellipse at 70% 22%, #fff7cf 9%, transparent 11%),
     radial-gradient(circle at 72% 27%, #ffd199 47%, #bf6b57 48% 67%, #75475b 68%);
 }

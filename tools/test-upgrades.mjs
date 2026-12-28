@@ -8,14 +8,17 @@ import recorded from "./compatibility.json" with { type: "json" };
 import saved from "./projects-v1.json" with { type: "json" };
 import { readAvatar } from "../src/avatar.js";
 import { compose, imageAt } from "../src/compose.js";
-import { wardrobeCatalog, normalizeOutfit } from "../src/wardrobe.js";
+import { wardrobeCatalog, normalizeOutfit, fits } from "../src/wardrobe.js";
 import { bald, normalizeHair, hairStyle } from "../src/hair.js";
 import { clothes, styles } from "../src/pieces.js";
 import { traits } from "../src/traits.js";
 import { presets, shadingFor, ranges } from "../src/shading.js";
 import { templates, fromTemplate } from "../src/templates.js";
 import { buildLocks } from "../src/strands.js";
-import { listPieces, pieceArgs } from "./pieces.mjs";
+import { listPieces, pieceArgs, labelFor } from "./pieces.mjs";
+import { findArgs, findAssets } from "./find.mjs";
+import { availableOptions } from "./create.mjs";
+import tags from "../src/asset-tags.json" with { type: "json" };
 
 const load = (file) => new Uint8Array(readFileSync("public/library/" + file));
 const json = (file) => JSON.parse(new TextDecoder().decode(load(file)));
@@ -43,6 +46,92 @@ test("the agent wardrobe walkthrough resolves fitted pieces, previews and finish
   assert((await listPieces({query: "t shirt"})).total > 0);
   assert((await listPieces({query: "missing-garment-xyz"})).hint);
   assert.throws(() => pieceArgs(["--offset", "-1"]));
+});
+
+test("a short agent search produces usable fields, previews and wardrobe keys", async () => {
+  const terms = ["Long layers", "Peach tea", "Opal", "hoodie", "jeans", "sneakers"];
+  const query = findArgs([...terms, "--body", "Female"]);
+  const found = await findAssets(query);
+  const example = JSON.parse(readFileSync("examples/anime-detailed.json"));
+  assert.deepEqual(found.results.map(r => r.query), terms);
+  for (const { choices } of found.results) {
+    assert(choices.length > 0 && choices.length <= 5);
+    for (const x of choices) assert(load(x.preview).length > 0);
+  }
+  const [hair, look, iris, ...clothes] = found.results.map(r => r.choices[0]);
+  assert.deepEqual(hair.set.locks, example.locks);
+  assert.equal(hair.autoMotion, "expressive");
+  assert.equal(example.detailed.hairMotion, "auto");
+  assert.equal(iris.set.detailed.iris, example.detailed.iris);
+  assert.deepEqual(look.set.detailed.makeup, example.detailed.makeup);
+  assert.equal(look.set.lip, example.lip);
+  assert.equal(found.baseLayers.InnerBottom, "InnerBottom-001");
+  for (const item of clothes) {
+    const [[slot, id]] = Object.entries(item.set.wear);
+    assert.equal(pieces.get(id).slot, slot);
+    assert(pieces.get(id).dyes.some(d => d.key === item.primary));
+  }
+  const scoped = await availableOptions(["hair", "detailed.designs.iris"]);
+  assert.deepEqual(Object.keys(scoped), ["hair", "detailed.designs.iris"]);
+  assert(scoped.hair.includes(example.hair));
+  assert(scoped["detailed.designs.iris"].some(x => x.id === example.detailed.iris));
+  await assert.rejects(availableOptions(["detailed.unknown"]), /Unknown option/);
+  await assert.rejects(availableOptions(["constructor"]), /Unknown option/);
+});
+
+test("every visible clothing name and Detailed design finds its own preview first", async () => {
+  const { detailed } = await availableOptions(["detailed"]);
+  const designs = [
+    ...detailed.styles.map(x => x.label),
+    ...Object.values(detailed.designs).flat().map(x => x.name),
+    ...Object.values(detailed.makeup.looks).map(x => x.name),
+  ];
+  for (const body of ["Male", "Female"]) {
+    const clothing = rows.filter(x => x.parts && !x.hidden && fits(x, body));
+    const terms = [...new Set([...designs, ...clothing.map(x => labelFor(x, body))])];
+    const { results } = await findAssets({ body, terms });
+    assert.equal(results.length, terms.length);
+    for (const { query, choices } of results) {
+      assert.equal(choices[0]?.label, query, body + " " + query);
+      assert(load(choices[0].preview).length > 0, query);
+    }
+  }
+});
+
+test("descriptive searches mark partial matches without changing colors or relaxing filters", async () => {
+  const terms = ["long brown hair", "soft peach makeup", "navy hoodie", "Opal eyes", "Soft arch brows"];
+  const { results } = await findAssets({ terms, body: "Female" });
+  assert.deepEqual(results.map(r => r.matched), ["long", "peach", "hoodie", "opal", "soft arch"]);
+  for (const result of results) {
+    assert.match(result.hint, /Partial/);
+    assert(result.choices.every(x => !x.kind && !x.id && !x.set.tints && !x.set.hair));
+  }
+  assert(results[0].choices.every(x => x.set.locks || x.set.style));
+  assert.equal(results[1].choices[0].label, "Peach tea");
+  assert.equal(results[2].choices[0].set.wear.Tops, "Tops-009");
+  assert.equal(results[3].choices[0].set.detailed.iris, "opal");
+  assert.equal(results[4].choices[0].set.detailed.brow, "dawn");
+  const { results: filtered } = await findAssets({ terms: ["navy hoodie", "short hair"], slot: "Shoes" });
+  assert(filtered.every(r => !r.total));
+  const opts = await availableOptions(["detailed.makeup.looks.peach"]);
+  assert.deepEqual(results[1].choices[0].set.detailed.makeup, opts["detailed.makeup.looks.peach"].makeup);
+});
+
+test("agent searches respect tag intersections, full cuts and body-specific previews", async () => {
+  const { results: [match] } = await findAssets(findArgs(["Tactical Rugged", "--slot", "Tops", "--body", "Male"]));
+  assert(match.total > 0);
+  for (const { set } of match.choices)
+    for (const tag of ["Tactical", "Rugged"]) assert(tags[set.wear.Tops].includes(tag));
+  const { results: [rig, brow, tank, miss] } = await findAssets({
+    terms: ["Loose waves", "Soft arch", "Ribbed tank", "unknown-asset-xyz"], body: "Male",
+  });
+  assert.deepEqual(rig.choices[0].set, { style: "Ella", locks: {} });
+  assert.equal(brow.choices[0].set.detailed.brow, "dawn");
+  assert.equal(tank.choices[0].set.wear.InnerTop, "InnerTop-003");
+  assert.equal(tank.choices[0].preview, "pieces/InnerTop-003-male.webp");
+  assert.equal(miss.total, 0);
+  assert(miss.hint);
+  assert.throws(() => findArgs(["foo", "--bogus"]));
 });
 
 test("app and lockfile versions agree", () => {
@@ -148,7 +237,7 @@ async function roundTrip(project) {
 }
 
 test("Anime exports keep cel parameters, light-touch face art and a hardware mask", async () => {
-  const p = { ...fromTemplate("mika"), wear: {
+  const p = { ...fromTemplate("mika"), build: "Sculpt", wear: {
     Tops: "Tops-Uniform", Bottoms: "Bottoms-Combat", Outerwear: "Outerwear-LoadedCarrier",
   } };
   const render = async shading => readAvatar(await compose({ ...p, shading }, lib, async f => load(f)));

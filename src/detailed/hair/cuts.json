@@ -1,0 +1,458 @@
+[
+  {
+    "id": "AllHair-caesar",
+    "label": "Caesar crop",
+    "motion": "dynamic",
+    "parent": "AllHair-caesar",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-quiff",
+    "label": "High quiff",
+    "motion": "dynamic",
+    "parent": "AllHair-quiff",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-ivy",
+    "label": "Ivy side part",
+    "motion": "dynamic",
+    "parent": "AllHair-ivy",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-neat",
+    "label": "Neat side part",
+    "motion": "dynamic",
+    "parent": "AllHair-neat",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-high-short",
+    "label": "Short high top",
+    "motion": "dynamic",
+    "parent": "AllHair-high-short",
+    "alt": 0,
+    "type": "coils",
+    "n": 9177,
+    "file": "AllHair-high-short.bin"
+  },
+  {
+    "id": "AllHair-afro-short",
+    "label": "Short afro",
+    "motion": "dynamic",
+    "parent": "AllHair-afro-short",
+    "alt": 0,
+    "type": "coils",
+    "n": 9177,
+    "file": "AllHair-afro-short.bin"
+  },
+  {
+    "id": "AllHair-221",
+    "label": "Spiked crop",
+    "motion": "dynamic",
+    "parent": "AllHair-221",
+    "alt": 0
+  },
+  {
+    "id": "Tio",
+    "label": "Taper fade",
+    "motion": "dynamic",
+    "parent": "Tio",
+    "alt": 0
+  },
+  {
+    "id": "Rimor",
+    "label": "Split crop",
+    "motion": "dynamic",
+    "parent": "Rimor",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-79e95dc780163479",
+    "label": "Swept fade",
+    "motion": "dynamic",
+    "parent": "AllHair-79e95dc780163479",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-252",
+    "label": "Soft crop",
+    "motion": "dynamic",
+    "parent": "AllHair-252",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-216",
+    "label": "Pixie cut",
+    "motion": "dynamic",
+    "parent": "AllHair-216",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-215",
+    "label": "Side pixie",
+    "motion": "dynamic",
+    "parent": "AllHair-215",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-220",
+    "label": "Split pixie",
+    "motion": "dynamic",
+    "parent": "AllHair-220",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-219",
+    "label": "Round pixie",
+    "motion": "dynamic",
+    "parent": "AllHair-219",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-242",
+    "label": "Bowl cut",
+    "motion": "dynamic",
+    "parent": "AllHair-242",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-curtains",
+    "label": "Curtain part",
+    "motion": "dynamic",
+    "parent": "AllHair-curtains",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-tempest",
+    "label": "Windswept spikes",
+    "motion": "dynamic",
+    "parent": "AllHair-tempest",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-253",
+    "label": "Soft shag",
+    "motion": "dynamic",
+    "parent": "AllHair-253",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-254",
+    "label": "Tousled shag",
+    "motion": "dynamic",
+    "parent": "AllHair-254",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-250",
+    "label": "Swept shag",
+    "motion": "dynamic",
+    "parent": "AllHair-250",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-217",
+    "label": "Braided crop",
+    "motion": "natural",
+    "parent": "AllHair-217",
+    "alt": 0
+  },
+  {
+    "id": "Astrid",
+    "label": "Layered crop",
+    "motion": "dynamic",
+    "parent": "Astrid",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-251",
+    "label": "Spiky mullet",
+    "motion": "dynamic",
+    "parent": "AllHair-251",
+    "alt": 0
+  },
+  {
+    "id": "Samira",
+    "label": "Wolf cut",
+    "motion": "dynamic",
+    "parent": "Samira",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-243",
+    "label": "Wispy mullet",
+    "motion": "dynamic",
+    "parent": "AllHair-243",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-247",
+    "label": "Sleek mullet",
+    "motion": "dynamic",
+    "parent": "AllHair-247",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-232",
+    "label": "Parted bob",
+    "motion": "dynamic",
+    "parent": "AllHair-232",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-231",
+    "label": "Swept bob",
+    "motion": "dynamic",
+    "parent": "AllHair-231",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-241",
+    "label": "Classic bob",
+    "motion": "dynamic",
+    "parent": "AllHair-241",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-224",
+    "label": "Braided bob",
+    "motion": "dynamic",
+    "parent": "AllHair-224",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-240",
+    "label": "Curved bob",
+    "motion": "dynamic",
+    "parent": "AllHair-240",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-248",
+    "label": "Angled bob",
+    "motion": "dynamic",
+    "parent": "AllHair-248",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-225",
+    "label": "Split bangs",
+    "motion": "dynamic",
+    "parent": "AllHair-225",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-249",
+    "label": "Blunt bob",
+    "motion": "dynamic",
+    "parent": "AllHair-249",
+    "alt": 0
+  },
+  {
+    "id": "Raya",
+    "label": "Side bob",
+    "motion": "dynamic",
+    "parent": "Raya",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-230",
+    "label": "Wavy bob",
+    "motion": "dynamic",
+    "parent": "AllHair-230",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-222",
+    "label": "Straight fringe",
+    "motion": "expressive",
+    "parent": "AllHair-222",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-233",
+    "label": "Hime cut",
+    "motion": "expressive",
+    "parent": "AllHair-233",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-229",
+    "label": "Side braid",
+    "motion": "expressive",
+    "parent": "AllHair-229",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-246",
+    "label": "Long layers",
+    "motion": "expressive",
+    "parent": "AllHair-246",
+    "alt": 0
+  },
+  {
+    "id": "Ella",
+    "label": "Loose waves",
+    "motion": "expressive",
+    "parent": "Ella",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-ronin",
+    "label": "Warrior tail",
+    "motion": "natural",
+    "parent": "AllHair-ronin",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-218",
+    "label": "Side pony",
+    "motion": "natural",
+    "parent": "AllHair-218",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-237",
+    "label": "Low pony",
+    "motion": "natural",
+    "parent": "AllHair-237",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-228",
+    "label": "Long bunches",
+    "motion": "natural",
+    "parent": "AllHair-228",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-244",
+    "label": "Sleek pony",
+    "motion": "natural",
+    "parent": "AllHair-244",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-226",
+    "label": "Side locks",
+    "motion": "natural",
+    "parent": "AllHair-226",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-236",
+    "label": "Low pigtails",
+    "motion": "natural",
+    "parent": "AllHair-236",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-227",
+    "label": "High pigtails",
+    "motion": "natural",
+    "parent": "AllHair-227",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-245",
+    "label": "Short pigtails",
+    "motion": "natural",
+    "parent": "AllHair-245",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-239",
+    "label": "Twin tails",
+    "motion": "natural",
+    "parent": "AllHair-239",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-234",
+    "label": "Twin braids",
+    "motion": "natural",
+    "parent": "AllHair-234",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-238",
+    "label": "Loose braids",
+    "motion": "natural",
+    "parent": "AllHair-238",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-a5e131cedde06917",
+    "label": "Braided bun",
+    "motion": "natural",
+    "parent": "AllHair-a5e131cedde06917",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-9ea8c7a9062d1391",
+    "label": "Braided bun",
+    "parent": "AllHair-a5e131cedde06917",
+    "alt": 1
+  },
+  {
+    "id": "AllHair-223",
+    "label": "Top knot",
+    "motion": "natural",
+    "parent": "AllHair-223",
+    "alt": 0
+  },
+  {
+    "id": "Yvette-Proto",
+    "label": "High bun",
+    "motion": "natural",
+    "parent": "Yvette-Proto",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-9d94523aea539770",
+    "label": "Twisted bun",
+    "motion": "natural",
+    "parent": "AllHair-9d94523aea539770",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-6663486c46780d87",
+    "label": "Twisted bun",
+    "parent": "AllHair-9d94523aea539770",
+    "alt": 1
+  },
+  {
+    "id": "AllHair-7bd28acb70063242",
+    "label": "Twisted bun",
+    "parent": "AllHair-9d94523aea539770",
+    "alt": 2
+  },
+  {
+    "id": "AllHair-99d0f2bc1a95ccf2",
+    "label": "Twisted bun",
+    "parent": "AllHair-9d94523aea539770",
+    "alt": 3
+  },
+  {
+    "id": "AllHair-d8ef7bb1655122d1",
+    "label": "Coiled bun",
+    "motion": "natural",
+    "parent": "AllHair-d8ef7bb1655122d1",
+    "alt": 0
+  },
+  {
+    "id": "AllHair-a521431fa87c7624",
+    "label": "Coiled bun",
+    "parent": "AllHair-d8ef7bb1655122d1",
+    "alt": 1
+  },
+  {
+    "id": "AllHair-235",
+    "label": "Double buns",
+    "motion": "natural",
+    "parent": "AllHair-235",
+    "alt": 0
+  }
+]

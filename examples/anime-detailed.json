@@ -1,0 +1,32 @@
+{
+  "name": "Lina",
+  "body": "Female",
+  "build": "AnimeDetailed",
+  "shading": { "preset": "AAA Anime" },
+  "locks": { "AllHair": "AllHair-246" },
+  "hair": "Dark Brown",
+  "browColor": "hair",
+  "lip": "#df5a45",
+  "detailed": {
+    "preset": "Athletic",
+    "eye": "almond",
+    "iris": "opal",
+    "brow": "dawn",
+    "mouth": "smile",
+    "hairMotion": "auto",
+    "saturation": 75,
+    "makeup": {
+      "lashes": "silk",
+      "lashColor": "#361b26",
+      "lower": "fine",
+      "shadow": "wash",
+      "shadowColor": "#ee6841",
+      "shadowStrength": 70,
+      "blush": "cheek",
+      "blushColor": "#f36050",
+      "blushStrength": 49,
+      "finish": "stain",
+      "lipStrength": 73
+    }
+  }
+}

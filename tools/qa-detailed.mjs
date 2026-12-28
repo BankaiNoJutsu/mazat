@@ -1,0 +1,135 @@
+// Run from the repository root. Reuse each fitted outfit across every cut,
+// without writing any models, screenshots or caches to the asset library.
+import { readFileSync } from "node:fs";
+import { compose } from "../src/compose.js";
+import { detailedStarter } from "../src/catalog.js";
+import { readAvatar } from "../src/avatar.js";
+import { selectPiece } from "../src/pieces.js";
+import { rackEntries, wardrobeCatalog } from "../src/wardrobe.js";
+import { fullCuts } from "../src/detailed/settings.js";
+import { crown, fit, scalpFrame } from "../src/detailed/hair/wear.js";
+import { prepare } from "../src/detailed/hair/base/bridge/source.js";
+import { prepareEdges } from "../src/detailed/hair/cuts/edge.js";
+import { dressMode } from "../src/detailed/hair/base/drape.js";
+import { shell, sampleSuit } from "../src/detailed/hair/base/shell.js";
+
+const flags = new Set(process.argv.slice(2));
+const full = flags.delete("--full");
+const extremes = flags.delete("--extremes");
+if (flags.size) throw Error("Usage: npm run qa:detailed -- [--full] [--extremes]");
+const load = async (path) => new Uint8Array(readFileSync("public/library/" + path));
+const read = async (name) => JSON.parse(new TextDecoder().decode(await load(name)));
+const library = await read("index.json");
+const catalog = wardrobeCatalog(await read("pieces/index.json"));
+const cuts = [...fullCuts.values()].filter((c) => !c.alt);
+const cases = [[0, 0]];
+if (extremes) cases.push([100, 100], [-100, -100], [100, -100], [-100, 100]);
+await prepare(
+  cuts.filter((c) => c.type === "coils"),
+  library,
+  load,
+);
+await prepareEdges(load);
+const guides = cases.flatMap(([hairLength, hairVolume]) =>
+  cuts.map((c) => ({
+    name: c.label + " (" + hairLength + ", " + hairVolume + ")",
+    geometry: crown({ AllHair: c.id }, { hairLength, hairVolume }),
+  })),
+);
+
+function wardrobe(body) {
+  const slots = [
+    "Tops",
+    "InnerTop",
+    "Outerwear",
+    "Onepiece",
+    "AccessoryNeck",
+    "AccessoryShoulder",
+    "AccessoryBack",
+    "AccessorySide",
+  ];
+  const smoke = new Set([
+    "Tops-009",
+    "Outerwear-LoadedCarrier",
+    "AccessoryBack-Rucksack",
+    "Outerwear-Initial_013",
+    "Outerwear-Ghillie",
+    "Outerwear-Rain",
+    "Onepiece-117",
+    "Outerwear-Initial_015",
+  ]);
+  return slots.flatMap((slot) =>
+    rackEntries(catalog, slot, body)
+      .filter((row) => full || smoke.has(row.id))
+      .map((row) => ({ slot, id: row.id })),
+  );
+}
+
+// Compare the free ends to an independent, finer depth map in canonical
+// millimetres. A hood or pack intentionally encloses hair. For those layers
+// check the skin attributes here and review the opening in motion separately.
+function measure(frame, target, source) {
+  const mesh = { ...source, pos: source.pos.slice(), normal: source.normal.slice(), uv: source.uv.slice() };
+  const { position, normal, skinWeight, skinIndex } = fit(mesh, frame);
+  const scale = 1000 / frame.scale;
+  let hits = 0,
+    depth = 0;
+  for (let i = 0, j = 0; i < position.length; i += 3, j += 4) {
+    const x = position[i] * scale;
+    const y = (position[i + 1] - frame.delta[1]) * scale;
+    const z = (position[i + 2] - frame.delta[2]) * scale;
+    if (!Number.isFinite(x + y + z + normal[i] + normal[i + 1] + normal[i + 2]))
+      throw Error("Non-finite hair vertex");
+    let total = 0;
+    for (let k = j; k < j + 4; k++) {
+      if (skinIndex[k] >= frame.bones || skinWeight[k] < 0) throw Error("Invalid hair skin");
+      total += skinWeight[k];
+    }
+    if (!(Math.abs(total - 1) < 0.0001)) throw Error("Unnormalized hair weights");
+    if (frame.layer || y > 1390) continue;
+    const cell = target.index(x, y);
+    if (cell < 0) continue;
+    const inside = Math.min(z - target.aft[cell], target.fore[cell] - z);
+    if (inside > 3) {
+      hits++;
+      depth = Math.max(depth, inside);
+    }
+  }
+  return { hits, depth };
+}
+
+let tested = 0,
+  tucked = 0,
+  flagged = 0,
+  garments = 0;
+for (const body of ["Female", "Male"]) {
+  const rows = wardrobe(body);
+  if (!rows.length) throw Error("No test garments");
+  for (const [i, { id, slot }] of rows.entries()) {
+    const female = body === "Female";
+    const p = detailedStarter(female ? "Yvette-Proto" : "Rimor");
+    p.detailed.preset = female ? "Hourglass" : "Muscular";
+    if (female) p.detailed.values.bust = 650;
+    if (slot === "InnerTop") selectPiece(p, "Tops", "", catalog);
+    selectPiece(p, slot, id, catalog);
+    const model = readAvatar(await compose(p, library, load));
+    const frame = scalpFrame(model);
+    frame.bones = model.doc.skins[frame.node.skin].joints.length;
+    frame.layer = dressMode(p.wear) || frame.layer;
+    const target = shell(2);
+    if (!frame.layer) sampleSuit(model, frame, target.add);
+    for (const { name, geometry } of guides) {
+      const { hits, depth } = measure(frame, target, geometry);
+      tested++;
+      if (frame.layer) tucked++;
+      // A lone vertex on a hard seam can straddle adjacent map samples.
+      if (hits > 1) {
+        console.warn(body, id, name, hits + " samples", depth.toFixed(1) + " mm");
+        flagged++;
+      }
+    }
+    if (++garments % 20 === 0) console.log(body, i + 1, "/", rows.length);
+  }
+}
+console.log(garments, "outfits,", tested, "fits,", tucked, "enclosed,", flagged, "to review");
+if (flagged) process.exitCode = 1;

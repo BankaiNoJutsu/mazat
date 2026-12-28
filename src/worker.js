@@ -5,8 +5,7 @@ import { PieceMeshError } from "./pieces.js";
 const cache = new Map();
 function load(file, refresh = false) {
   if (refresh) cache.delete(file);
-  if (!cache.has(file) && cache.size >= 56)
-    cache.delete(cache.keys().next().value);
+  if (!cache.has(file) && cache.size >= 56) cache.delete(cache.keys().next().value);
   if (!cache.has(file))
     cache.set(
       file,
@@ -24,16 +23,26 @@ function load(file, refresh = false) {
     );
   return cache.get(file);
 }
+let activeFit;
 async function build({ ticket, recipe }, retry = true) {
+  activeFit = undefined;
   try {
     const lib =
       recipe.base === "import" && !recipe.tone && !recipe.hair
         ? { skins: [], hair: [] }
         : JSON.parse(new TextDecoder().decode(await load("index.json")));
     let source;
-    const bytes = await compose(recipe, lib, load, (model) => {
-      source = sculptSource(model);
-    });
+    const bytes = await compose(
+      recipe,
+      lib,
+      load,
+      (model) => {
+        source = sculptSource(model);
+      },
+      (fit) => {
+        activeFit = { ticket, fit };
+      },
+    );
     self.postMessage({ ticket, bytes, source }, [bytes.buffer]);
   } catch (e) {
     // Retry the same selection once before the editor rolls back the edit.
@@ -50,18 +59,40 @@ async function build({ ticket, recipe }, retry = true) {
     self.postMessage({ ticket, error: e.message });
   }
 }
-// Keep at most one outstanding rebuild while a slider is dragged.
+// Keep at most one outstanding build. A final export always takes
+// precedence over dragging, including when a different style was picked.
 let active = false,
-  next;
+  next,
+  drag;
 self.onmessage = async ({ data }) => {
-  next = data;
+  if (data.refit) {
+    if (next || activeFit?.ticket !== data.refit) return;
+    drag = data;
+  } else {
+    drag = undefined;
+    next = data;
+  }
   if (active) return;
   active = true;
   try {
-    while (next) {
-      const pending = next;
-      next = null;
-      await build(pending);
+    while (next || drag) {
+      if (next) {
+        const pending = next;
+        next = undefined;
+        await build(pending);
+      } else {
+        const pending = drag;
+        drag = undefined;
+        if (pending.refit !== activeFit?.ticket) continue;
+        try {
+          const result = await activeFit.fit(pending);
+          if (result && !next) self.postMessage({ refit: pending.refit, patch: result.patch }, result.transfer);
+        } catch (e) {
+          // A full build is scheduled at the end of every gesture.
+          activeFit = undefined;
+          console.warn("Detailed preview", e);
+        }
+      }
     }
   } finally {
     active = false;

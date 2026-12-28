@@ -100,6 +100,13 @@ const ink = `
   col=vec3(clamp(value,0.,1.));
 `;
 export function applyMazatStyle(vrm, doc) {
+  // A folded pose can move the face and hair entirely outside their bind
+  // bounds. Three caches those bounds on skinned meshes across poses.
+  if (doc.asset.extras?.mazatBuild === "AnimeDetailed") {
+    vrm.scene.traverse((node) => {
+      if (node.isSkinnedMesh) node.frustumCulled = false;
+    });
+  }
   if (doc.asset.extras?.mazatBuild === "PS2") return applyPS2(vrm);
   const settings = animeSettings(doc);
   if (settings) {

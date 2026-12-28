@@ -1,4 +1,6 @@
 import { project } from "./catalog.js";
+import { detailed, detailedDefaults } from "./detailed/settings.js";
+import { looks } from "./detailed/cosmetics.js";
 import { bodyKeys } from "./physiques.js";
 
 const templatePhysiques = {
@@ -21,6 +23,14 @@ export const templates = [
     name: "Mika",
     background: "#e4ba9d",
     recipe: {
+      build: detailed,
+      shading: { preset: "AAA Anime" },
+      detailed: {
+        ...detailedDefaults("Female", templatePhysiques.mika),
+        eye: "soft", iris: "kiln", brow: "dawn", mouth: "smile",
+        makeup: looks.peach.makeup,
+      },
+      lip: looks.peach.lip,
       base: "Ella",
       tone: 11,
       hair: "Medium Brown",
@@ -50,6 +60,13 @@ export const templates = [
     name: "Elio",
     background: "#99bbbf",
     recipe: {
+      build: detailed,
+      shading: { preset: "AAA Anime" },
+      detailed: {
+        ...detailedDefaults("Male", templatePhysiques.elio),
+        eye: "almond", iris: "jade", brow: "level", mouth: "slant",
+        makeup: { lashes: "fine", lower: "fine" },
+      },
       base: "Rimor",
       tone: 18,
       hair: "Black",
@@ -79,6 +96,14 @@ export const templates = [
     name: "Akane",
     background: "#e88262",
     recipe: {
+      build: detailed,
+      shading: { preset: "AAA Anime" },
+      detailed: {
+        ...detailedDefaults("Female", templatePhysiques.akane),
+        eye: "feline", iris: "flame", brow: "willow", mouth: "bow",
+        makeup: { ...looks.flash.makeup, liner: "wing", mark: "none", blushStrength: 24, lipStrength: 60 },
+      },
+      lip: "#bf3042",
       base: "Yvette-Proto",
       tone: 10,
       hair: "Black",
@@ -111,6 +136,13 @@ export const templates = [
     name: "Ren",
     background: "#a49bd7",
     recipe: {
+      build: detailed,
+      shading: { preset: "AAA Anime" },
+      detailed: {
+        ...detailedDefaults("Male", templatePhysiques.ren),
+        eye: "hooded", iris: "lens", brow: "glide", mouth: "quiet",
+        makeup: { lashes: "clean", liner: "slim", shadow: "wash", shadowColor: "#8c4642", shadowStrength: 38 },
+      },
       base: "Tio",
       tone: 17,
       hair: "Black",
@@ -142,6 +174,14 @@ export const templates = [
     name: "Lumi",
     background: "#8ecbb8",
     recipe: {
+      build: detailed,
+      shading: { preset: "AAA Anime" },
+      detailed: {
+        ...detailedDefaults("Female", templatePhysiques.lumi),
+        eye: "round", iris: "flower", brow: "pip", mouth: "point",
+        makeup: looks.petal.makeup,
+      },
+      lip: looks.petal.lip,
       base: "Raya",
       tone: 19,
       hair: "Pink",
@@ -174,6 +214,13 @@ export const templates = [
     name: "Ciel",
     background: "#88b7ea",
     recipe: {
+      build: detailed,
+      shading: { preset: "AAA Anime" },
+      detailed: {
+        ...detailedDefaults("Male", templatePhysiques.ciel),
+        eye: "sharp", iris: "star", brow: "saber", mouth: "press",
+        makeup: { lashes: "tapered", lower: "outer", shadow: "sweep", shadowColor: "#424178", shadowStrength: 32 },
+      },
       base: "Tio",
       tone: 7,
       hair: "Blond",
@@ -209,6 +256,14 @@ export const templates = [
     name: "Dahlia",
     background: "#bd87ae",
     recipe: {
+      build: detailed,
+      shading: { preset: "AAA Anime" },
+      detailed: {
+        ...detailedDefaults("Female", templatePhysiques.dahlia),
+        eye: "almond", iris: "drop", brow: "edge", mouth: "petal",
+        makeup: looks.dusk.makeup,
+      },
+      lip: looks.dusk.lip,
       base: "Samira",
       tone: 26,
       hair: "Cool Red",
@@ -245,6 +300,13 @@ export const templates = [
     name: "Zephyr",
     background: "#6aa8bc",
     recipe: {
+      build: detailed,
+      shading: { preset: "AAA Anime" },
+      detailed: {
+        ...detailedDefaults("Male", templatePhysiques.zephyr),
+        eye: "feline", iris: "lagoon", brow: "slash", mouth: "grin",
+        makeup: { lashes: "clean", lower: "outer", liner: "slim", underEye: 18 },
+      },
       base: "Rimor",
       tone: 29,
       hair: "White",
