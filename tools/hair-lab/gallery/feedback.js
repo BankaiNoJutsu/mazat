@@ -65,7 +65,7 @@ function feedback({ data, getContext, restore, icon, pause }) {
       btn.classList.toggle("active", id === ctx.id);
       btn.onclick = () => {
         restore(info);
-        note.focus({ preventScroll: true });
+        if (!info.section && !info.spot) note.focus({ preventScroll: true });
       };
       bar.append(btn);
     }
@@ -165,5 +165,17 @@ function feedback({ data, getContext, restore, icon, pause }) {
     note.value = details?.text || "";
     ctx = next;
   }
-  return { show, render, playhead };
+  // A macro comparison is an independent note context. Keep it in the
+  // same in-memory collection so a failed device save never loses it
+  // from the review or the download.
+  function detail(context, text) {
+    const notes = records[context.key].notes;
+    if (text == null) return notes[context.id]?.text || "";
+    if (text.trim()) notes[context.id] = { ...context, text };
+    else delete notes[context.id];
+    save();
+    bookmarks();
+    return stored;
+  }
+  return { show, render, playhead, detail };
 }

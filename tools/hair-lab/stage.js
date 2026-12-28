@@ -4,10 +4,9 @@ import * as T from "three";
 import { VRMUtils } from "@pixiv/three-vrm";
 import { loadMazat, studioPass } from "../../src/integration/loader.mjs";
 
+const collection = new URLSearchParams(location.search).get("collection");
 const modelPath =
-  new URLSearchParams(location.search).get("collection") === "hair-lab-02"
-    ? "/exports/hair-lab-02/vrm/"
-    : "/exports/hair-lab/vrm/";
+  "/exports/" + (["hair-lab-02", "hair-lab-03"].includes(collection) ? collection : "hair-lab") + "/vrm/";
 const out = document.createElement("canvas");
 const ctx = out.getContext("2d", { alpha: false });
 const renderer = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -81,7 +80,41 @@ async function load({ id, width, height, ss = 2 }) {
     hair: !!hair,
   };
 }
-function aim({ az = 0, pitch = 0, mode = "full", time = 0, step = 0, focus }) {
+// Shared cameras for each current / study pair. Do not fit the two
+// silhouettes independently. Allow for the full spring arc on the long cuts.
+const portrait = {
+  full: [1.309, -0.03, 0.605],
+  part: [1.46, -0.022, 0.355],
+  top: [1.462, -0.04, 0.369],
+  head: [1.43, -0.024, 0.352],
+  nape: [1.384, -0.038, 0.382],
+};
+const gatheredPortrait = {
+  full: [1.406, -0.04, 0.446],
+  part: [1.456, -0.052, 0.39],
+  top: [1.456, -0.058, 0.406],
+  head: [1.433, -0.048, 0.39],
+  nape: [1.425, -0.051, 0.429],
+};
+const shortPortrait = { full: [1.387, -0.023, 0.433] };
+const longPortrait = { full: [1.258, -0.03, 0.73] };
+const framing = {
+  bun: gatheredPortrait,
+  coronet: gatheredPortrait,
+  sweep: shortPortrait,
+  bob: shortPortrait,
+  shag: shortPortrait,
+  curve: { ...shortPortrait, head: [1.412, -0.024, 0.352] },
+  layers: longPortrait,
+  fringe: longPortrait,
+  tails: {
+    full: [1.231, -0.045, 0.762],
+    head: [1.433, -0.036, 0.43],
+    top: [1.463, -0.048, 0.512],
+    part: [1.46, -0.022, 0.402],
+  },
+};
+function aim({ az = 0, pitch = 0, mode = "full", time = 0, step = 0, focus, centerX = 0 }) {
   const { id, vrm, pass } = state;
   if (step) {
     for (let k = 1; k <= 2; k++) {
@@ -91,45 +124,19 @@ function aim({ az = 0, pitch = 0, mode = "full", time = 0, step = 0, focus }) {
   } else if (time === 0) reset();
   // Only the second field names a cut. An edit can be called “sweep” on a bun.
   const cut = id.split("-")[1];
-  const bun = cut === "bun" || cut === "coronet";
-  const above = cut === "sweep" || cut === "bob";
-  const [y, z, scale] =
-    focus ||
-    (cut === "fringe" && mode === "full"
-      ? [1.258, -0.03, 0.73]
-      : mode === "part"
-        ? bun
-          ? [1.456, -0.052, 0.39]
-          : [1.46, -0.022, 0.355]
-        : mode === "top"
-          ? bun
-            ? [1.456, -0.058, 0.406]
-            : [1.462, -0.04, 0.369]
-          : mode === "head"
-            ? bun
-              ? [1.433, -0.048, 0.39]
-              : [1.43, -0.024, 0.352]
-            : mode === "nape"
-              ? bun
-                ? [1.425, -0.051, 0.429]
-                : [1.384, -0.038, 0.382]
-              : bun
-                ? [1.406, -0.04, 0.446]
-                : above
-                  ? [1.387, -0.023, 0.433]
-                  : [1.309, -0.03, 0.605]);
-  const man = !focus && cut === "sweep";
+  const [y, z, scale] = focus || framing[cut]?.[mode] || portrait[mode];
+  const man = !focus && (cut === "sweep" || cut === "shag");
   const target = man ? 0.1196 + (y - 0.04997) * 1.12 : y;
   const a = radians(az),
     b = radians(pitch),
     d = (0.5 * scale * (man ? 1.12 : 1)) / Math.tan(radians(camera.fov) / 2);
   camera.aspect = out.width / out.height;
   camera.position.set(
-    d * Math.sin(a) * Math.cos(b),
+    centerX + d * Math.sin(a) * Math.cos(b),
     target + d * Math.sin(b),
     z + d * Math.cos(a) * Math.cos(b),
   );
-  camera.lookAt(0, target, z);
+  camera.lookAt(centerX, target, z);
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld(true);
 }
@@ -163,7 +170,8 @@ function proof({ views, cols }) {
 // A colored sliver can be skin, a shadow, or an inside face. Inspect the
 // actual triangle hit by a pixel so fit changes stay local to the lock.
 function inspect({ view, points }) {
-  frame(view);
+  // Picking uses the deformed mesh and camera only. Skip rasterization.
+  aim(view);
   const ray = new T.Raycaster();
   return points.map(([x, y]) => {
     ray.setFromCamera(new T.Vector2((2 * x) / out.width - 1, 1 - (2 * y) / out.height), camera);
@@ -178,13 +186,13 @@ function inspect({ view, points }) {
       ]);
   });
 }
-function measure({ views }) {
+function measure({ views, stride = 3 }) {
   const mesh = state.hair;
   const position = new T.Vector3();
   return views.map((view) => {
     aim(view);
     const box = new T.Box3();
-    for (let i = 0; i < mesh.geometry.attributes.position.count; i += 3)
+    for (let i = 0; i < mesh.geometry.attributes.position.count; i += stride)
       box.expandByPoint(mesh.getVertexPosition(i, position).applyMatrix4(mesh.matrixWorld).project(camera));
     return [box.min.x, box.max.x, box.min.y, box.max.y].map((n) => +n.toFixed(3));
   });
@@ -255,4 +263,50 @@ async function diptych({ ids, views, title }) {
   }
   return sheet.toDataURL("image/png").split(",")[1];
 }
-window.study = { load, frame, proof, inspect, measure, displacement, diptych };
+// Named lock ranges refer to the actual skinned VRM index buffer. Crop
+// using the union of both variants so a change in width stays visible.
+function inspectSection({ start, end, indices, hide = false }) {
+  const mesh = state.hair;
+  if (
+    !mesh.geometry.index ||
+    mesh.geometry.index.count !== indices ||
+    start >= end ||
+    start < 0 ||
+    end > indices
+  )
+    throw Error("Invalid hair section");
+  if (hide) {
+    state.vrm.scene.traverse((o) => {
+      if (!o.isMesh) return;
+      const target = o === mesh || o.geometry === mesh.geometry;
+      o.visible = target;
+      if (target) o.geometry.setDrawRange(start, end - start);
+    });
+  }
+  aim({ az: 0 });
+  const p = new T.Vector3(),
+    points = [];
+  const used = new Set(mesh.geometry.index.array.slice(start, end));
+  for (const i of used) points.push(mesh.getVertexPosition(i, p).applyMatrix4(mesh.matrixWorld).toArray());
+  return points;
+}
+function frameSection({ points, az, pitch = 0, pad = 1.26 }) {
+  const a = radians(az),
+    b = radians(pitch);
+  const f = new T.Vector3(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b));
+  const x = new T.Vector3(Math.cos(a), 0, -Math.sin(a));
+  const y = f.clone().cross(x);
+  const limits = new T.Box3();
+  for (const p of points) {
+    const v = new T.Vector3(...p);
+    limits.expandByPoint(new T.Vector3(v.dot(x), v.dot(y), v.dot(f)));
+  }
+  const mid = limits.getCenter(new T.Vector3()),
+    dims = limits.getSize(new T.Vector3());
+  const c = x.multiplyScalar(mid.x).addScaledVector(y, mid.y).addScaledVector(f, mid.z);
+  const span =
+    Math.max(dims.y, (dims.x * out.height) / out.width) * pad + dims.z * Math.tan(radians(camera.fov) / 2);
+  if (!Number.isFinite(span) || !span) throw Error("Empty section");
+  return { az, pitch, focus: [c.y, c.z, span], centerX: c.x };
+}
+window.study = { inspectSection, frameSection, load, frame, proof, inspect, measure, displacement, diptych };

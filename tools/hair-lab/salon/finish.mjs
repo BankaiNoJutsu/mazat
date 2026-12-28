@@ -156,7 +156,7 @@ export function polish(h, recipe, draw, tier = 1) {
     const stroke = widthSampler(p, field),
       cover = widthSampler(p, shade);
     const shadow = pigment && !ink.island ? widthSampler(p, pigment) : null;
-    const { paint, rim } = paintLock(ink, i);
+    const { paint, rim } = ink.facets ?? paintLock(ink, i);
     p.sweep = (x, y, z, _t, _w, u, v, under) => {
       const occ = cover(u, v, under),
         blocked = ease(0.112, 0.65, occ);
@@ -174,6 +174,9 @@ export function polish(h, recipe, draw, tier = 1) {
         if (y > 1361) d += chart().sample(x, y, z) * (ink.chart ?? 1);
         if (role === "sheet" || role === "piece") broad = ease(1622, 1525, y);
         if (role === "lock") broad = ease(1646, 1573, y);
+        // The lining sometimes reaches the surface of a rounded part.
+        // It should only darken the underside of the loose lengths.
+        if (recipe.base === "study-03" && role === "liner") broad = ease(1594, 1480, y);
         d += paint(u, v, under, y, occ) * broad;
         if (shadow) d += shadow(u, v, under);
       }
@@ -195,15 +198,12 @@ export function polish(h, recipe, draw, tier = 1) {
       if (!ink.island && (role === "lock" || role === "sheet" || role === "piece"))
         line *= mix(1, 0.075 + 0.531 * ease(0.736, 0.982, exposure), ease(1578, 1634, y));
       if (role === "liner") line = 0;
+      const grad = ease(1650, last + 7, y);
+      const dye = ink.dye ? ink.dye(u, v, under, y, z, grad) : grad;
+      if (ink.grade) d += ink.grade(u, v, under, x, y, z, occ);
       const skin = ease(-2, 77, z) * lift(y, 1360, 1430, 1533, 1608) * (ink.warm ?? 0.162);
-      if (!Number.isFinite(d + line)) throw Error("Non-finite " + p.name);
-      return [
-        154 * (1 - clamp(d, -0.407, 0.858)),
-        255 * clamp(line),
-        skin,
-        ease(1683, last, y),
-        ease(1650, last + 7, y),
-      ];
+      if (!Number.isFinite(d + line + dye)) throw Error("Non-finite " + p.name);
+      return [154 * (1 - clamp(d, -0.407, 0.858)), 255 * clamp(line), skin, ease(1683, last, y), dye];
     };
   }
   return guide;

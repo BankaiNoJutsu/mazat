@@ -1,4 +1,4 @@
-import { roundTwo, catalog, controls, cuts, looks, stem } from "./cases.mjs";
+import { round, lockStudy, salonStudy, catalog, controls, cuts, looks, stem } from "./cases.mjs";
 import { angles, base, folder, plates } from "./render.mjs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -12,10 +12,10 @@ function present(...parts) {
   return p;
 }
 const checks = { cap: "Cap & fleece", gear: "Helmet & armor", pack: "Rucksack", hood: "Ghillie hood" };
-const revision = roundTwo ? "salon-02" : "pilot-01";
-const studyData = {};
-if (roundTwo) {
-  const { details } = await import("./salon/experiments.mjs");
+const revision = lockStudy ? "locks-03" : salonStudy ? "salon-02" : "pilot-01";
+const studyData = { round };
+if (salonStudy) {
+  const { details } = await import(lockStudy ? "./strands/experiments.mjs" : "./salon/experiments.mjs");
   studyData.details = details;
   studyData.plates = plates;
   for (const [k, c] of Object.entries(catalog)) {
@@ -34,8 +34,9 @@ if (roundTwo) {
           const shot = file + "-" + scale + n + ".webp";
           copyFileSync(present(repo, "Phone", "refs", shot), resolve(refs, shot));
         }
-    for (const shot of ["Welt0.jpg", "Welt2.jpg"])
-      copyFileSync(present(repo, "study", shot), resolve(refs, shot));
+    if (!lockStudy)
+      for (const shot of ["Welt0.jpg", "Welt2.jpg"])
+        copyFileSync(present(repo, "study", shot), resolve(refs, shot));
   }
 }
 for (const dir of ["thumbs", "method"]) mkdirSync(resolve(dest, dir), { recursive: true });
@@ -60,20 +61,25 @@ function webp(input, filter, output) {
   );
 }
 for (const k of cuts) {
-  const thumb = roundTwo ? 59 + catalog[k].plate : { waves: 2, pony: 8, braid: 10, bun: 15 }[k];
+  const thumb = salonStudy ? 59 + catalog[k].plate : { waves: 2, pony: 8, braid: 10, bun: 15 }[k];
   webp(
-    present(dest, "shots", stem(k, true, roundTwo ? "studio" : "honey") + "-" + thumb + ".webp"),
+    present(dest, "shots", stem(k, true, salonStudy ? "studio" : "honey") + "-" + thumb + ".webp"),
     "scale=288:-2",
     "thumbs/" + k,
   );
   for (const [i, g] of Object.keys(checks).entries()) {
     const input = present(folder, "gear", "check-" + k + "-" + g + ".png");
-    if (roundTwo) {
+    if (salonStudy) {
       for (let j = 0; j < 4; j++)
         webp(input, "crop=360:404:" + j * 360 + ":0", "method/" + k + "-" + g + (j ? "-" + j : ""));
     } else webp(input, "crop=360:404:" + [0, 360, 720, 0][i] + ":0", "method/" + k + "-" + g);
   }
-  if (roundTwo) {
+  if (lockStudy) {
+    for (const shape of ["round", "carved"])
+      for (const scope of ["piece", "context"])
+        for (const j of [0, 1, 2]) present(dest, "method", ["lock", k, shape, scope, j].join("-") + ".webp");
+  }
+  if (salonStudy) {
     for (const [control, , , , angles, scale] of studyData.details[k].probes)
       for (const n of angles)
         present(
@@ -86,17 +92,25 @@ for (const k of cuts) {
 for (const file of ["index.html", "review.js", "feedback.js", "review.css"]) {
   copyFileSync(fileURLToPath(new URL("./gallery/" + file, import.meta.url)), resolve(dest, file));
 }
-if (roundTwo) {
-  for (const f of ["salon.js", "salon.css"])
+if (salonStudy) {
+  for (const f of [
+    "salon.js",
+    "salon.css",
+    ...(lockStudy ? ["locks.js", "locks.css", "marks.js", "marks.css"] : []),
+  ])
     copyFileSync(fileURLToPath(new URL("./gallery/" + f, import.meta.url)), resolve(dest, f));
   const html = resolve(dest, "index.html");
   writeFileSync(
     html,
     readFileSync(html, "utf8")
-      .replace("<title>Mazat · Hair lab</title>", "<title>Mazat · Hair lab 02</title>")
+      .replace("<title>Mazat · Hair lab</title>", "<title>Mazat · Hair lab " + round + "</title>")
       .replace(
         '<script defer src="review.js">',
-        '<link rel="stylesheet" href="salon.css" />\n    <script defer src="salon.js"></script>\n    <script defer src="review.js">',
+        '<link rel="stylesheet" href="salon.css" />\n    <script defer src="salon.js"></script>\n    ' +
+          (lockStudy
+            ? '<link rel="stylesheet" href="locks.css" />\n    <script defer src="locks.js"></script>\n    <link rel="stylesheet" href="marks.css" />\n    <script defer src="marks.js"></script>\n    '
+            : "") +
+          '<script defer src="review.js">',
       ),
   );
 }

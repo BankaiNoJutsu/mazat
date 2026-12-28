@@ -2,6 +2,48 @@
 
 This is an internal hairstyle authoring tool. The editor, templates and public catalog have no dependency on it. Run the commands from the repository root.
 
+## Study 03 · Custom locks
+
+The four new cuts use independent lock shapes, secondary tips and color placement. There are no editor controls or runtime brush code. Current and Experiment use the same character, light, camera and dye inputs. The **Accent** swatch adds the same second dye to both versions so you can compare its placement. Motion and lock studies use **Honey**.
+
+| New cut | Key | Cut controls | Featured lock | Visual reference |
+| --- | --- | --- | --- | --- |
+| Curved Bob | `curve` | `tuck`, `scallop`, `length` | `cheek crescent 1` | Jane Doe |
+| Tousled Shag | `shag` | `sweep`, `turn`, `trail` | `leading sweep` | Lighter |
+| Long Layers | `layers` | `swoop`, `curl`, `flare` | `silk curl 1` | Vivian |
+| High Pigtails | `tails` | `lift`, `arc`, `kick` | `ribbon reprise 1` | Aria |
+
+### Compare and review
+
+- **Lock study** shows the earlier rounded brush and the sculpted brush on the same featured guide. **Lock only** isolates the actual triangles in each exported VRM, including the attached tip on the sculpted side. **In the cut** shows how the whole set of locks works together. Shading includes contact with neighbouring pieces. Tap either image to enlarge it, then tap again to switch. Notes are separate for each framing and angle.
+- For a precise issue on the experimental cut, open **Mark a spot** below the votes. Tap to place or reposition the marker. Close and repeat for a second spot. Bookmarks restore the original image and point. A marker can have an optional note. **Review notes** exports the frame, swatch and normalized position in JSON. The gallery makes no uploads.
+- Use **Reference** to compare with the selected still on a phone. Desktop also has **All three**. Reference lighting, model proportions and framing differ. **Compare 3 edits** shows three separate changes to the recipe, with the unedited design on the left in each case.
+
+### Rebuild and iterate
+
+Follow the dependencies under Study 02. Allow about 3 GB for a complete build with intermediate VRMs and diagnostics. In PowerShell use the following commands.
+
+```powershell
+$env:MAZAT_HAIR_STUDY = "03"
+node tools/hair-lab/build.mjs --full --webkit
+```
+
+Open `exports/hair-lab-03/gallery/index.html`. The optional `MAZAT_HAIR_REFS` root for this study contains `Phone/refs/{jane,lighter,vivian,aria}-{0…6,c0…c6}.webp`. Only include stills you can use. Keep galleries, diagnostics and models in the ignored exports directory.
+
+For a single-cut rebuild, follow the Study 01 commands with the new key and the study variable above. Also run `node tools/hair-lab/strands/test.mjs` before export and `node tools/hair-lab/strands/compare.mjs layers` before assembly. The latter rebuilds the three angles for the featured lock. Run `node tools/hair-lab/strands/framing.mjs` after changing a silhouette, camera or animation. It projects every hair vertex into every full view and every frame of the eight motion clips.
+
+```sh
+node tools/hair-lab/sketch.mjs layers --locks
+node tools/hair-lab/sketch.mjs layers "lock=silk curl 1" bend=8 twist=15 width=.85 tone=inlay
+node tools/hair-lab/strands/locate.mjs path/to/Mazat-hair-lab-locks-03.json
+node tools/hair-lab/strands/locate.mjs curve 60 .439 .444
+```
+
+- `sketch` selects the study from the key. Use `--help` for ranges. Local edits require a named lock. `bend` and `push` move the tip across and out in millimeters, `twist` uses degrees, `width` and `depth` are ratios, and positive `taper` narrows the end. Edits ease away from the root. An attached tip follows the parent. The paired proof is under `exports/hair-lab-03/sketches`.
+- `locate` uses the original local checkout and its exported Honey VRMs. Gallery colors share one mesh. Pass feedback JSON or a key, gallery view number and x/y fractions from the top left of the image. The number is the second field of the gallery link after the hash. This command projects a ray into the posed model and reports the hit section, nearby sections and an example edit command. A hit on an outline can fall outside the mesh. Inspect the adjacent sections before changing a guide.
+- `strands/lock.mjs` sweeps the broad face and its narrow return over the guide. The brush limits compression at tight bends and checks the sampled sections for edges that would run backwards. `seat.mjs` drapes selected locks over existing surfaces while leaving the ends free. `bundle.mjs` groups several locks on one moving oval path. `pigment.mjs` draws tone and dye boundaries in the same coordinates as the shaped ridge.
+- `strands/test.mjs` checks triangle winding on the front of each sculpted lock for default cuts, limit combinations, gallery edits and two local edit extremes on each featured lock. These checks cover the authored surface before fitting. They cannot prove that arbitrary poses, parameter combinations or neighbouring pieces will never intersect.
+
 ## Study 02 · Four cuts
 
 Use this study to compare each original cut with the same cut in your checkout of Mazat. Both sides use real VRM exports, the AAA Anime shader, the same rig, light, pose, camera and dye settings. **Studio** pairs a different hair and brow color for each cut. **Honey**, **Ink**, **Pearl** and **Dusk** make it easier to compare materials across cuts. **Motion** uses Honey.

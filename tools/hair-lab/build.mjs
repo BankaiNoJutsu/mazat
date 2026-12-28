@@ -1,3 +1,4 @@
+import { lockStudy } from "./cases.mjs";
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 const root = fileURLToPath(new URL("../../", import.meta.url));
@@ -10,10 +11,15 @@ const run = (name, ...args) =>
   });
 // Separate processes keep the temporary mesh hook out of the gallery,
 // the unmodified control check and all other Mazat commands.
+if (lockStudy) run("strands/test");
 run("export");
 run("render");
 run("motion");
 run("study");
+if (lockStudy) {
+  run("strands/compare");
+  run("strands/framing");
+}
 run("verify");
 run("fit-check", "--gear", ...(flags.includes("--full") ? ["--full"] : []));
 run("gear");

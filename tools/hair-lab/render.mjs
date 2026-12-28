@@ -3,7 +3,7 @@ import { createServer } from "vite";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { roundTwo, labPath, catalog, cuts, controls, looks, stem } from "./cases.mjs";
+import { salonStudy, labPath, catalog, cuts, controls, looks, stem } from "./cases.mjs";
 
 export const base = fileURLToPath(new URL("../../", import.meta.url));
 export const folder = resolve(base, labPath);
@@ -72,8 +72,22 @@ export const angles = [
   ...Array.from({ length: 24 }, (_, i) => full(i * 15)),
   ...Array.from({ length: 24 }, (_, i) => close(i * 15)),
   ...detail.slice(8),
-  ...(roundTwo ? [...matched(false), ...matched(true)] : []),
+  ...(salonStudy ? [...matched(false), ...matched(true)] : []),
 ];
+// The motion test projects the hair through the same camera path as the
+// encoder, with the same two spring steps for every frame.
+export const timing = { fps: 30, duration: 8 };
+export function filmView(i) {
+  const { fps, duration } = timing;
+  const t = i / fps;
+  return {
+    az: 153 + (360 * i) / (fps * duration),
+    pitch: 4 + 6 * Math.cos((t * Math.PI) / 4),
+    file: "png",
+    time: t % 4,
+    step: i ? 1 / fps : 0,
+  };
+}
 const check = [
   close(0),
   close(43),
@@ -120,7 +134,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       if (test) save(resolve(dest, id + ".png"), await run("proof", { views: check, cols: 4 }));
       else
         for (const [k, view] of angles.entries()) {
-          if (roundTwo && args.includes("--plates") && k < 52) continue;
+          if (salonStudy && args.includes("--plates") && k < 52) continue;
           save(resolve(dest, id + "-" + k + ".webp"), await run("frame", view));
         }
       console.log(

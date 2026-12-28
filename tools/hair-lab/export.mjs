@@ -5,7 +5,7 @@ import { fileURLToPath } from "node:url";
 import { compose } from "../../src/compose.js";
 import { detailedStarter } from "../../src/catalog.js";
 import { detailedHairReport, packAvatar, readAvatar } from "../../src/avatar.js";
-import { roundTwo, labPath, catalog, looks, cuts, controls, stem } from "./cases.mjs";
+import { salonStudy, accents, labPath, catalog, looks, cuts, controls, stem } from "./cases.mjs";
 import { stream } from "../../src/fit.js";
 
 export const base = fileURLToPath(new URL("../../", import.meta.url));
@@ -25,10 +25,11 @@ export function character(key, tone = "honey", male = catalog[key].male || false
     reach: dye.reach ?? 0.6,
     saturation: dye.saturation ?? 0,
   });
-  if (roundTwo && key === "sweep") p.tints["InnerTop-003.layer"] = "#273147";
+  if (salonStudy && c.male) p.tints["InnerTop-003.layer"] = "#273147";
   // Dye the base material of the two fixed probe rigs. Stock and
   // experimental renders share the same settings, including tips.
-  if (roundTwo && tone === "studio") {
+  if (salonStudy && (tone === "studio" || tone === "inlay")) {
+    if (tone === "inlay") Object.assign(p.detailed, { tips: accents[key], reach: 0.46 });
     p.tints[male ? 15 : 22] = c.pigment;
     // "hair" follows the base swatch, even if a material override
     // changes the visible pigment. Pair it with an explicit brow tint.

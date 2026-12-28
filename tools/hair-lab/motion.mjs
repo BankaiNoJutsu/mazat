@@ -1,5 +1,5 @@
 import { longCuts, catalog, controls, cuts, stem } from "./cases.mjs";
-import { stage, folder } from "./render.mjs";
+import { filmView, timing, stage, folder } from "./render.mjs";
 import { resolve } from "node:path";
 import { mkdirSync, writeFileSync, renameSync } from "node:fs";
 import { spawn } from "node:child_process";
@@ -8,8 +8,7 @@ const dest = resolve(folder, "gallery", "motion");
 mkdirSync(dest, { recursive: true });
 const args = process.argv.slice(2);
 const select = Object.keys(catalog).filter((k) => args.includes(k));
-const fps = 30,
-  duration = 8,
+const { fps, duration } = timing,
   count = fps * duration;
 const width = 720,
   height = 810;
@@ -63,14 +62,7 @@ await stage(async (run) => {
         fall = 0;
       try {
         for (let i = 0; i < count; i++) {
-          const t = i / fps;
-          const image = await run("frame", {
-            az: 153 + (360 * i) / count,
-            pitch: 4 + 6 * Math.cos((t * Math.PI) / 4),
-            file: "png",
-            time: t % 4,
-            step: i ? 1 / fps : 0,
-          });
+          const image = await run("frame", filmView(i));
           if (i % 6 === 0) {
             const sample = await run("displacement");
             peak = Math.max(peak, sample.peak);

@@ -4,12 +4,20 @@ import { stage, save, angles } from "../render.mjs";
 import { resolve } from "node:path";
 import { mkdirSync, writeFileSync } from "node:fs";
 import assert from "node:assert/strict";
-import { details, alternate } from "./experiments.mjs";
+import { alternate } from "./experiments.mjs";
+import { lockStudy } from "../cases.mjs";
+const { details } = await import(lockStudy ? "../strands/experiments.mjs" : "./experiments.mjs");
 import { ranges } from "./index.mjs";
 
 // Make the samples using the actual recipes, before fit, binding and VRM
 // export. A length control must leave the roots and independent pieces alone.
 const fixed = {
+  // The temple cushion travels with the cheek when the bob gets longer.
+  // The fixed anchors are the crown and the two blunt edges above the brow.
+  curve: ["crown ground", "edge -1 1", "edge 1 1"],
+  shag: ["crown ground", "ear seat 1"],
+  layers: ["crown ground", "temple seat -1"],
+  tails: ["ear seat 1", "ear seat -1"],
   bob: ["crown ground", "part petal"],
   fringe: ["straight edge 4", "knot"],
   coronet: ["tension", "cheek 1"],

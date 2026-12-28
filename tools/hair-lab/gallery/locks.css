@@ -1,0 +1,168 @@
+#lock-open {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+  min-height: 32px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  color: var(--gold);
+  background: #39302a;
+  border: 1px solid #624c37;
+  font-size: 12px;
+  font-weight: 590;
+}
+#lock-open svg {
+  fill: none;
+  stroke: currentColor;
+  width: 16px;
+  height: 16px;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+#lock-open:hover {
+  background: #483b31;
+}
+#locks {
+  width: min(94vw, 726px);
+  padding: clamp(14px, 3vw, 24px);
+}
+#locks .lock-kicker {
+  font-weight: 540;
+  font-size: 12px;
+  color: var(--gold);
+}
+#locks h2 {
+  margin: 3px 0 0;
+}
+#lock-why {
+  margin: 10px 0 14px;
+}
+#lock-scope {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+#locks .switch button {
+  min-width: 0;
+  min-height: 34px;
+}
+#lock-images {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 12px 0;
+}
+#lock-images button {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  background: #282831;
+  min-width: 0;
+  gap: 0;
+  overflow: hidden;
+  border-radius: 12px;
+  cursor: zoom-in;
+}
+#lock-images [hidden],
+#locks button[hidden] {
+  display: none;
+}
+#lock-images img {
+  display: block;
+  object-fit: contain;
+  width: 100%;
+  aspect-ratio: 8/9;
+  background: #3d3d49;
+}
+#lock-images[aria-busy="true"] img {
+  visibility: hidden;
+}
+#lock-images button span {
+  line-height: 32px;
+  font-weight: 540;
+  font-size: 13px;
+}
+#lock-images [data-type="carved"] {
+  background: #332a25;
+  color: var(--gold);
+}
+#lock-images.solo {
+  grid-template-columns: 1fr;
+  max-width: min(100%, 43svh);
+  margin-inline: auto;
+}
+#lock-images.solo button {
+  cursor: pointer;
+}
+#lock-angles {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#lock-angles button {
+  padding-inline: 2px;
+}
+.lock-tip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 12px;
+  min-height: 36px;
+}
+#lock-toggle,
+#lock-retry {
+  color: var(--gold);
+  background: none;
+  font-size: 12px;
+}
+.lock-note {
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.lock-note label {
+  font-size: 13px;
+  font-weight: 580;
+}
+#lock-saved {
+  font-size: 11px;
+  color: var(--faint);
+}
+#lock-text {
+  margin-top: 8px;
+  display: block;
+  resize: vertical;
+  min-height: 67px;
+  background: var(--track);
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  padding: 10px;
+  color: var(--text);
+  width: 100%;
+  font: inherit;
+  font-size: 16px;
+}
+#locks p.fine {
+  margin: 13px 0 0;
+}
+@media (max-width: 430px) {
+  #locks .switch button {
+    font-size: 12px;
+  }
+  #lock-images {
+    gap: 6px;
+  }
+  #lock-open {
+    font-size: 11px;
+    padding: 4px 7px;
+    gap: 2px;
+  }
+}
+@media (max-width: 355px) {
+  #lock-open svg {
+    display: none;
+  }
+  #lock-angles button {
+    font-size: 11px;
+  }
+}

@@ -1,9 +1,9 @@
-// Optional second study. The reference plates are stills. Both Mazat
+// Optional multi-angle studies. The reference plates are stills. Both Mazat
 // images always use the exact same camera. Only the reference snaps.
-function salon({ details, catalog, hasRefs, plates }, icon, pause) {
+function salon({ round, details, catalog, hasRefs, plates }, icon, pause) {
   const $ = (id) => document.getElementById(id);
   const desktop = matchMedia("(min-width: 1000px)");
-  document.querySelector(".brand span").textContent = "Hair lab 02";
+  document.querySelector(".brand span").textContent = "Hair lab " + (round || "02");
   const panel = document.createElement("figure");
   panel.id = "muse";
   panel.className = "panel";
@@ -203,6 +203,15 @@ function salon({ details, catalog, hasRefs, plates }, icon, pause) {
     const sw = document.querySelector('[data-color="studio"]');
     sw.style.setProperty("--color", details[k].pigment);
     sw.title = "Studio · " + details[k].pigment;
+    const accent = document.querySelector('[data-color="inlay"]');
+    if (accent) {
+      const second = { shag: "#84d8df", tails: "#88eee9", curve: "#d83f63", layers: "#f9f7ff" }[k];
+      accent.style.setProperty(
+        "--color",
+        "linear-gradient(132deg," + details[k].pigment + " 55%," + second + " 56%)",
+      );
+      accent.title = "Accent · Second color on selected locks";
+    }
     if (hasRefs) {
       const playing = s.size === "film";
       document.querySelector('[data-mode="all"]').hidden = playing || !desktop.matches;

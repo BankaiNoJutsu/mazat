@@ -5,8 +5,9 @@ import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
 import { folder } from "./render.mjs";
-import { roundTwo, catalog, cuts, stem } from "./cases.mjs";
+import { lockStudy, salonStudy, catalog, cuts, stem } from "./cases.mjs";
 const [first, second, third, last] = cuts;
+const lastRef = lockStudy ? "aria" : "wise";
 
 const gallery = resolve(folder, "gallery");
 const web = process.argv.find((s) => s.startsWith("https://"));
@@ -74,7 +75,7 @@ async function checks(browser, { mobile = false, webkitEngine = false, blocked =
     );
   };
   await p.goto(target);
-  if (roundTwo) {
+  if (salonStudy) {
     await checkPair(first, "studio", 59 + catalog[first].plate);
     await noOverflow();
     if (await p.evaluate(() => window.HAIR_STUDY.hasRefs)) {
@@ -106,19 +107,23 @@ async function checks(browser, { mobile = false, webkitEngine = false, blocked =
       await checkPair(last, "studio", 49);
       await choose("mode", mobile ? "refs" : "all");
       await checkPair(last, "studio", 64);
-      await p.waitForFunction(() => document.querySelector("#muse img").src.endsWith("wise-c5.webp"));
+      await p.waitForFunction(
+        (id) => document.querySelector("#muse img").src.endsWith(id + "-c5.webp"),
+        lastRef,
+      );
       await click("#plate");
       await click("#plate-size button:first-child");
       await click("#plates button:last-child");
       await p.waitForFunction(
-        () =>
-          document.querySelector("#ref-photo").src.endsWith("wise-6.webp") &&
+        (id) =>
+          document.querySelector("#ref-photo").src.endsWith(id + "-6.webp") &&
           [...document.querySelectorAll("#references img")].every((el) => el.complete && el.naturalWidth),
+        lastRef,
       );
       await click("#use-plate");
       await checkPair(last, "studio", 58);
       assert.equal(await p.getAttribute("#work", "data-layout"), mobile ? "refs" : "all");
-      assert.ok((await p.getAttribute("#muse img", "src")).endsWith("/wise-6.webp"));
+      assert.ok((await p.getAttribute("#muse img", "src")).endsWith("/" + lastRef + "-6.webp"));
       await choose("mode", "both");
       assert.ok(!(await p.locator("#muse").isVisible()));
       await noOverflow();
@@ -185,8 +190,8 @@ async function checks(browser, { mobile = false, webkitEngine = false, blocked =
   await choose("cut", third);
   await checkPair(third, "ink", 49);
   await choose("color", "dusk");
-  if (!roundTwo) await p.selectOption("#source", second);
-  await checkPair(third, "dusk", 49, roundTwo ? third : second);
+  if (!salonStudy) await p.selectOption("#source", second);
+  await checkPair(third, "dusk", 49, salonStudy ? third : second);
   await choose("vote", "Revise");
   await p.fill("#note", "Try a higher tie");
   await click(mobile ? "#variant" : "#about");
@@ -196,7 +201,7 @@ async function checks(browser, { mobile = false, webkitEngine = false, blocked =
       [...document.querySelectorAll("#method img")].every((el) => el.complete && el.naturalWidth),
     );
     assert.equal(await p.textContent("#testname"), catalog[k].title);
-    if (roundTwo) {
+    if (salonStudy) {
       await click("#probe button:last-child");
       await click("#probe-view button:last-child");
       await click("#gear-view button:last-child");
@@ -242,6 +247,85 @@ async function checks(browser, { mobile = false, webkitEngine = false, blocked =
   await choose("size", "full");
   await choose("cut", last);
   await checkPair(last, "dusk", 12);
+  if (lockStudy) {
+    await choose("color", "inlay");
+    await checkPair(last, "inlay", 12);
+    const loaded = async (scope, i) =>
+      p.waitForFunction(
+        ({ name, scope, i }) => {
+          const box = document.querySelector("#lock-images");
+          return (
+            box.getAttribute("aria-busy") === "false" &&
+            [...box.querySelectorAll("img")].every(
+              (img) =>
+                img.complete &&
+                img.naturalWidth === 768 &&
+                img.src.includes("lock-" + name + "-") &&
+                img.src.endsWith("-" + scope + "-" + i + ".webp"),
+            )
+          );
+        },
+        { name: last, scope, i },
+      );
+    await click("#lock-open");
+    await loaded("piece", 0);
+    await click("#lock-carved");
+    assert.ok(!(await p.isVisible("#lock-round")));
+    await click("#lock-carved");
+    assert.ok(await p.isVisible("#lock-round"));
+    await click("#lock-toggle");
+    await click("#lock-angles button:nth-child(2)");
+    await loaded("piece", 1);
+    await p.fill("#lock-text", "A note on the hook");
+    await click("#lock-scope button:last-child");
+    await loaded("context", 1);
+    assert.equal(await p.inputValue("#lock-text"), "");
+    await p.fill("#lock-text", "Check it against the silhouette");
+    assert.ok(
+      await p.evaluate(
+        () =>
+          document.querySelector("#locks").scrollWidth <= document.querySelector("#locks").clientWidth + 1,
+      ),
+    );
+    await click("#locks [data-close]");
+    await click("#bookmarks button:first-child");
+    await loaded("piece", 1);
+    assert.equal(await p.inputValue("#lock-text"), "A note on the hook");
+    await click("#locks [data-close]");
+    await click("#mark-open");
+    const picture = () =>
+      p.waitForFunction(
+        () =>
+          document.querySelector("#mark-picture").naturalWidth === 800 &&
+          document.querySelector("#mark-picture").src.endsWith("study-tails-inlay-12.webp"),
+      );
+    await picture();
+    await click("#mark-target");
+    await p.fill("#mark-text", "Check this overlap");
+    const spot = () =>
+      p.locator("#mark-cross").evaluate((el) => [parseFloat(el.style.left), parseFloat(el.style.top)]);
+    const initial = await spot();
+    assert.ok(
+      initial.every((n) => Math.abs(n - 50) < 1),
+      "Offset marker",
+    );
+    await p.press("#mark-target", "Shift+ArrowRight");
+    assert.ok(Math.abs((await spot())[0] - initial[0] - 2) < 0.15, "No key control");
+    await click("#mark-done");
+    await click("#mark-open");
+    await picture();
+    await click("#mark-target");
+    await p.fill("#mark-text", "Discard this");
+    await click("#mark-delete");
+    assert.equal(await p.locator("#bookmarks button").count(), 3);
+    await click("#bookmarks button:last-child");
+    await picture();
+    assert.equal(await p.inputValue("#mark-text"), "Check this overlap");
+    assert.ok(Math.abs((await spot())[0] - initial[0] - 2) < 0.15, "Lost marker");
+    await click("#mark-done");
+    await choose("color", "dusk");
+    await checkPair(last, "dusk", 12);
+  }
   await choose("vote", "Prefer current");
   assert.equal(await p.textContent("#counter"), "3 / 4");
   await noOverflow();
@@ -268,8 +352,21 @@ async function checks(browser, { mobile = false, webkitEngine = false, blocked =
     for await (const chunk of await file.createReadStream()) chunks.push(chunk);
     const data = JSON.parse(Buffer.concat(chunks));
     assert.equal(data.styles.length, 4);
+    if (lockStudy) {
+      assert.equal(data.study, "locks-03");
+      assert.equal(data.styles[3].notes[0].section.scope, "piece");
+      assert.equal(data.styles[3].notes[1].section.scope, "context");
+      assert.equal(data.styles[3].notes[1].text, "Check it against the silhouette");
+      assert.ok(summary.includes("A note on the hook"));
+      const mark = data.styles[3].notes[2];
+      assert.equal(mark.tone, "inlay");
+      assert.equal(mark.view, 12);
+      assert.ok(Math.abs(mark.spot.x - 0.52) < 0.01 && Math.abs(mark.spot.y - 0.5) < 0.01);
+      assert.equal(mark.text, "Check this overlap");
+      assert.ok(summary.includes("Check this overlap") && !summary.includes("Discard this"));
+    }
     const braid = data.styles.find((r) => r.key === third);
-    assert.equal(braid.notes[0].origin, roundTwo ? third : second);
+    assert.equal(braid.notes[0].origin, salonStudy ? third : second);
     assert.equal(braid.notes[0].tone, "dusk");
     assert.equal(braid.notes.length, h264 ? 3 : 1);
     if (h264) assert.equal(braid.notes[2].time, 5.2);

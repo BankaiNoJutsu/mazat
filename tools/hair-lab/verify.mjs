@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { roundTwo, longCuts, catalog, controls, cuts, looks, stem } from "./cases.mjs";
+import { salonStudy, longCuts, catalog, controls, cuts, looks, stem } from "./cases.mjs";
 import { groom } from "./groom.mjs";
 import { arrangement } from "./guides.mjs";
 const { load, lib, character, out, metrics } = await import("./export.mjs");
@@ -82,7 +82,39 @@ function testBinding(guide, m, geo) {
   }
   assert.ok(fixed > 100 && free > 100, "Missing static anchor or loose ends");
 }
-if (roundTwo) {
+// Each surface has a grid followed by zero, one or two cap fans. A fan
+// can have an odd number of triangles, so restart quad alignment for
+// every surface. Caps have no selectable diagonal and must match exactly.
+function sameTopology(base, h, name) {
+  assert.equal(h.faces.length, base.faces.length);
+  assert.equal(h.parts.length, base.parts.length);
+  let q = 0;
+  for (const [index, part] of base.parts.entries()) {
+    const compare = h.parts[index];
+    for (const k of ["name", "start", "stride", "m", "n", "back"])
+      assert.equal(compare[k], part[k], "Changed " + k + " on " + part.name);
+    const end = part.start / 3 + (part.length * part.stride) / 3;
+    const gridEnd = q + part.n * (part.m + part.back) * 6;
+    for (; q < gridEnd; q += 6) {
+      if (h.faces.slice(q, q + 6).every((v, j) => v === base.faces[q + j])) continue;
+      const limit = new Set(base.faces.slice(q, q + 6));
+      assert.equal(limit.size, 4, "Expected a quad on " + part.name);
+      assert.deepEqual(
+        new Set(h.faces.slice(q, q + 6)),
+        limit,
+        "Quad changed on " + name + " / " + part.name,
+      );
+    }
+    while (q < base.faces.length && base.faces[q] < end) {
+      assert.equal(h.faces[q], base.faces[q], "Cap changed on " + part.name);
+      q++;
+    }
+    assert.equal(q % 3, 0, "Broken cap on " + part.name);
+  }
+  assert.equal(q, h.faces.length, "Unclaimed triangles on " + name);
+}
+
+if (salonStudy) {
   const { draft, ranges } = await import("./salon/index.mjs");
   assert.throws(() => draft("other"), /Unknown/);
   for (const name of cuts) {
@@ -97,17 +129,7 @@ if (roundTwo) {
       const { h } = draft(name, params);
       assert.ok(h.pos.every(Number.isFinite) && h.nor.every(Number.isFinite));
       assert.equal(h.pos.length, base.pos.length);
-      // Hair.surface can choose the shorter diagonal after a change.
-      // Check the same four corners on every quad, allowing either split.
-      assert.equal(h.faces.length, base.faces.length);
-      for (let q = 0; q < h.faces.length; q += 6) {
-        if (h.faces.slice(q, q + 6).every((v, j) => v === base.faces[q + j])) continue;
-        assert.deepEqual(
-          new Set(h.faces.slice(q, q + 6)),
-          new Set(base.faces.slice(q, q + 6)),
-          "Quad changed on " + name,
-        );
-      }
+      sameTopology(base, h, name);
     }
   }
   console.log("All control limits and corner combinations verified");
@@ -137,7 +159,7 @@ for (const key of cuts) {
         key + " differs by hair color on " + name,
       );
     if (key === "pony" || key === "braid") testAnchor(guide, bytes);
-    if (roundTwo) testBinding(guide, m, geo);
+    if (salonStudy) testBinding(guide, m, geo);
   }
   console.log(catalog[key].title, "checked across", Object.keys(looks).length, "colors and VRM");
 }

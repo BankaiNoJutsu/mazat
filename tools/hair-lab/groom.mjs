@@ -1,4 +1,4 @@
-import { style } from "./salon/index.mjs";
+import { ranges, style } from "./salon/index.mjs";
 import { roots, frameFace, combNormals } from "./roots.mjs";
 import { sections, arrangement, sectionPath, lengths } from "./guides.mjs";
 import { grip, wind, weave } from "./finish.mjs";
@@ -7,7 +7,7 @@ import { shade } from "./ink.mjs";
 // This is the complete authoring step. No catalog hairstyle meshes are
 // input here. Each choice changes how we handle the same seven sections.
 export function groom(key, edit = {}, tier = 1) {
-  if (["bob", "fringe", "coronet", "sweep"].includes(key)) return style(key, edit, tier);
+  if (Object.hasOwn(ranges, key)) return style(key, edit, tier);
   const layout = arrangement(key, edit);
   const h = roots(layout.pin);
   frameFace(h);

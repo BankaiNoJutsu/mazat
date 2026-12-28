@@ -55,7 +55,7 @@ const flip = (s) => (s < 0 ? -1 : 1);
 // the crest starts travelling away from the skull. Transport a normal
 // along the curve, easing it back to the art-directed face gradually.
 // Sampling on a fixed grid also keeps the twist stable at lower tessellation.
-function guidedTurn(points, mirror, rate, light, settle) {
+export function guidedTurn(points, mirror, rate, light, settle) {
   const at = path(
     points.map((p) => [p[0] * mirror, p[1], p[2]]),
     { rate },

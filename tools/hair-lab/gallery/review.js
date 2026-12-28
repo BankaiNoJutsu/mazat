@@ -154,6 +154,8 @@
   buildAngles("angles");
   buildAngles("spotbar", true);
   const votes = feedback({ data, getContext, restore, icon, pause });
+  const locks = data.round === "03" ? lockStudy({ data, icon, votes, pause, getContext }) : null;
+  const marks = data.round === "03" ? markedViews({ data, icon, votes, pause, getContext }) : null;
   extra?.watch(render, (next) => {
     chosenAngle = true;
     Object.assign(state, next);
@@ -208,6 +210,7 @@
         : "Drag to turn";
     $("hold").hidden = movie() || !["study", "stock"].includes(visible);
     $("work").dataset.layout = visible;
+    marks?.render(visible);
     frames.classList.toggle("film", movie());
     frames.setAttribute(
       "aria-label",
@@ -336,6 +339,14 @@
       layout: n.layout,
     });
     render();
+    if (n.section && locks) {
+      locks.open(n.section);
+      return;
+    }
+    if (n.spot && marks) {
+      marks.open(n);
+      return;
+    }
     if (movie() && n.time != null) {
       pause();
       // Setting currentTime before metadata is ready sets the start position.

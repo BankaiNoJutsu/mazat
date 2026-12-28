@@ -1,5 +1,5 @@
 import { out, exportCut, character, metrics } from "./export.mjs";
-import { cuts, roundTwo } from "./cases.mjs";
+import { cuts, salonStudy } from "./cases.mjs";
 import { groom } from "./groom.mjs";
 import { stage, save } from "./render.mjs";
 import { resolve } from "node:path";
@@ -26,7 +26,7 @@ function positions(guide, names) {
 const named = process.argv.slice(2).filter((k) => !k.startsWith("--"));
 if (named.some((k) => !cuts.includes(k))) throw Error("Unknown study cut");
 const keys = named.length ? named : cuts;
-if (roundTwo) {
+if (salonStudy) {
   const { probes } = await import("./salon/probes.mjs");
   await probes(keys);
 } else await pilot();
