@@ -1,9 +1,9 @@
 (() => {
-  const { cuts, dyes, samples, labels, title, planes, cel, layer, timeline, code } = window.FINISHES;
+  const { cuts, dyes, samples, labels, title, planes, cel, layer, timeline, code, focus } = window.FINISHES;
   const first = planes ? samples[2] : samples[1];
   const ref = "ref",
     items = [...samples, ref],
-    types = ["close", "full", "film"],
+    types = focus ? ["close", "full"] : ["close", "full", "film"],
     keys = Object.keys(cuts);
   const names = Object.fromEntries([...samples.map((kind, i) => [kind, labels[i]]), ["ref", "Reference"]]);
   const frames = timeline ? timeline[keys[0]].reduce((total, scene) => total + scene.count, 0) : 120;
@@ -52,6 +52,7 @@
             layers: ["Cheek curl", "Check the twist below the jaw and the offset part under the loop."],
             tails: ["Tail sweep", "Look for the new wisps by the ears and the fine tips at the nape."],
           };
+  if (focus) Object.assign(changes, focus.details);
   const views = ["Front", "Turn", "Right", "Left", "Back", "Crown", "High back"];
   const tint = {
     curve: "linear-gradient(130deg,#474659 55%,#e53d6d 55%)",
@@ -128,9 +129,20 @@
               "The previous sculpt with its broad highlights softened.",
               "Reshaped tips and seams, with lines drawn across adjoining sections.",
             ];
+    if (focus) {
+      document.body.classList.add("focused");
+      $("title").textContent = focus.name;
+      $("guide").textContent = focus.guide;
+      $("cuts").hidden = keys.length === 1;
+      q('#size [data-zoom="film"]').hidden = true;
+      $("detail").lastChild.textContent = focus.button;
+      for (const b of $("isolate").children) b.textContent = focus.modes[b.dataset.key];
+      $("isolate").setAttribute("aria-label", focus.name + " in Honey");
+      $("switcher").setAttribute("aria-label", "Compare treatments");
+    }
     for (const [i, dt] of $("treatment").querySelectorAll("dt").entries()) {
       dt.textContent = labels[i];
-      dt.nextElementSibling.textContent = explain[i];
+      dt.nextElementSibling.textContent = (focus?.explain ?? explain)[i];
     }
     $("treatment").querySelector("p").textContent =
       "The Mazat views share one pose, camera and lighting setup. ZZZ reference stills use their own lighting and proportions.";
@@ -142,6 +154,7 @@
           ? "Open Hair Lab 04 "
           : "Open Hair Lab 03 ";
   }
+  if (focus) $("return").firstChild.textContent = focus.returnLabel + " ";
   const img = $("images"),
     viewer = $("viewer"),
     video = q("video"),
@@ -178,7 +191,7 @@
       look: items.includes(look) ? look : first,
       dye: Object.hasOwn(dyes, dye) ? dye : "inlay",
       zoom: types.includes(zoom) ? zoom : "close",
-      view: /^[0-6]$/.test(view) ? +view : 0,
+      view: /^[0-6]$/.test(view) ? +view : (focus?.start ?? 0),
       frame: cap(parseInt(frame) || 0, 0, frames - 1),
     };
   }
@@ -267,7 +280,7 @@
         cuts[k].title + (rec.pick ? ", picked " + names[rec.pick] : ""),
       );
     }
-    $("count").textContent = count + "/4";
+    $("count").textContent = count + "/" + keys.length;
     pressRows("pick", records[state.key].pick);
     $("saved").textContent = manual ? "Copy notes before closing" : "Saved here";
     $("saved").classList.toggle("warn", manual);
@@ -455,10 +468,10 @@
       el.setAttribute("aria-current", String(samples[i] === state.look));
     $("choice").textContent = "Your pick · " + cuts[state.key].title;
     $("return").href =
-      editLink +
+      (focus?.previous ?? editLink) +
       "#" +
       (cel
-        ? [state.key, samples[1], dye, m ? "close" : state.zoom, m ? 0 : state.view]
+        ? [state.key, focus ? samples[0] : samples[1], dye, m ? "close" : state.zoom, m ? 0 : state.view]
         : [state.key, m ? 59 : number(), dye, "all", m ? "close" : state.zoom]
       ).join("/");
     if (planes) {
@@ -976,7 +989,7 @@
   }
   $("detail").onclick = () => {
     video.pause();
-    zoom(first, true);
+    zoom(focus && lockKeys.includes(state.look) ? state.look : first, true);
   };
   for (const b of $("isolate").children)
     b.onclick = () => {
@@ -1142,6 +1155,7 @@
           : planes
             ? "Mazat-hair-lab-04.json"
             : "Mazat-hair-finishes-03.json";
+    if (focus) a.download = "Mazat-" + code + ".json";
     document.body.append(a);
     a.click();
     a.remove();

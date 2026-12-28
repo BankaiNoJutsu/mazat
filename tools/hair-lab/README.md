@@ -2,6 +2,36 @@
 
 This is an internal hairstyle authoring tool. The editor, templates and public catalog have no dependency on it. Run the commands from the repository root.
 
+## Lab 08 · High Pigtails
+
+Start on Back. **Lab 07** shows the previous part. **Swept** has a narrow, slightly irregular part. **Tucked** turns some of the larger sections through the center and covers a few of the finer lines. On a phone, hold either new version to see the other, or open **Crown** to remove the tails. In that view, **In cut** restores the hairstyle, **Ties** leaves the attachments visible and **Base** shows the underlying surface. Turn through three angles in Honey. The separate **Reference** tab shows Aria under the reference lighting. The link below the notes reopens the matching angle in Lab 07 for comparison with the editor and the earlier motion tests.
+
+Run Lab 07 first. The steps below need its exports, stills, reference images and VRM motion data. The first command accepts a single treatment and color, such as `crest honey`, for a quick proof. Build both versions with `--all` before packaging.
+
+```powershell
+$env:MAZAT_HAIR_STUDY = "03"
+node tools/hair-lab/plait/draft.mjs --all
+node tools/hair-lab/plait/detail.mjs
+node tools/hair-lab/plait/check.mjs
+node tools/hair-lab/plait/grazing.mjs
+node tools/hair-lab/plait/pack.mjs
+node tools/hair-lab/plait/test.mjs --webkit
+```
+
+Open `exports/hair-lab-03/crown/index.html`. Omit `--webkit` to run the browser checks in Chrome only. The deployable directory is `crown`. Keep VRMs, intermediate renders and reports outside it. For a marked point use the JSON file, or pass the frame number and fractions from the copied note. Use `--ridge` for Swept and `--crest` for Tucked.
+
+```sh
+node tools/hair-lab/strands/locate.mjs path/to/Mazat-crown-08.json
+node tools/hair-lab/strands/locate.mjs --crest tails 63 .57 .436
+```
+
+### Editing the part
+
+- `plait/wrap.mjs` measures progress from the part toward either elastic, plus the angle around that tie. One chart covers the whole cap, including the seam in the UVs. It leaves the dye, outline and underside channels alone.
+- In `plait/ridge.mjs` adjust `elbows` for the path of the part and `ribs` for the sections on either side. Each section starts from its own point on the part. `along` places a fine stroke within one section. `swept` paints the four frontmost folds in Tucked. A fold replaces the color inside its edge and casts a single shadow on the exposed side. When two shadows meet, use the stronger one. Keep a narrow transition for antialiasing.
+- The earlier cap carried a vertical ripple through a ring of vertices that nearly meet at the top. `plait/apex.mjs` rounds that region and its normals in both new exports. It fades out before the elastic. Both variations share the same triangles, fit, springs and weights. Only their color texture and study label differ.
+- `check.mjs` tests section order, continuity around each tie and whether changing the lower paint alters an opaque fold. It also compares the two VRMs in every color. `grazing.mjs` looks for very dark pixels surrounded by Honey on the isolated cap across 108 views. This is a relative check under the study lighting. Inspect the worst images in `exports/hair-lab-03/plait/inspect` before judging the result. A silhouette near another edge can also produce a dark pixel. These stills do not test a new animation rig.
+
 ## Lab 07 · Layers in motion
 
 **Current** is the editor export. **Lab 06** is the painted overlap pass. **Lab 07** carries that work onto fitted, moving locks. Start on Tousled Shag in Right or Long Layers in Motion. In Motion, pick an action to pause on a featured moment. Step a single frame, switch versions, or zoom to mark a spot. The three versions share one synchronized clip. After a pause, the viewer fetches one corresponding WebP from the lossless render, so the point you select is independent of the browser’s H.264 seek behavior. The reference column is available with the stills. **Layers** compares the two experiments in Honey at three angles, showing the lock in the cut, the overlapping pieces, and the paint underneath.

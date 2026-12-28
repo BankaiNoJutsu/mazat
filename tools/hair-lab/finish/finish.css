@@ -1127,3 +1127,25 @@ dialog p {
     position: static;
   }
 }
+
+/* A single-cut comparison keeps all color, angle and review controls. */
+.focused .title p {
+  max-width: 55em;
+}
+@media (max-width: 899px) {
+  .focused .title {
+    display: block !important;
+  }
+  .focused .title p {
+    display: none;
+  }
+  .focused h1 {
+    font-size: 19px;
+  }
+  .focused #size {
+    width: 52%;
+  }
+  .focused #palette {
+    width: 45%;
+  }
+}

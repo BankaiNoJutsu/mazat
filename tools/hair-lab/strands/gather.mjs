@@ -4,6 +4,18 @@
 // then converges on its own side's tie. No planes can intersect here.
 import { sin, cos, atan2, unit, vec, PI, tau, bell, lift, abs, ease, rad, radial } from "../salon/comb.mjs";
 import { outer } from "./pigment.mjs";
+// Shared by the original gather and the rounded Lab 08 crown.
+export function capPoint(u, v) {
+  const a = tau * (u - 0.5),
+    r = abs(a);
+  const end =
+    1.14 + 0.665 * ease(0.45, 1.41, r) + 0.659 * ease(1.36, 2.793, r) + 0.128 * bell(r - 1.16, 0.197);
+  const t = end * v + 0.00006;
+  const X = sin(a) * sin(t),
+    Y = cos(t),
+    Z = cos(a) * sin(t);
+  return { a, r, t, X, Y, Z };
+}
 export function gatheredCap(h, pin, grooves, { m = 88, n = 31, volume = 1 } = {}) {
   const [x, y, z] = pin;
   const pivot = unit(x / 108, (y - 1552) / 120, (z + 30) / 122);
@@ -18,14 +30,7 @@ export function gatheredCap(h, pin, grooves, { m = 88, n = 31, volume = 1 } = {}
     return { theta, breadth, weight, deflect: rad(deflect) };
   });
   function sample(u, v, xyz = false) {
-    const a = tau * (u - 0.5),
-      r = abs(a);
-    const end =
-      1.14 + 0.665 * ease(0.45, 1.41, r) + 0.659 * ease(1.36, 2.793, r) + 0.128 * bell(r - 1.16, 0.197);
-    const t = end * v + 0.00006;
-    const X = sin(a) * sin(t),
-      Y = cos(t),
-      Z = cos(a) * sin(t);
+    const { a, r, t, X, Y, Z } = capPoint(u, v);
     const d = abs(X) * pivot.x + Y * pivot.y + Z * pivot.z;
     const dist = Math.sqrt(Math.max(0.0001, 1 - d * d));
     const fan = mark(abs(X), Y, Z);
