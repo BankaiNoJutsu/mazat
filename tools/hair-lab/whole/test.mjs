@@ -2,6 +2,8 @@
 // a fit, including hidden layers, cowlicks and the small fringe returns.
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { Vector3 } from "three";
+import { cast } from "../strands/seat.mjs";
 import { draw, build } from "./cut.mjs";
 import { groups } from "./views.mjs";
 const totals = {
@@ -72,6 +74,28 @@ for (const [key, target] of Object.entries(totals)) {
     }
   });
 }
+
+test("Curtain Part keeps the return tucked behind the center lock from the rear", () => {
+  for (const version of ["auto", "mixed"]) {
+    const { h } = build("curtain", version);
+    const center = h.strokes.get("rolling 3");
+    const tip = h.strokes.get("echo").section.el;
+    const cover = h.faces.slice(center.start, center.end);
+    // Probe both edges as well as the middle of the last two cross sections.
+    // A loose corner can show through even if the centerline stays hidden.
+    for (const angle of [-30, -15, 0, 15, 30]) {
+      const yaw = (angle * Math.PI) / 180;
+      const ray = new Vector3(Math.sin(yaw), 0, -Math.cos(yaw));
+      for (const row of [tip.n - 1, tip.n]) {
+        for (let col = 0; col <= tip.m; col++) {
+          const p = new Vector3().fromArray(h.pos, tip.start + row * tip.stride + 3 * col);
+          assert.ok(cast(p, ray, h.pos, cover, 45) > 1, version + " exposed nape at " + angle + " degrees");
+        }
+      }
+    }
+  }
+});
+
 test("malformed or unknown guides fail before publication", () => {
   assert.throws(() => draw("other"), /Unknown whole cut/);
   assert.throws(() => draw("hime", { edits: { nonexistent: { bend: 2 } } }), /Unknown lock/);
