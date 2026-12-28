@@ -42,9 +42,11 @@ await stage(async (run) => {
         const cached =
           kind === "study" || kind === "stock"
             ? src
-            : planes && kind === "matte"
-              ? resolve(folder, "finish")
-              : null;
+            : kind === "planes" && study === "cel"
+              ? resolve(folder, "planes")
+              : planes && kind === "matte"
+                ? resolve(folder, "finish")
+                : null;
         if (!cached) await run("load", { id, width: 800, height: 900, ss: 2 });
         for (let n = 52; n < 66; n++) {
           const path = resolve(dest, id + "-" + n + ".webp");

@@ -5,7 +5,7 @@ import { resolve } from "node:path";
 import { readFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 import assert from "node:assert/strict";
-import { study, code, planes, samples, labels } from "./round.mjs";
+import { study, code, planes, cel, samples, labels } from "./round.mjs";
 const gallery = resolve(folder, study),
   web = process.argv.find((s) => s.startsWith("https://"));
 const server = web
@@ -62,21 +62,40 @@ async function test(browser, { w, h, blocked = false, iphone = false }) {
   assert.equal(await p.locator("#comment").inputValue(), "");
   assert.equal(await p.isVisible("#saved.warn"), blocked);
   if (planes) {
-    assert.equal(await p.inputValue("#note-for"), "planes");
+    assert.equal(await p.inputValue("#note-for"), samples[2]);
     await hit("#detail");
     assert.equal(await p.locator("#choose button:visible").count(), 2);
+    if (cel) {
+      const expected = "lock-curve-cel-join-0.webp";
+      assert.ok((await p.getAttribute("#large-image img", "src")).endsWith(expected));
+      await p.locator("#large-image img").evaluate((im) => im.decode());
+      const fits = () => p.locator("#lock-bar").evaluate((b) => b.scrollWidth <= b.clientWidth + 1);
+      assert.ok(await fits(), "Clipped lock controls");
+      if (mobile) {
+        await p.setViewportSize({ width: 320, height: h });
+        assert.ok(await fits(), "Clipped controls on a small phone");
+        await p.setViewportSize({ width: w, height: h });
+      }
+      await hit("#isolate [data-key=piece]");
+      await p.locator("#large-image img").evaluate((im) => im.decode());
+      await hit("#isolate [data-key=join]");
+    }
     await hit("#turn-piece");
     await hit("#isolate [data-key=context]");
-    await hit("#choose [data-key=matte]");
-    assert.match(await p.getAttribute("#large-image img", "src"), /lock-curve-matte-context-1.webp$/);
+    await hit("#choose [data-key=" + samples[1] + "]");
+    assert.ok(
+      (await p.getAttribute("#large-image img", "src")).endsWith(
+        "lock-curve-" + samples[1] + "-context-1.webp",
+      ),
+    );
     await hit("#enlarge [data-close]");
-    await hit(".frame[data-kind=planes]");
+    await hit(".frame[data-kind=" + samples[2] + "]");
     await p.locator("#large-image img").evaluate((im) => im.decode());
     await hit("#mark-spot");
     await hit("#large-image");
     assert.equal(await p.isVisible("#enlarge"), false);
     assert.match(await p.textContent("#position"), /Marked/);
-    await hit(".frame[data-kind=planes]");
+    await hit(".frame[data-kind=" + samples[2] + "]");
     assert.ok(await p.isVisible("#pin"));
     await hit("#mark-spot");
     assert.ok(!(await p.isVisible("#pin")));
@@ -102,11 +121,11 @@ async function test(browser, { w, h, blocked = false, iphone = false }) {
   await p.selectOption("#angle", "5");
   await busy();
   assert.match(await p.getAttribute(".frame[data-kind=ref] img", "src"), /shag-5.webp$/);
-  await hit("#pick [data-key=matte]");
+  await hit("#pick [data-key=" + samples[1] + "]");
   const description = "Which lock? <b>Check crown</b>";
   await p.fill("#comment", description);
   if (planes) {
-    await hit(".frame[data-kind=matte]");
+    await hit(".frame[data-kind=" + samples[1] + "]");
     await p.locator("#large-image img").evaluate((im) => im.decode());
     await hit("#mark-spot");
     await hit("#large-image");
@@ -140,7 +159,7 @@ async function test(browser, { w, h, blocked = false, iphone = false }) {
     if (!iphone && !origin.startsWith("file:")) assert.match(await p.getAttribute("video", "src"), /^blob:/);
     const time = () => p.evaluate(() => document.querySelector("video").currentTime);
     const a = await time();
-    if (mobile) await hit("#switcher [data-key=matte]");
+    if (mobile) await hit("#switcher [data-key=" + samples[1] + "]");
     else await p.keyboard.press("2");
     assert.equal(await time(), a);
     assert.equal(await p.getAttribute("#movie-mask", "style").then((s) => s.includes("-33.33")), true);
@@ -153,7 +172,7 @@ async function test(browser, { w, h, blocked = false, iphone = false }) {
     assert.equal(size[2], size[4] * (mobile ? 3 : 1));
     assert.ok(Math.abs(size[2] / size[3] - 8 / 3) < 0.012);
     if (!iphone) assert.deepEqual(size.slice(0, 2), [1920, 720]);
-    assert.equal(await p.inputValue("#note-for"), "matte");
+    assert.equal(await p.inputValue("#note-for"), samples[1]);
     await p.fill("#comment", "At the turn");
   }
   await hit("#notes");
@@ -167,7 +186,7 @@ async function test(browser, { w, h, blocked = false, iphone = false }) {
     assert.equal(data.study, code);
     assert.equal(data.styles[1].notes[0].text, description);
     if (planes) assert.ok(Math.abs(data.styles[1].notes[0].spot.x - 0.5) < 0.01);
-    assert.equal(data.styles[1].pick, "Matte");
+    assert.equal(data.styles[1].pick, labels[1]);
     assert.equal(data.styles[2].pick, labels[2]);
     assert.equal(data.styles[3].pick, labels[0]);
     if (mp4) assert.equal(data.styles[0].notes[0].frame, 51);
@@ -179,8 +198,8 @@ async function test(browser, { w, h, blocked = false, iphone = false }) {
     await hit("#enlarge [data-close]");
   }
   assert.equal(await p.inputValue("#comment"), description);
-  assert.equal(await p.inputValue("#note-for"), "matte");
-  assert.ok(p.url().endsWith("#shag/matte/dusk/full/5"));
+  assert.equal(await p.inputValue("#note-for"), samples[1]);
+  assert.ok(p.url().endsWith("#shag/" + samples[1] + "/dusk/full/5"));
   if (!blocked) {
     await p.reload();
     await busy();
@@ -214,10 +233,10 @@ async function test(browser, { w, h, blocked = false, iphone = false }) {
     await p.selectOption("#dye", "inlay");
     await busy();
     for (const [cut, look, view, x, y] of [
-      ["curve", "planes", 0, 0.25, 0.602],
-      ["shag", "matte", 1, 0.56, 0.327],
-      ["layers", "planes", 4, 0.43, 0.279],
-      ["tails", "planes", 2, 0.422, 0.587],
+      ["curve", samples[2], 0, 0.25, 0.602],
+      ["shag", samples[1], 1, 0.56, 0.327],
+      ["layers", samples[2], 4, 0.43, 0.279],
+      ["tails", samples[2], 2, 0.422, 0.587],
     ]) {
       await act("[data-cut=" + cut + "]");
       await hit("#switcher [data-key=" + look + "]");

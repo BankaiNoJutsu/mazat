@@ -2,6 +2,33 @@
 
 This is an internal hairstyle authoring tool. The editor, templates and public catalog have no dependency on it. Run the commands from the repository root.
 
+## Study 05 · Cel shading and lock joins
+
+**Current** is the editor hairstyle. **Lab 04** and **Cel** use the same custom cut, dye layout, rig, silhouette and outline settings. Cel changes the painted shadows and interior lighting normals. Try **Lock detail** → **Join** on Long Layers to see where the short strand starts. **Isolated** shows the exported pieces without their neighbours. Use **Motion** to compare the same frame. Reference images use different models, cameras and lighting.
+
+Build Study 04 with its controls and reference stills first. Study 05 writes its own gallery to `exports/hair-lab-03/cel/index.html`. The 24 trial VRMs stay outside it under `exports/hair-lab-03/vrm/cel-*.vrm`.
+
+```powershell
+$env:MAZAT_HAIR_STUDY = "03"
+node tools/hair-lab/fold/test.mjs
+node tools/hair-lab/fold/export.mjs
+node tools/hair-lab/finish/shots.mjs --cel
+node tools/hair-lab/strands/compare.mjs --cel
+node tools/hair-lab/finish/motion.mjs --cel
+node tools/hair-lab/finish/package.mjs --cel
+node tools/hair-lab/finish/test.mjs --cel --webkit
+```
+
+### Adjust a painted shadow from a review mark
+
+1. Enlarge a **Cel** still, use **Mark a spot** and save the notes. Pass the downloaded JSON to `node tools/hair-lab/strands/locate.mjs path/to/feedback.json`. The locator checks the visible surface and offers a command when the mark lands on an editable crease. For pasted text use `node tools/hair-lab/strands/locate.mjs --cel layers 60 .5426 .603`.
+2. List the locks and usable lengths with `node tools/hair-lab/sketch.mjs layers --cel --locks`. A line marked *paint only* accepts crease edits. The remaining named locks also have shape controls.
+3. Try `node tools/hair-lab/sketch.mjs layers --cel "lock=silk curl 1" at=.43681 across=.33947 span=.15 tone=inlay`. Inspect `exports/hair-lab-03/sketches/layers.png`. The default appears on the left. The trial leaves the recipe unchanged.
+4. Set `at` along the lock from root to tip, inside the listed interval. Set `across` from 0 to 1 to move the shadow to the mark, or `pressure` from 0 to 1.8 to scale the contrast. Combine them if useful. The effect eases away over `span` on either side, from .04 to .4 of the lock length. A mirrored lock keeps its own values.
+5. Keep a one-sided edit in the handles passed to `cel()` in `fold/export.mjs`, or edit the shared paths in `fold/paths.mjs` to change both sides. A negative path coordinate measures from the far edge. `fold/join.mjs` samples the nearest supporting surface at the base of each split and fades its shading into the new tip at build time. There is no new shader or simulation requirement.
+
+The export check compares every binary view with Lab 04. Only hair pigment and normals may differ. The tests cover shortened, twisted and resized locks, seam normals, independent edits and unchanged dye and outline channels. For a shape change rebuild the Lab 04 control and repeat its fit checks.
+
 ## Study 04 · Sculpted locks
 
 Use **Current** for the editor, **Matte** for the previous cut with quieter highlights and **Lab 04** for new shapes and painted seams. The same dye inputs can appear on different sections. The reference stills have their own cameras and lighting. **Motion** keeps all three renders on one timeline. **Lock detail** compares the same two named sections, main lock and attached tip, on the last two versions. Choose **In cut** to see their neighbours. The pieces are isolated from the exported meshes with their actual shading.

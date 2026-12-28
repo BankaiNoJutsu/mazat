@@ -7,13 +7,13 @@ import { resolve } from "node:path";
 import assert from "node:assert/strict";
 import { cuts, lockStudy } from "../cases.mjs";
 import { stage, folder } from "../render.mjs";
-import { samples, planes, study, args } from "./round.mjs";
+import { samples, planes, study, args, cel } from "./round.mjs";
 
 const width = 640,
   height = 720,
   fps = 30,
   frames = 4 * fps;
-const temp = resolve(folder, planes ? "plane-takes" : "light-takes"),
+const temp = resolve(folder, cel ? "cel-takes" : planes ? "plane-takes" : "light-takes"),
   target = resolve(folder, study, "motion");
 assert.ok(lockStudy && args.every((x) => cuts.includes(x) || x === "--proof"));
 for (const dir of [temp, target]) mkdirSync(dir, { recursive: true });
@@ -110,6 +110,7 @@ await stage(async (run) => {
         clips.every((c) => Math.abs(c.peak - clips[0].peak) < 1e-5),
         "The clips cannot share a pose",
       );
+    if (cel) assert.ok(Math.abs(clips[1].peak - clips[2].peak) < 1e-5, "The paint pass changed the motion");
     const strip = resolve(temp, cut + ".mp4");
     execFileSync(
       "ffmpeg",

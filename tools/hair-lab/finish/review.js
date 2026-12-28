@@ -1,17 +1,27 @@
 (() => {
-  const { cuts, dyes, samples, labels, title, planes, code } = window.FINISHES;
-  const first = planes ? "planes" : "matte";
+  const { cuts, dyes, samples, labels, title, planes, cel, code } = window.FINISHES;
+  const first = planes ? samples[2] : samples[1];
   const ref = "ref",
     items = [...samples, ref],
     types = ["close", "full", "film"],
     keys = Object.keys(cuts);
   const names = Object.fromEntries([...samples.map((kind, i) => [kind, labels[i]]), ["ref", "Reference"]]);
-  const changes = {
-    curve: ["Cheek crescent", "Follow the tapered cheek locks and the slim red lining in the back view."],
-    shag: ["Brow sweep", "Look at the open space over the ear and where the short layers meet at the nape."],
-    layers: ["Cheek curl", "Check the twist below the jaw and the offset part under the loop."],
-    tails: ["Tail sweep", "Look for the new wisps by the ears and the fine tips at the nape."],
-  };
+  const changes = cel
+    ? {
+        curve: ["Cheek crescent", "Follow the slim tip around the cheek. Try Honey to check the edges."],
+        shag: ["Brow sweep", "Look at the split over the nose and the shadows beneath the temple locks."],
+        layers: ["Cheek curl", "Compare the split at eye level and the shadow below the chin."],
+        tails: ["Cheek wing", "Check where the pink locks separate and curl back toward the eye."],
+      }
+    : {
+        curve: ["Cheek crescent", "Follow the tapered cheek locks and the slim red lining in the back view."],
+        shag: [
+          "Brow sweep",
+          "Look at the open space over the ear and where the short layers meet at the nape.",
+        ],
+        layers: ["Cheek curl", "Check the twist below the jaw and the offset part under the loop."],
+        tails: ["Tail sweep", "Look for the new wisps by the ears and the fine tips at the nape."],
+      };
   const views = ["Front", "Turn", "Right", "Left", "Back", "Crown", "High back"];
   const tint = {
     curve: "linear-gradient(130deg,#474659 55%,#e53d6d 55%)",
@@ -30,25 +40,39 @@
     phone = matchMedia("(max-width:899px)");
   if (planes) {
     document.title = "Mazat · " + title;
-    $("title").textContent = "Sculpted locks";
-    $("guide").textContent = "Compare the cut, the part and the flow of each lock.";
+    $("title").textContent = cel ? "Shaping the shadows" : "Sculpted locks";
+    $("guide").textContent = cel
+      ? "Compare Lab 04 and Cel on the same hair. Try Lock detail to see where the tips split."
+      : "Compare the cut, the part and the flow of each lock.";
     $("lab").querySelector("span").textContent = title;
-    $("lab").setAttribute("aria-label", "Hair Lab 04");
+    $("lab").setAttribute("aria-label", title);
     $("lab").href = "#";
     $("switcher").setAttribute("aria-label", "Compare haircuts");
     $("new-cut").hidden = false;
-    const explain = [
-      "The cut in the Mazat editor, including its existing color placement.",
-      "The previous sculpt with its broad highlights softened.",
-      "Reshaped tips and seams, with lines drawn across adjoining sections.",
-    ];
+    if (cel) {
+      const join = document.createElement("button");
+      join.dataset.key = "join";
+      join.textContent = "Join";
+      $("isolate").append(join);
+    }
+    const explain = cel
+      ? [
+          "The existing hairstyle in Mazat.",
+          "The experimental cut from Hair Lab 04.",
+          "The same cut with sharper folds. Small tips inherit the light of their parent lock where they meet.",
+        ]
+      : [
+          "The cut in the Mazat editor, including its existing color placement.",
+          "The previous sculpt with its broad highlights softened.",
+          "Reshaped tips and seams, with lines drawn across adjoining sections.",
+        ];
     for (const [i, dt] of $("treatment").querySelectorAll("dt").entries()) {
       dt.textContent = labels[i];
       dt.nextElementSibling.textContent = explain[i];
     }
     $("treatment").querySelector("p").textContent =
       "The Mazat views share one pose, camera and lighting setup. ZZZ reference stills use their own lighting and proportions.";
-    $("return").firstChild.textContent = "Open Hair Lab 03 ";
+    $("return").firstChild.textContent = cel ? "Open Hair Lab 04 " : "Open Hair Lab 03 ";
   }
   const img = $("images"),
     viewer = $("viewer"),
@@ -72,7 +96,9 @@
   const cap = (x, a, b) => Math.max(a, Math.min(b, x));
   const file = (k, s, t, n) => "shots/" + s + "-" + k + "-" + t + "-" + n + ".webp";
   const toTitle = (s) => (s === ref ? "Reference · " + cuts[state.key].ref : names[s]);
-  const editLink = "https://hair-studio-03.mazat-study-b0464cbd2e864a.pages.dev/";
+  const editLink = cel
+    ? "https://hair-studio-04.mazat-study-b0464cbd2e864a.pages.dev/"
+    : "https://hair-studio-03.mazat-study-b0464cbd2e864a.pages.dev/";
   function route() {
     const [k, look, dye, zoom, view, frame] = location.hash.slice(1).split("/");
     return {
@@ -310,7 +336,9 @@
     $("helper").textContent = m
       ? phone.matches
         ? planes
-          ? "Switch cuts as the character turns."
+          ? cel
+            ? "Switch versions as the character turns."
+            : "Switch cuts as the character turns."
           : "Switch finishes as the character turns."
         : "The three views share one timeline."
       : phone.matches
@@ -327,7 +355,12 @@
       el.setAttribute("aria-current", String(samples[i] === state.look));
     $("choice").textContent = "Your pick · " + cuts[state.key].title;
     $("return").href =
-      editLink + "#" + [state.key, m ? 59 : number(), dye, "all", m ? "close" : state.zoom].join("/");
+      editLink +
+      "#" +
+      (cel
+        ? [state.key, "planes", dye, m ? "close" : state.zoom, m ? 0 : state.view]
+        : [state.key, m ? 59 : number(), dye, "all", m ? "close" : state.zoom]
+      ).join("/");
     if (planes) {
       $("cut-note").textContent = changes[state.key][1];
       $("lab").href = "./";
@@ -616,7 +649,7 @@
   function zoom(kind, detail = false) {
     if (swipe && !detail) return;
     if (kind === ref) $("refCheck").checked = true;
-    section = detail ? { kind, mode: "piece", angle: 0 } : null;
+    section = detail ? { kind, mode: cel ? "join" : "piece", angle: 0 } : null;
     $("lock-bar").hidden = !detail;
     large.classList.toggle("with-lock", detail);
     for (const b of $("choose").children) b.hidden = detail && !lockKeys.includes(b.dataset.key);
@@ -626,7 +659,7 @@
   }
   $("detail").onclick = () => {
     video.pause();
-    zoom("planes", true);
+    zoom(first, true);
   };
   for (const b of $("isolate").children)
     b.onclick = () => {
@@ -776,7 +809,11 @@
     );
     const a = document.createElement("a");
     a.href = url;
-    a.download = planes ? "Mazat-hair-lab-04.json" : "Mazat-hair-finishes-03.json";
+    a.download = cel
+      ? "Mazat-hair-lab-05.json"
+      : planes
+        ? "Mazat-hair-lab-04.json"
+        : "Mazat-hair-finishes-03.json";
     document.body.append(a);
     a.click();
     a.remove();
