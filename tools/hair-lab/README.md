@@ -1,8 +1,59 @@
 # Mazat hair lab
 
-This is an internal test of making several hairstyles from one set of guide curves. Run it from the repository root. Nothing in the editor, templates or public catalog imports this folder.
+This is an internal hairstyle authoring tool. The editor, templates and public catalog have no dependency on it. Run the commands from the repository root.
 
-## Review
+## Study 02 · Four cuts
+
+Use this study to compare each original cut with the same cut in your checkout of Mazat. Both sides use real VRM exports, the AAA Anime shader, the same rig, light, pose, camera and dye settings. **Studio** pairs a different hair and brow color for each cut. **Honey**, **Ink**, **Pearl** and **Dusk** make it easier to compare materials across cuts. **Motion** uses Honey.
+
+| Design | Key | Local adjustments | Visual reference |
+| --- | --- | --- | --- |
+| Parted Bob | `bob` | `swing`, `fringe`, `length` | Belle |
+| Straight Fringe | `fringe` | `step`, `width`, `length` | Hoshimi Miyabi |
+| Braided Bun | `coronet` | `roll`, `weave`, `sweep` | Evelyn |
+| Swept Fade | `sweep` | `lift`, `wing`, `slope` | Wise and a supplemental look at Welt Yang |
+
+### Try one change
+
+After `npm ci`, these commands render a paired sheet of twelve angles without building either gallery. The first command lists the defaults and supported ranges. Length offsets use millimeters on the guide head. The other settings are design-specific multipliers or proportions.
+
+```sh
+node tools/hair-lab/sketch.mjs --help
+node tools/hair-lab/sketch.mjs bob swing=.38 length=8 tone=studio
+node tools/hair-lab/sketch.mjs coronet roll=.82 weave=.85 sweep=.32 tone=studio
+```
+
+Open `exports/hair-lab-02/sketches/<key>.png`. Each pair shows the authored default on the left and the change on the right. Each run replaces the previous sketch for that cut. The trial VRMs under `vrm/sketch-*` stay separate from the study exports. To keep a change, edit the third value of the corresponding range in `salon/index.mjs` and run the study again.
+
+### Build the gallery
+
+Use Node 24, Chrome with WebGL 2 and FFmpeg with ffprobe, H.264 and WebP support. Plan for about 2 GB beyond the checkout and dependencies. In PowerShell, run
+
+```powershell
+$env:MAZAT_HAIR_STUDY = "02"
+node tools/hair-lab/build.mjs --full --webkit
+```
+
+On macOS or Linux set `export MAZAT_HAIR_STUDY=02`. Omit `--webkit` if Playwright WebKit is unavailable. The study selection applies to each of the individual steps below, too. Open `exports/hair-lab-02/gallery/index.html` for the result. Use `node tools/hair-lab/assemble.mjs --ui` for a UI-only refresh. Only serve the static gallery directory. Keep the exported VRMs, projects and diagnostics out of public builds.
+
+The outside reference stills are optional. Set `MAZAT_HAIR_REFS` to your local image study before assembly to include them. The expected inputs are `Phone/refs/{belle,miyabi,evelyn,wise}-{0…6,c0…c6}.webp` and `study/Welt0.jpg`, `study/Welt2.jpg`. These are comparison stills only. No outside geometry, textures or reference files are required to build the cuts. Assemble in a fresh output folder if switching to a build without reference stills.
+
+- **All three** shows the two Mazat exports and the nearest available still on desktop. On phones, switch between **Compare** and **Reference**. Tap the reference name for seven views in two framings. **Compare this angle** matches the camera turn and pitch on both Mazat exports. Free rotation uses the closest reference still. The original stills have independent lighting and framing.
+- **Compare 3 edits** shows one changed control at a time from three angles. Further down, inspect hair-only triangle counts, spring chains and four headwear or clothing examples from four angles each.
+- The same rotation, motion and feedback tools described below work here. This study has a separate note history.
+
+### Construction
+
+- `salon/comb.mjs` transports a frame along a guide, places locks around a cross section and cuts panels to a shared bevel. Each file named after a cut chooses a part, layering, local controls and painted strokes.
+- `salon/bind.mjs` fits a pinned three-strand plait to the head with rays and rolls overlapping sections into a low bun. `salon/finish.mjs` paints the contact shadow, broad planes, highlights and outline width into the exported textures.
+- `salon/probes.mjs` checks that an edit changes the intended shape while preserving the independent anchors. `verify.mjs` exercises every corner of each control range, validates the exported skin weights and compares all current cuts to the unmodified exporter byte for byte.
+- `fit-check.mjs --full` tests both base rigs and five length and volume combinations. Read the scope of the shell checks below. Inspect unusual game poses separately.
+
+## Study 01 · One base, four styles
+
+Leave `MAZAT_HAIR_STUDY` unset or set it to `01` to select this study.
+
+### Review
 
 Open `exports/hair-lab/gallery/index.html` after building. The gallery works offline with its whole folder intact. To share a review, serve just the `gallery` folder on a static host. The exported characters and the diagnostic files stay outside it.
 
@@ -21,7 +72,7 @@ Open `exports/hair-lab/gallery/index.html` after building. The gallery works off
 
 There is no single braided ponytail in the comparison catalog. Loose Braids shows how Mazat draws a braid. Low Pony gives the closer overall silhouette.
 
-## Rebuild
+### Rebuild
 
 Use Node 24, Chrome with WebGL 2 and FFmpeg with ffprobe, H.264 and WebP support. The scripts use the repository's Playwright and Vite dependencies. Set `MAZAT_BROWSER` to another installed Chromium channel if needed. Keep about 1.5 GB free beyond the checkout and dependencies for intermediate renders and models.
 
@@ -49,7 +100,7 @@ node tools/hair-lab/preview.mjs
 
 For a quick angle sheet, use `node tools/hair-lab/render.mjs --proof --study pony honey` after exporting. For UI edits alone, run `node tools/hair-lab/assemble.mjs --ui`. Change the study revision in `assemble.mjs` before publishing a replacement batch with different geometry.
 
-## Authoring
+### Authoring
 
 1. `roots.mjs` lays down a fitted scalp, a single offset part and the face-framing locks. `guides.mjs` describes seven back sections and validates the controls. Width, length, bend and direction are authored per section.
 2. `groom.mjs` leaves the sections loose, tensions them into a ponytail, groups them into three interwoven bundles or winds them into a coil. `finish.mjs` adds bands and the bound ends. Measurements are in millimeters on the neutral guide head.
@@ -57,12 +108,12 @@ For a quick angle sheet, use `node tools/hair-lab/render.mjs --proof --study pon
 4. `session.mjs` redirects one import inside the export process. `mount.mjs` supplies each mesh to Mazat's usual garment fit, skinning and VRM export. A low band keeps its upper rows anchored to the head. The free lengths fade into the normal shoulder drape and spring weights.
 5. `stage.js` loads the saved VRMs through Mazat's Three.js integration. The gallery ships stills and silent MP4s. It needs no WebGL renderer or hair simulation at review time.
 
-The shared front is intentional. The test asks whether a character keeps the same identity as the back is gathered or released. The tools do not add a haircut workflow to character creation. A pilot VRM contains the finished mesh and `asset.extras.mazatHair` identifies the study, construction settings and source motion profile. The pilot IDs have no editor catalog registration. Keep these files as review artifacts.
+The shared front in Study 01 is intentional. The test asks whether a character keeps the same identity as the back is gathered or released. The tools do not add a haircut workflow to character creation. A pilot VRM contains the finished mesh and `asset.extras.mazatHair` identifies the study, construction settings and source motion profile. The pilot IDs have no editor catalog registration. Keep these files as review artifacts.
 
 ## Checks and limits
 
 - `verify.mjs` compares each control to a direct editor export byte for byte, checks skinned buffers, MToon outlines, VRM spring bindings and the elastic attachment, and checks MP4 metadata. All four experimental cuts stay below 30,000 hair triangles each.
-- `study.mjs` checks the shared fringe vertex positions across the four styles and their single-control variants before draping.
+- In Study 01, `study.mjs` checks the shared fringe vertex positions across the four styles and their single-control variants before draping.
 - `motion.mjs` renders eight seconds at 30 fps. It measures a sample of vertices with and without hair spring rotations in the same pose. Each long cut also needs a moving lower section.
 - `fit-check.mjs` tests default length and volume and all four extremes. The independent clothing shell flags more than one hair vertex over 3 mm inside a garment below the head. Hoods and packs intentionally enclose hair. These cases get buffer checks and representative visual examples. A resting fit check cannot rule out clipping in every animation.
 - `test-gallery.mjs` covers local files, mobile and desktop views, scrubbing, frame bookmarks, blocked storage and feedback export. An optional HTTPS gallery URL tests the shared copy.

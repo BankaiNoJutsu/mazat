@@ -10,7 +10,8 @@
     dusk: "linear-gradient(146deg,#82039f 23%,#e89abb 88%)",
   };
 
-  const startAt = { waves: 2, pony: 8, braid: 10, bun: 15 };
+  const extra = data.details ? salon(data, icon, pause) : null;
+  const startAt = extra?.angles ?? { waves: 2, pony: 8, braid: 10, bun: 15 };
   const description = {
     waves: "The loose sections sweep over both shoulders. Check the flow from the crown down to the ends.",
     pony: "The back sections gather at the nape. Compare the tie, the side view and the shape of the tail.",
@@ -33,6 +34,7 @@
       "The coil shrinks to 82% of its original size. The part, hairline and pin stay fixed.",
     ],
   };
+  if (extra) for (const k of cuts) description[k] = data.details[k].note;
   const specials = ["Part", "Crown", "High back", "Nape"];
   const shortcuts = [
     ["Front", 0],
@@ -46,18 +48,18 @@
   const key = cuts.includes(entry) ? entry : cuts[0];
   const state = {
     key,
-    view: /^\d+$/.test(angle) && +angle < 52 ? +angle : startAt[key],
-    tone: Object.hasOwn(looks, dye) ? dye : "honey",
-    layout: ["both", "stock", "study"].includes(layout) ? layout : "both",
-    size: ["full", "close", "film"].includes(size) ? size : "full",
-    source: reference === "pony" ? "pony" : "plaits",
+    view: /^\d+$/.test(angle) && +angle < (extra ? 52 + 2 * data.plates.length : 52) ? +angle : startAt[key],
+    tone: Object.hasOwn(looks, dye) ? dye : extra ? "studio" : "honey",
+    layout: extra ? extra.layout(layout) : ["both", "stock", "study"].includes(layout) ? layout : "both",
+    size: ["full", "close", "film"].includes(size) ? size : extra ? "close" : "full",
+    source: extra ? "default" : reference === "pony" ? "pony" : "plaits",
   };
   const stock = () => (state.key === "braid" ? state.source : catalog[state.key].source);
   const shot = (id, k) => "shots/" + id + "-" + k + ".webp";
   const movie = () => state.size === "film";
   const expanded = () => document.body.classList.contains("expanded");
   const frames = $("frames");
-  const stills = [...frames.querySelectorAll("img")],
+  const stills = [...frames.querySelectorAll("#stock img, #study img")],
     movies = [...frames.querySelectorAll("video")];
   const [clock, follow] = movies;
   let chosenAngle = cuts.includes(entry),
@@ -69,9 +71,11 @@
     lastKey = "",
     filmRequest = 0,
     paused = true;
-  const rotation = () => state.view % 24;
+  const rotation = () => (state.view >= 52 ? extra.turn(state.view) : state.view % 24);
+  const stepOf = (view) => (view >= 48 && view < 52 ? (view === 48 ? 0 : 12) : rotation());
   const close = () => state.size === "close";
   function label(v) {
+    if (v >= 52) return extra.label(v);
     if (v >= 48) return specials[v - 48];
     const i = v % 24;
     if (i % 6 === 0) return ["Front", "Right", "Back", "Left"][i / 6];
@@ -83,7 +87,7 @@
     const origin = stock();
     const name = movie()
       ? "Motion " + time.toFixed(2) + "s"
-      : state.view >= 48
+      : state.view >= 48 && state.view < 52
         ? label(state.view)
         : (close() ? "Close" : "Full") + " · " + label(state.view);
     const target = state.key === "braid" ? " vs " + catalog[origin].title : "";
@@ -94,7 +98,7 @@
       origin,
       stillTone: state.tone,
       id: [origin, movie() ? "film-" + time.toFixed(2) : state.view, tone].join("-"),
-      label: name + " · " + looks[tone].name + target,
+      label: name + " · " + looks[tone].name + target + (extra?.context(state) ?? ""),
     };
   }
 
@@ -117,7 +121,7 @@
       '</b></span><i aria-hidden="true"></i>';
     b.onclick = () => select(k);
     $("cuts").append(b);
-    const t = button(["Waves", "Pony", "Braid", "Bun"][i], "example", k);
+    const t = button(data.details?.[k].short ?? ["Waves", "Pony", "Braid", "Bun"][i], "example", k);
     t.onclick = () => method(k);
     $("method-cuts").append(t);
   }
@@ -133,14 +137,15 @@
     };
     $("swatches").append(b);
   }
-  function buildAngles(id, extra = false) {
-    for (const [name, v] of extra
+  function buildAngles(id, expandedSet = false) {
+    for (const [name, v] of expandedSet
       ? [...shortcuts.slice(0, 5), ["High back", 50], shortcuts.at(-1)]
       : shortcuts) {
       const b = button(name, "angle", v);
       b.onclick = () => {
         chosenAngle = true;
         state.view = v >= 48 ? v : v + (close() ? 24 : 0);
+        if (extra) state.view = extra.align(state);
         render();
       };
       $(id).append(b);
@@ -149,6 +154,11 @@
   buildAngles("angles");
   buildAngles("spotbar", true);
   const votes = feedback({ data, getContext, restore, icon, pause });
+  extra?.watch(render, (next) => {
+    chosenAngle = true;
+    Object.assign(state, next);
+    render();
+  });
   function setPressed(key, selected) {
     document
       .querySelectorAll("[data-" + key + "]")
@@ -161,11 +171,14 @@
   function render() {
     $("warning").hidden = true;
     const { key, view, tone, size } = state;
+    const visible = extra?.update(state) ?? state.layout;
     const index = cuts.indexOf(key);
     $("name").textContent = catalog[key].title;
     $("index").textContent = "0" + (index + 1) + " / 04";
     $("description").textContent = description[key];
-    $("variant").querySelector("span").textContent = "See the " + tests[key][0].toLowerCase();
+    $("variant").querySelector("span").textContent = extra
+      ? "Compare 3 edits"
+      : "See the " + tests[key][0].toLowerCase();
     $("reference").hidden = key !== "braid";
     $("source").value = state.source;
     $("stockname").textContent = key === "braid" ? catalog[stock()].title : "";
@@ -174,18 +187,27 @@
       index === 3 ? "Review all notes" : "Next · " + catalog[cuts[index + 1]].title;
     $("orientation").textContent = label(view);
     $("degrees").setAttribute("aria-valuetext", label(view));
-    updateSlider($("degrees"), view < 48 ? rotation() : view === 48 ? 0 : 12);
+    updateSlider($("degrees"), stepOf(view));
     setPressed("cut", key);
     setPressed("color", tone);
     setPressed("size", size);
-    setPressed("angle", view >= 48 ? view : rotation() === 18 ? 6 : rotation());
-    setPressed("mode", state.layout);
+    setPressed(
+      "angle",
+      view >= 52 ? extra.shortcut(view) : view >= 48 ? view : rotation() === 18 ? 6 : rotation(),
+    );
+    setPressed("mode", visible);
     $("spotbar").hidden = !expanded() || movie();
     $("still").hidden = $("turn").hidden = movie();
     $("movie").hidden = $("playback").hidden = !movie();
-    $("hint").textContent = movie() ? "Same motion · Honey" : "Drag to turn";
-    $("hold").hidden = movie() || state.layout === "both";
-    $("work").dataset.layout = state.layout;
+    $("hint").textContent = movie()
+      ? "Same motion · Honey"
+      : ["all", "refs"].includes(visible)
+        ? view >= 52
+          ? "Matched angle"
+          : "Nearest reference"
+        : "Drag to turn";
+    $("hold").hidden = movie() || !["study", "stock"].includes(visible);
+    $("work").dataset.layout = visible;
     frames.classList.toggle("film", movie());
     frames.setAttribute(
       "aria-label",
@@ -247,10 +269,13 @@
     for (const m of movies) m.hidden = true;
     for (const img of stills) img.hidden = false;
     const files = ids.map((id) => shot(id, v));
+    const photo = extra?.photo(state);
+    if (photo) files.push(photo);
     try {
       const imgs = await Promise.all(files.map(ready));
       if (ticket !== request) return;
-      for (const [i, img] of imgs.entries()) {
+      if (photo) extra.display(state, imgs[2]);
+      for (const [i, img] of imgs.slice(0, 2).entries()) {
         // Keep rendered markup and cached image bytes together, including
         // on file URLs and Safari when the user reverses a drag.
         const node = stills[i];
@@ -284,9 +309,9 @@
     }
   }
   function select(next) {
-    const automatic = !chosenAngle && state.size === "full";
+    const automatic = !chosenAngle && (extra || state.size === "full");
     state.key = next;
-    if (automatic) state.view = startAt[next];
+    if (automatic) state.view = extra ? extra.changeSize(startAt[next], close()) : startAt[next];
     render();
   }
   function turn(step) {
@@ -296,7 +321,7 @@
       return;
     }
     chosenAngle = true;
-    const old = state.view >= 48 ? (state.view === 48 ? 0 : 12) : rotation();
+    const old = stepOf(state.view);
     state.view = ((old + step + 240) % 24) + (close() ? 24 : 0);
     render();
   }
@@ -337,6 +362,7 @@
   for (const b of document.querySelectorAll("[data-mode]"))
     b.onclick = () => {
       state.layout = b.dataset.mode;
+      if (extra) state.view = extra.align(state);
       render();
     };
   for (const b of document.querySelectorAll("[data-size]"))
@@ -344,7 +370,9 @@
       const next = b.dataset.size;
       if (next !== "film")
         state.view =
-          (state.view >= 48 ? (state.view === 48 ? 0 : 12) : rotation()) + (next === "close" ? 24 : 0);
+          state.view >= 52
+            ? extra.changeSize(state.view, next === "close")
+            : stepOf(state.view) + (next === "close" ? 24 : 0);
       state.size = next;
       render();
     };
@@ -367,7 +395,7 @@
   }
   $("enlarge").onclick = expand;
   function hold(active) {
-    if (movie() || state.layout === "both") return;
+    if (movie() || !["study", "stock"].includes(state.layout)) return;
     held = active;
     $("work").dataset.layout = active ? (state.layout === "stock" ? "study" : "stock") : state.layout;
     $("hold").textContent = active ? "Release to return" : "Hold to compare";
@@ -648,15 +676,18 @@
     setPressed("example", key);
     const ref = key === "braid" ? state.source : catalog[key].source;
     $("testname").textContent = catalog[key].title;
-    $("change").textContent = tests[key][0];
-    $("edittext").textContent = tests[key][1];
-    for (const [id, prefix] of [
-      ["recipe", "study"],
-      ["edit", "option"],
-    ]) {
-      const el = $(id);
-      el.src = "method/" + prefix + "-" + key + ".webp";
-      el.alt = catalog[key].title + " · " + (id === "recipe" ? "Experiment" : tests[key][0]);
+    if (extra) extra.method(key, label);
+    else {
+      $("change").textContent = tests[key][0];
+      $("edittext").textContent = tests[key][1];
+      for (const [id, prefix] of [
+        ["recipe", "study"],
+        ["edit", "option"],
+      ]) {
+        const el = $(id);
+        el.src = "method/" + prefix + "-" + key + ".webp";
+        el.alt = catalog[key].title + " · " + (id === "recipe" ? "Experiment" : tests[key][0]);
+      }
     }
     $("counts").replaceChildren();
     for (const [k, id] of [
@@ -684,6 +715,7 @@
       f.append(image, cap);
       $("checks").append(f);
     }
+    extra?.wardrobe(key);
   }
   $("about").onclick = $("variant").onclick = () => {
     pause();

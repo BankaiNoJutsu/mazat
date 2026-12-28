@@ -3,18 +3,18 @@ import { chromium } from "playwright-core";
 import { folder } from "./render.mjs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import { catalog, cuts, stem } from "./cases.mjs";
+import { roundTwo, catalog, cuts, stem } from "./cases.mjs";
 const dest = resolve(folder, "overview.jpg");
 const browser = await chromium.launch({ channel: process.env.MAZAT_BROWSER || "chrome", headless: true });
 try {
   const p = await browser.newPage({ viewport: { width: 840, height: 1600 } });
   await p.goto(pathToFileURL(resolve(folder, "gallery", "index.html")).href);
-  const angles = [2, 17, 9, 15];
+  const angles = roundTwo ? cuts.map((k) => (k === "fringe" ? 60 : 59 + catalog[k].plate)) : [2, 17, 9, 15];
   const pairs = cuts.map((key, i) => {
     const source = catalog[key].source;
     const cell = (k, study) =>
       '<div class="shot"><img src="shots/' +
-      stem(k, study) +
+      stem(k, study, roundTwo ? "studio" : "honey") +
       "-" +
       angles[i] +
       '.webp" alt=""><span>' +
@@ -28,6 +28,7 @@ try {
       html +
       "</div></div>";
   }, pairs.join(""));
+  if (roundTwo) await p.locator("#proof .brand span").evaluate((el) => (el.textContent = "Hair lab 02"));
   await p.addStyleTag({
     content: `
     #proof{width:840px;padding:22px 24px 24px;background:#15151a}

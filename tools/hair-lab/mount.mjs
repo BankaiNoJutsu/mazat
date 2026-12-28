@@ -63,6 +63,6 @@ export function crown(locks, values) {
 }
 export function hairline(tone, locks, saturation) {
   // The four looks share one parted hairline including the ears and nape.
-  if (study.getStore()) locks = { AllHair: "AllHair-d8ef7bb1655122d1" };
+  if (study.getStore()?.guide.recipe.base === "study-01") locks = { AllHair: "AllHair-d8ef7bb1655122d1" };
   return wear.hairline(tone, locks, saturation);
 }

@@ -102,7 +102,7 @@ if (!args.includes("--gear-only"))
         ].flatMap((s) => rackEntries(catalog, s, body).map((o) => o.id))
       : wardrobe;
     for (const id of ["starter", ...items]) {
-      const p = character("pony", "honey", male);
+      const p = character(cuts[0], "honey", male);
       if (id !== "starter") {
         p.detailed.preset = male ? "Muscular" : "Hourglass";
         if (!male) p.detailed.values.bust = 650;

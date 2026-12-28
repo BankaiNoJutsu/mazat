@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { catalog, controls, cuts, looks, stem } from "./cases.mjs";
+import { roundTwo, longCuts, catalog, controls, cuts, looks, stem } from "./cases.mjs";
 import { groom } from "./groom.mjs";
 import { arrangement } from "./guides.mjs";
 const { load, lib, character, out, metrics } = await import("./export.mjs");
@@ -19,7 +19,7 @@ for (const key of controls) {
     const control = file(stem(key, false, tone));
     assert.equal(Buffer.compare(control, direct), 0, "Changed control " + key + " in " + tone);
   }
-  console.log(catalog[key].title, "matches direct Mazat exports in four colors");
+  console.log(catalog[key].title, "matches direct Mazat exports in", Object.keys(looks).length, "colors");
 }
 function testAnchor(guide, bytes) {
   // The start of the free tail and the elastic must share the same bone.
@@ -52,6 +52,66 @@ function testAnchor(guide, bytes) {
   }
   assert.ok(locked > 12 && loose > 100, "Incomplete tie or free fall");
 }
+// The braid and its roll, the fringe fastening, and the fitted caps
+// must remain attached to the head while the free ends can move.
+function testBinding(guide, m, geo) {
+  const { doc: d } = m;
+  const node = d.nodes.find((n) => n.name === "Hair" && n.skin != null);
+  const bones = d.skins[node.skin].joints.map((j) => d.nodes[j].name);
+  const head = bones.indexOf("J_Bip_C_Head");
+  assert.ok(head >= 0);
+  const { WEIGHTS_0: w, JOINTS_0: j } = geo;
+  assert.equal(j.length, (guide.pos.length / 3) * 4);
+  let fixed = 0,
+    free = 0;
+  for (const { start, stride, length, ink, name } of guide.parts) {
+    for (let i = start; i < start + stride * length; i += 3) {
+      let sum = 0,
+        share = 0;
+      for (let a = (i / 3) * 4; a < (i / 3) * 4 + 4; a++) {
+        assert.ok(w[a] >= 0 && w[a] <= 1 && j[a] < bones.length);
+        sum += w[a];
+        if (j[a] === head) share += w[a];
+      }
+      assert.ok(Math.abs(1 - sum) < 1e-4, "Unnormalized skinning on " + name);
+      if (ink.static) {
+        assert.ok(share > 0.9999, "Unexpected spring on " + name);
+        fixed++;
+      } else if (share < 0.95) free++;
+    }
+  }
+  assert.ok(fixed > 100 && free > 100, "Missing static anchor or loose ends");
+}
+if (roundTwo) {
+  const { draft, ranges } = await import("./salon/index.mjs");
+  assert.throws(() => draft("other"), /Unknown/);
+  for (const name of cuts) {
+    const limits = Object.entries(ranges[name]);
+    assert.throws(() => draft(name, { invalid: 1 }), /Invalid/);
+    for (const [key, [lo, hi]] of limits)
+      for (const val of [NaN, Infinity, lo - 0.01, hi + 0.01, "0.2"])
+        assert.throws(() => draft(name, { [key]: val }), /Invalid/);
+    const base = draft(name).h;
+    for (let i = 0; i < 2 ** limits.length; i++) {
+      const params = Object.fromEntries(limits.map(([key, v], j) => [key, v[(i >> j) & 1]]));
+      const { h } = draft(name, params);
+      assert.ok(h.pos.every(Number.isFinite) && h.nor.every(Number.isFinite));
+      assert.equal(h.pos.length, base.pos.length);
+      // Hair.surface can choose the shorter diagonal after a change.
+      // Check the same four corners on every quad, allowing either split.
+      assert.equal(h.faces.length, base.faces.length);
+      for (let q = 0; q < h.faces.length; q += 6) {
+        if (h.faces.slice(q, q + 6).every((v, j) => v === base.faces[q + j])) continue;
+        assert.deepEqual(
+          new Set(h.faces.slice(q, q + 6)),
+          new Set(base.faces.slice(q, q + 6)),
+          "Quad changed on " + name,
+        );
+      }
+    }
+  }
+  console.log("All control limits and corner combinations verified");
+}
 for (const key of cuts) {
   const id = stem(key, true);
   const guide = groom(key);
@@ -77,8 +137,9 @@ for (const key of cuts) {
         key + " differs by hair color on " + name,
       );
     if (key === "pony" || key === "braid") testAnchor(guide, bytes);
+    if (roundTwo) testBinding(guide, m, geo);
   }
-  console.log(catalog[key].title, "checked across four colors and VRM");
+  console.log(catalog[key].title, "checked across", Object.keys(looks).length, "colors and VRM");
 }
 assert.throws(() => arrangement("pony", { pin: 4000 }), /Invalid/);
 assert.throws(() => arrangement("bun", { pin: NaN }), /Invalid/);
@@ -89,7 +150,7 @@ for (const lab of [false, true])
     const id = stem(key, lab),
       mp4 = resolve(out, "gallery", "motion", id + ".mp4");
     assert.ok(motion(id).peakSampleMm > 0);
-    if (lab && key !== "bun") assert.ok(motion(id).lowerSampleMm > 0);
+    if (lab && longCuts.has(key)) assert.ok(motion(id).lowerSampleMm > 0);
     const info = JSON.parse(
       execFileSync(
         "ffprobe",

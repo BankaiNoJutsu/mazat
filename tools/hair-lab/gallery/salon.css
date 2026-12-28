@@ -1,0 +1,266 @@
+/* The third panel is a still. Keep captions away from the crowns and
+   leave two full portraits on small screens. */
+#work:not([data-layout="all"]):not([data-layout="refs"]) #muse,
+#work[data-layout="refs"] #stock {
+  display: none;
+}
+#work[data-layout="refs"] #muse {
+  order: -1;
+}
+#work[data-layout="all"] #frames {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+#work:is([data-layout="all"], [data-layout="refs"], [data-layout="both"]) .panel,
+.demonstration figure {
+  display: flex;
+  flex-direction: column;
+  aspect-ratio: auto;
+  background: #282831;
+}
+#work:is([data-layout="all"], [data-layout="refs"], [data-layout="both"]) .panel :is(img, video) {
+  height: auto;
+  aspect-ratio: 8/9;
+}
+#work #muse img {
+  background: #434453;
+}
+#work:is([data-layout="all"], [data-layout="refs"], [data-layout="both"]) .panel figcaption,
+.demonstration figcaption {
+  position: static;
+  order: -1;
+  justify-content: center;
+  min-height: 36px;
+  padding: 0 5px;
+  line-height: 1.2;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  background: #25252e;
+}
+#work #study.panel figcaption,
+.demonstration figure:nth-child(2) figcaption {
+  background: #302927;
+  color: #f7cc94;
+}
+#work #muse.panel figcaption {
+  background: #272a38;
+  pointer-events: auto;
+}
+#plate {
+  font: inherit;
+  color: #cccdf7;
+  gap: 7px;
+  min-height: 32px;
+  padding: 0 3px;
+  width: 100%;
+}
+#plate svg,
+#see-ref svg {
+  width: 13px;
+  height: 13px;
+}
+#see-ref {
+  font-size: 12px;
+  padding: 0 0;
+  min-height: 27px;
+  color: #c7cef9;
+  font-weight: 550;
+  gap: 6px;
+  margin: 6px 14px 0 0;
+}
+#see-ref:hover {
+  background: transparent;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+#mode button {
+  padding: 0 12px;
+}
+#mode svg {
+  display: none;
+}
+#references {
+  width: min(640px, 94vw);
+}
+#plate-tools {
+  margin: 16px 0 10px;
+}
+#ref-angle {
+  font-size: 14px;
+  font-weight: 540;
+}
+#ref-photo {
+  display: block;
+  width: 100%;
+  height: min(50svh, 555px, calc(90vw - 34px));
+  object-fit: contain;
+  border-radius: 11px;
+  background: #434453;
+}
+#plates {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  margin: 12px 0 14px;
+}
+#plates button {
+  padding: 0;
+  min-height: 0;
+  aspect-ratio: 1;
+  min-width: 0;
+  border: 1px solid transparent;
+  overflow: hidden;
+}
+#plates button[aria-pressed="true"] {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 0.75px var(--gold);
+}
+#plates img {
+  width: 100%;
+}
+#use-plate {
+  width: 100%;
+  min-height: 40px;
+}
+#references .fine {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 12px;
+}
+.supplement {
+  display: flex;
+  gap: 8px;
+}
+.supplement img {
+  width: calc(50% - 4px);
+  border-radius: 8px;
+  object-fit: cover;
+}
+#testname {
+  margin: 15px 0 10px;
+}
+#probe {
+  margin-bottom: 8px;
+}
+#probe button,
+#probe-view button,
+#gear-view button {
+  padding: 4px 7px;
+  white-space: normal;
+  line-height: 1.25;
+  font-size: 12px;
+}
+#probe-view {
+  margin: 8px 0;
+}
+#checks img {
+  aspect-ratio: 360/404;
+  object-fit: contain;
+}
+#checks figcaption {
+  background: #16161ccf;
+}
+.demonstration img {
+  aspect-ratio: 8/9;
+}
+@media (min-width: 941px) {
+  body:not(.expanded) #work:is([data-layout="both"], [data-layout="refs"]) {
+    max-width: max(560px, calc((100svh - 323px) * 1.77));
+    margin-inline: auto;
+  }
+}
+body.expanded #work[data-layout="all"] > * {
+  width: min(100%, calc((100svh - 236px) * 2.65));
+}
+@media (max-width: 1200px) {
+  #mode button {
+    padding-inline: 8px;
+  }
+  .hint {
+    display: none;
+  }
+  #enlarge {
+    margin-left: auto;
+  }
+  #swatches {
+    gap: 2px;
+  }
+}
+@media (max-width: 640px) {
+  #mode button {
+    padding: 0 4px;
+    font-size: 11.5px;
+  }
+  #work:is([data-layout="refs"], [data-layout="both"]) .panel figcaption,
+  .demonstration figcaption {
+    min-height: 26px;
+    padding: 0 3px;
+    font-size: 10.5px;
+  }
+  #plate {
+    min-height: 26px;
+    gap: 4px;
+    padding: 0 1px;
+  }
+  #plate svg {
+    width: 11px;
+    height: 11px;
+  }
+  #plates {
+    gap: 4px;
+  }
+  #plates button {
+    border-radius: 7px;
+  }
+  #probe button,
+  #probe-view button,
+  #gear-view button {
+    padding: 4px;
+    font-size: 11px;
+  }
+  #ref-info {
+    font-size: 12.5px;
+  }
+  #ref-photo {
+    height: min(48svh, calc(94vw - 36px));
+  }
+  #checks figcaption {
+    font-size: 10px;
+  }
+  #swatches {
+    gap: 4px;
+  }
+  #see-ref,
+  #variant {
+    min-height: 32px;
+  }
+}
+@media (max-width: 374px) {
+  #mode button {
+    font-size: 10.5px;
+    padding-inline: 2px;
+  }
+  #plate svg {
+    display: none;
+  }
+  #plate {
+    font-size: 10px;
+  }
+  #swatches {
+    gap: 1px;
+  }
+  #swatches button {
+    width: 27px;
+  }
+  .colors {
+    gap: 5px;
+  }
+  #see-ref {
+    margin-right: 8px;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  body.expanded #work:is([data-layout="refs"], [data-layout="both"]) #frames {
+    max-width: calc((100svh - 110px) * 1.75);
+  }
+}

@@ -3,10 +3,10 @@ import { createServer } from "vite";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { mkdirSync, writeFileSync } from "node:fs";
-import { catalog, cuts, controls, looks, stem } from "./cases.mjs";
+import { roundTwo, labPath, catalog, cuts, controls, looks, stem } from "./cases.mjs";
 
 export const base = fileURLToPath(new URL("../../", import.meta.url));
-export const folder = resolve(base, "exports/hair-lab");
+export const folder = resolve(base, labPath);
 export async function stage(fn) {
   const server = await createServer({
     root: base,
@@ -28,7 +28,9 @@ export async function stage(fn) {
     page.on("console", (m) => {
       if (m.type() === "error") console.error(m.text().slice(0, 1000));
     });
-    await page.goto(server.resolvedUrls.local[0] + "tools/hair-lab/stage.html");
+    await page.goto(
+      server.resolvedUrls.local[0] + "tools/hair-lab/stage.html?collection=" + labPath.split("/")[1],
+    );
     await page.waitForFunction(() => !!window.study);
     await fn(async (method, params) => page.evaluate(async ([k, p]) => window.study[k](p), [method, params]));
   } finally {
@@ -52,10 +54,25 @@ export const detail = [
   { az: 180, pitch: 42, mode: "top" },
   { az: 180, pitch: -32, mode: "nape" },
 ];
+// Camera turns from the seven stills in the second reference board.
+// Its view matrix rotates the model. Orbit the camera with the inverse
+// yaw here. Use the reference pitch, including the *front* crown view.
+export const plates = [
+  [0, 0],
+  [39, 4],
+  [89, 1],
+  [-89, 1],
+  [180, 4],
+  [0, 86],
+  [144, 26],
+];
+const matched = (zoom) =>
+  plates.map(([az, pitch], i) => (i === 5 ? { az, pitch, mode: "top" } : (zoom ? close : full)(az, pitch)));
 export const angles = [
   ...Array.from({ length: 24 }, (_, i) => full(i * 15)),
   ...Array.from({ length: 24 }, (_, i) => close(i * 15)),
   ...detail.slice(8),
+  ...(roundTwo ? [...matched(false), ...matched(true)] : []),
 ];
 const check = [
   close(0),
@@ -102,8 +119,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       const info = await run("load", { id, width: w, height: Math.round(w * 1.125), ss: 2 });
       if (test) save(resolve(dest, id + ".png"), await run("proof", { views: check, cols: 4 }));
       else
-        for (const [k, view] of angles.entries())
+        for (const [k, view] of angles.entries()) {
+          if (roundTwo && args.includes("--plates") && k < 52) continue;
           save(resolve(dest, id + "-" + k + ".webp"), await run("frame", view));
+        }
       console.log(
         info.model,
         info.head.map((v) => v.toFixed(3)).join("/"),

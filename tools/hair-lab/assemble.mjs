@@ -1,5 +1,5 @@
-import { catalog, controls, cuts, looks, stem } from "./cases.mjs";
-import { angles, base, folder } from "./render.mjs";
+import { roundTwo, catalog, controls, cuts, looks, stem } from "./cases.mjs";
+import { angles, base, folder, plates } from "./render.mjs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { existsSync, statSync, readFileSync, writeFileSync, mkdirSync, copyFileSync } from "node:fs";
@@ -12,7 +12,32 @@ function present(...parts) {
   return p;
 }
 const checks = { cap: "Cap & fleece", gear: "Helmet & armor", pack: "Rucksack", hood: "Ghillie hood" };
-const revision = "pilot-01";
+const revision = roundTwo ? "salon-02" : "pilot-01";
+const studyData = {};
+if (roundTwo) {
+  const { details } = await import("./salon/experiments.mjs");
+  studyData.details = details;
+  studyData.plates = plates;
+  for (const [k, c] of Object.entries(catalog)) {
+    Object.assign(details[k], { plate: c.plate, pigment: c.pigment, muse: c.muse });
+  }
+  // Keep the optional stills in an external review directory. No
+  // paths, meshes or texture sources go into the gallery manifest.
+  const repo = process.env.MAZAT_HAIR_REFS;
+  studyData.hasRefs = !!repo;
+  if (repo) {
+    const refs = resolve(dest, "refs");
+    mkdirSync(refs, { recursive: true });
+    for (const { file } of Object.values(details))
+      for (const scale of ["", "c"])
+        for (let n = 0; n < 7; n++) {
+          const shot = file + "-" + scale + n + ".webp";
+          copyFileSync(present(repo, "Phone", "refs", shot), resolve(refs, shot));
+        }
+    for (const shot of ["Welt0.jpg", "Welt2.jpg"])
+      copyFileSync(present(repo, "study", shot), resolve(refs, shot));
+  }
+}
 for (const dir of ["thumbs", "method"]) mkdirSync(resolve(dest, dir), { recursive: true });
 for (const pilot of [false, true])
   for (const k of pilot ? cuts : controls) {
@@ -35,16 +60,45 @@ function webp(input, filter, output) {
   );
 }
 for (const k of cuts) {
-  const thumb = { waves: 2, pony: 8, braid: 10, bun: 15 }[k];
-  webp(present(dest, "shots", stem(k, true) + "-" + thumb + ".webp"), "scale=288:-2", "thumbs/" + k);
+  const thumb = roundTwo ? 59 + catalog[k].plate : { waves: 2, pony: 8, braid: 10, bun: 15 }[k];
+  webp(
+    present(dest, "shots", stem(k, true, roundTwo ? "studio" : "honey") + "-" + thumb + ".webp"),
+    "scale=288:-2",
+    "thumbs/" + k,
+  );
   for (const [i, g] of Object.keys(checks).entries()) {
     const input = present(folder, "gear", "check-" + k + "-" + g + ".png");
-    webp(input, "crop=360:404:" + [0, 360, 720, 0][i] + ":0", "method/" + k + "-" + g);
+    if (roundTwo) {
+      for (let j = 0; j < 4; j++)
+        webp(input, "crop=360:404:" + j * 360 + ":0", "method/" + k + "-" + g + (j ? "-" + j : ""));
+    } else webp(input, "crop=360:404:" + [0, 360, 720, 0][i] + ":0", "method/" + k + "-" + g);
   }
-  for (const prefix of ["option", "study"]) present(dest, "method", prefix + "-" + k + ".webp");
+  if (roundTwo) {
+    for (const [control, , , , angles, scale] of studyData.details[k].probes)
+      for (const n of angles)
+        present(
+          dest,
+          "method",
+          "option-" + k + "-" + control + "-" + (n >= 48 || scale === "full" ? n : 24 + n) + ".webp",
+        );
+  } else for (const prefix of ["option", "study"]) present(dest, "method", prefix + "-" + k + ".webp");
 }
 for (const file of ["index.html", "review.js", "feedback.js", "review.css"]) {
   copyFileSync(fileURLToPath(new URL("./gallery/" + file, import.meta.url)), resolve(dest, file));
+}
+if (roundTwo) {
+  for (const f of ["salon.js", "salon.css"])
+    copyFileSync(fileURLToPath(new URL("./gallery/" + f, import.meta.url)), resolve(dest, f));
+  const html = resolve(dest, "index.html");
+  writeFileSync(
+    html,
+    readFileSync(html, "utf8")
+      .replace("<title>Mazat · Hair lab</title>", "<title>Mazat · Hair lab 02</title>")
+      .replace(
+        '<script defer src="review.js">',
+        '<link rel="stylesheet" href="salon.css" />\n    <script defer src="salon.js"></script>\n    <script defer src="review.js">',
+      ),
+  );
 }
 for (const [src, file] of [
   ["src/marks/fawn.svg", "fawn.svg"],
@@ -53,8 +107,11 @@ for (const [src, file] of [
 ])
   copyFileSync(resolve(base, src), resolve(dest, file));
 const data = {
+  ...studyData,
   revision,
-  catalog: Object.fromEntries(Object.entries(catalog).map(([k, { title, source }]) => [k, { title, source }])),
+  catalog: Object.fromEntries(
+    Object.entries(catalog).map(([k, { title, source }]) => [k, { title, source }]),
+  ),
   cuts,
   looks,
   checks,

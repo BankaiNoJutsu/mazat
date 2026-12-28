@@ -5,14 +5,14 @@ import { fileURLToPath } from "node:url";
 import { compose } from "../../src/compose.js";
 import { detailedStarter } from "../../src/catalog.js";
 import { detailedHairReport, packAvatar, readAvatar } from "../../src/avatar.js";
-import { catalog, looks, cuts, controls, stem } from "./cases.mjs";
+import { roundTwo, labPath, catalog, looks, cuts, controls, stem } from "./cases.mjs";
 import { stream } from "../../src/fit.js";
 
 export const base = fileURLToPath(new URL("../../", import.meta.url));
-export const out = resolve(base, "exports/hair-lab");
+export const out = resolve(base, labPath);
 export const load = async (path) => new Uint8Array(readFileSync(resolve(base, "public/library", path)));
 export const lib = JSON.parse(new TextDecoder().decode(await load("index.json")));
-export function character(key, tone = "honey", male = false) {
+export function character(key, tone = "honey", male = catalog[key].male || false) {
   const c = catalog[key],
     dye = looks[tone];
   const p = detailedStarter(male ? "Rimor" : "Yvette-Proto");
@@ -20,7 +20,20 @@ export function character(key, tone = "honey", male = false) {
   p.locks = { AllHair: c.base };
   p.hair = dye.hair;
   p.browColor = "hair";
-  Object.assign(p.detailed, { tips: dye.tips || "", reach: dye.reach ?? 0.6, saturation: dye.saturation ?? 0 });
+  Object.assign(p.detailed, {
+    tips: dye.tips || "",
+    reach: dye.reach ?? 0.6,
+    saturation: dye.saturation ?? 0,
+  });
+  if (roundTwo && key === "sweep") p.tints["InnerTop-003.layer"] = "#273147";
+  // Dye the base material of the two fixed probe rigs. Stock and
+  // experimental renders share the same settings, including tips.
+  if (roundTwo && tone === "studio") {
+    p.tints[male ? 15 : 22] = c.pigment;
+    // "hair" follows the base swatch, even if a material override
+    // changes the visible pigment. Pair it with an explicit brow tint.
+    p.browColor = c.brows;
+  }
   if (!male) {
     Object.assign(p.detailed, {
       eye: "almond",

@@ -4,6 +4,10 @@ import * as T from "three";
 import { VRMUtils } from "@pixiv/three-vrm";
 import { loadMazat, studioPass } from "../../src/integration/loader.mjs";
 
+const modelPath =
+  new URLSearchParams(location.search).get("collection") === "hair-lab-02"
+    ? "/exports/hair-lab-02/vrm/"
+    : "/exports/hair-lab/vrm/";
 const out = document.createElement("canvas");
 const ctx = out.getContext("2d", { alpha: false });
 const renderer = new T.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -47,7 +51,7 @@ async function load({ id, width, height, ss = 2 }) {
   renderer.setSize(width * ss, height * ss, false);
   out.width = width;
   out.height = height;
-  const { vrm, lights } = await loadMazat(id, "/exports/hair-lab/vrm/");
+  const { vrm, lights } = await loadMazat(id, modelPath);
   scene.add(vrm.scene, ...lights);
   const pass = studioPass(renderer, scene, vrm, lights[1]);
   if (!pass || !vrm.springBoneManager) throw Error("Missing AAA Anime pass or springs");
@@ -85,34 +89,47 @@ function aim({ az = 0, pitch = 0, mode = "full", time = 0, step = 0, focus }) {
       vrm.update(step / 2);
     }
   } else if (time === 0) reset();
-  const bun = id.includes("-bun-");
+  // Only the second field names a cut. An edit can be called “sweep” on a bun.
+  const cut = id.split("-")[1];
+  const bun = cut === "bun" || cut === "coronet";
+  const above = cut === "sweep" || cut === "bob";
   const [y, z, scale] =
     focus ||
-    (mode === "part"
-      ? bun
-        ? [1.456, -0.052, 0.39]
-        : [1.46, -0.022, 0.355]
-      : mode === "top"
+    (cut === "fringe" && mode === "full"
+      ? [1.258, -0.03, 0.73]
+      : mode === "part"
         ? bun
-          ? [1.456, -0.058, 0.406]
-          : [1.462, -0.04, 0.369]
-        : mode === "head"
+          ? [1.456, -0.052, 0.39]
+          : [1.46, -0.022, 0.355]
+        : mode === "top"
           ? bun
-            ? [1.433, -0.048, 0.39]
-            : [1.43, -0.024, 0.352]
-          : mode === "nape"
+            ? [1.456, -0.058, 0.406]
+            : [1.462, -0.04, 0.369]
+          : mode === "head"
             ? bun
-              ? [1.425, -0.051, 0.429]
-              : [1.384, -0.038, 0.382]
-            : bun
-              ? [1.406, -0.04, 0.446]
-              : [1.309, -0.03, 0.605]);
+              ? [1.433, -0.048, 0.39]
+              : [1.43, -0.024, 0.352]
+            : mode === "nape"
+              ? bun
+                ? [1.425, -0.051, 0.429]
+                : [1.384, -0.038, 0.382]
+              : bun
+                ? [1.406, -0.04, 0.446]
+                : above
+                  ? [1.387, -0.023, 0.433]
+                  : [1.309, -0.03, 0.605]);
+  const man = !focus && cut === "sweep";
+  const target = man ? 0.1196 + (y - 0.04997) * 1.12 : y;
   const a = radians(az),
     b = radians(pitch),
-    d = (0.5 * scale) / Math.tan(radians(camera.fov) / 2);
+    d = (0.5 * scale * (man ? 1.12 : 1)) / Math.tan(radians(camera.fov) / 2);
   camera.aspect = out.width / out.height;
-  camera.position.set(d * Math.sin(a) * Math.cos(b), y + d * Math.sin(b), z + d * Math.cos(a) * Math.cos(b));
-  camera.lookAt(0, y, z);
+  camera.position.set(
+    d * Math.sin(a) * Math.cos(b),
+    target + d * Math.sin(b),
+    z + d * Math.cos(a) * Math.cos(b),
+  );
+  camera.lookAt(0, target, z);
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld(true);
 }
@@ -205,4 +222,37 @@ function displacement() {
   vrm.scene.updateMatrixWorld(true);
   return { peak: 1000 * peak, fall: 1000 * fall };
 }
-window.study = { load, frame, proof, inspect, measure, displacement };
+// One paired sheet per trial. Keep both portraits at the same resolution
+// and one full avatar in memory, even when the source VRMs are large.
+async function diptych({ ids, views, title }) {
+  const width = 312,
+    height = 351,
+    cols = 3,
+    pad = 14,
+    top = 58;
+  const sheet = document.createElement("canvas");
+  sheet.width = cols * (width * 2 + pad) + pad;
+  sheet.height = top + Math.ceil(views.length / cols) * (height + pad);
+  const c = sheet.getContext("2d");
+  c.fillStyle = "#141419";
+  c.fillRect(0, 0, sheet.width, sheet.height);
+  c.fillStyle = "white";
+  c.font = "600 23px system-ui";
+  c.fillText(title, pad, 37);
+  c.textAlign = "end";
+  c.fillStyle = "#efc28f";
+  c.fillText("Default   /   Edit", sheet.width - pad, 37);
+  for (const [j, id] of ids.entries()) {
+    await load({ id, width, height });
+    for (const [i, view] of views.entries()) {
+      frame(view);
+      c.drawImage(
+        out,
+        pad + (i % cols) * (width * 2 + pad) + width * j,
+        top + Math.floor(i / cols) * (height + pad),
+      );
+    }
+  }
+  return sheet.toDataURL("image/png").split(",")[1];
+}
+window.study = { load, frame, proof, inspect, measure, displacement, diptych };

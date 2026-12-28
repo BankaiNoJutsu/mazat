@@ -1,4 +1,4 @@
-import { catalog, controls, cuts, stem } from "./cases.mjs";
+import { longCuts, catalog, controls, cuts, stem } from "./cases.mjs";
 import { stage, folder } from "./render.mjs";
 import { resolve } from "node:path";
 import { mkdirSync, writeFileSync, renameSync } from "node:fs";
@@ -14,7 +14,11 @@ const fps = 30,
 const width = 720,
   height = 810;
 await stage(async (run) => {
-  for (const study of args.includes("--study") ? [true] : args.includes("--stock") ? [false] : [false, true]) {
+  for (const study of args.includes("--study")
+    ? [true]
+    : args.includes("--stock")
+      ? [false]
+      : [false, true]) {
     for (const key of study ? cuts : controls) {
       if (select.length && !select.includes(key)) continue;
       const id = stem(key, study);
@@ -79,9 +83,15 @@ await stage(async (run) => {
       }
       if ((await done)[0] !== 0) throw Error("FFmpeg failed for " + id);
       if (!Number.isFinite(peak) || peak < 0.01) throw Error("Inactive springs on " + id);
-      if (study && key !== "bun" && !(fall > 0.01)) throw Error("Inactive lower lengths on " + id);
+      if (study && longCuts.has(key) && !(fall > 0.01)) throw Error("Inactive lower lengths on " + id);
       renameSync(tmp, file);
-      const info = { id, frames: count, fps, peakSampleMm: +peak.toFixed(2), lowerSampleMm: +fall.toFixed(2) };
+      const info = {
+        id,
+        frames: count,
+        fps,
+        peakSampleMm: +peak.toFixed(2),
+        lowerSampleMm: +fall.toFixed(2),
+      };
       writeFileSync(resolve(folder, "vrm", id + ".motion.json"), JSON.stringify(info));
       console.log(info);
     }
