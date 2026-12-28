@@ -4,6 +4,7 @@
 // outside the physical surface, so include a small neighbourhood too.
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { address } from "./address.mjs";
 import { draft } from "../salon/index.mjs";
 import { readAvatar } from "../../../src/avatar.js";
 import { stream } from "../../../src/fit.js";
@@ -60,12 +61,13 @@ else
           "The mesh has changed since the gallery was rendered. Use its original checkout and exports.",
         );
       await run("load", { id, width: 800, height: 900, ss: 1 });
-      const section = ([name, index, face]) => {
+      const uv = stream(model, primitive.attributes.TEXCOORD_0);
+      const section = ([name, index, face, , , , x, y]) => {
         if (!name.startsWith("Hair") || indices[face * 3] !== index) return null;
         const part = h.parts.find((p) => p.start <= index * 3 && p.start + p.stride * p.length > index * 3);
         if (!part) return null;
         const row = Math.floor((index * 3 - part.start) / part.stride);
-        return { name: part.name, row, rows: part.n };
+        return { name: part.name, row, rows: part.n, point: address(part, uv, x, y) };
       };
       for (const { view, spot, text } of notes) {
         const x = spot.x * 800,
@@ -99,6 +101,16 @@ else
         );
         if (central) {
           console.log("Hit", central.name, "· row", central.row, "of", central.rows);
+          if (central.point) {
+            const { v, r, inside } = central.point;
+            console.log(
+              "Brush coordinates · along",
+              v.toFixed(4),
+              "across",
+              r.toFixed(4),
+              inside ? "lining" : "outside",
+            );
+          }
           const lock = h.strokes.get(central.name);
           if (lock) {
             if (lock.parent) console.log("Follows", lock.parent);

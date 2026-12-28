@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#141419" />
+    <meta name="robots" content="noindex,nofollow,noarchive" />
+    <title>Mazat · Hair finishes</title>
+    <link rel="icon" href="fawn.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="finish.css" />
+    <script defer src="keys.js"></script>
+    <script defer src="review.js"></script>
+  </head>
+  <body>
+    <svg class="defs" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></symbol>
+      <symbol id="box" viewBox="0 0 24 24"><path d="M6 3h8l5 5v13H5V3zM13 3v6h5M9 13h6m-6 4h4" /></symbol>
+      <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" /></symbol>
+      <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6" /></symbol>
+      <symbol id="play" viewBox="0 0 24 24">
+        <path d="M6 4v16l13-8Z" fill="currentColor" stroke-width="1" />
+      </symbol>
+      <symbol id="pause" viewBox="0 0 24 24"><path d="M7 5v14m10-14v14" stroke-width="5" /></symbol>
+      <symbol id="check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6" /></symbol>
+      <symbol id="zoom" viewBox="0 0 24 24">
+        <circle cx="10" cy="10" r="7" />
+        <path d="m15 15 6 6M7 10h6m-3-3v6" />
+      </symbol>
+      <symbol id="share" viewBox="0 0 24 24"><path d="M5 10v10h14V10M12 4v11M8 7l4-4 4 4" /></symbol>
+    </svg>
+    <main>
+      <header>
+        <a
+          id="lab"
+          href="https://hair-studio-03.mazat-study-b0464cbd2e864a.pages.dev/"
+          aria-label="Back to Hair Lab 03"
+          ><img alt="" src="fawn.svg" width="30" height="30" /><strong>Mazat</strong
+          ><span>Hair Lab 03</span></a
+        >
+        <button class="pill" id="notes">
+          <svg><use href="#box" /></svg>Notes <span id="count"></span>
+        </button>
+      </header>
+      <section id="control">
+        <div class="title">
+          <h1>Hair finishes</h1>
+          <p>Compare the roots, shadows and highlights on each cut.</p>
+        </div>
+        <nav id="cuts" aria-label="Hairstyles"></nav>
+      </section>
+      <section id="workspace">
+        <div id="bar">
+          <div class="tab" id="size" aria-label="Framing">
+            <button data-zoom="close">Close</button><button data-zoom="full">Full</button
+            ><button data-zoom="film">
+              <svg><use href="#play" /></svg>Motion
+            </button>
+          </div>
+          <label id="palette" class="select"
+            ><span id="dot"></span
+            ><select id="dye" aria-label="Hair color"></select
+            ><svg><use href="#down" /></svg
+          ></label>
+          <div id="stepper">
+            <button id="prev" class="square" aria-label="Previous angle">
+              <svg><use href="#arrow" /></svg>
+            </button>
+            <label id="pose" class="select"
+              ><select id="angle" aria-label="View angle"></select
+              ><svg><use href="#down" /></svg
+            ></label>
+            <button id="next" class="square" aria-label="Next angle">
+              <svg><use href="#arrow" /></svg>
+            </button>
+          </div>
+          <label id="refToggle"><input type="checkbox" id="refCheck" checked />Reference</label>
+        </div>
+        <div id="viewer">
+          <div id="images"></div>
+          <div id="movie" hidden>
+            <div id="movie-mask">
+              <video muted playsinline loop preload="none" disablepictureinpicture></video>
+            </div>
+            <div id="movie-names"></div>
+          </div>
+          <div id="loading" hidden>Loading</div>
+          <button id="retry" hidden>Tap to retry</button>
+        </div>
+        <div id="film" hidden>
+          <button id="run" class="square" aria-label="Play">
+            <svg><use href="#play" /></svg>
+          </button>
+          <input type="range" min="0" max="119" step="1" value="0" id="timeline" aria-label="Motion frame" />
+          <output id="clock">0.00s</output>
+        </div>
+        <div id="switcher" class="tab" aria-label="Compare hair finishes"></div>
+        <div class="caption">
+          <p id="helper"></p>
+          <p id="context" aria-live="polite"></p>
+        </div>
+        <div class="meta">
+          <div id="rate">
+            <div class="row">
+              <h2 id="choice">Your pick</h2>
+              <span id="saved" role="status"></span>
+            </div>
+            <div id="pick" class="tab" aria-label="Your pick"></div>
+            <div class="row location">
+              <label class="target"
+                >Note on
+                <select id="note-for" aria-label="Note applies to"></select></label
+              ><label for="comment" id="remark" hidden></label><span id="position"></span>
+            </div>
+            <textarea
+              rows="2"
+              id="comment"
+              maxlength="3000"
+              placeholder="What stands out on this view?"
+            ></textarea>
+          </div>
+          <div id="treatment">
+            <h2>What changed</h2>
+            <dl>
+              <dt>Lab 03</dt>
+              <dd>The sculpted cut with its original band of reflected light.</dd>
+              <dt>Matte</dt>
+              <dd>Shadows follow the turn of each lock. The roots share a continuous color.</dd>
+              <dt>Satin</dt>
+              <dd>The same paint with small highlights on selected locks.</dd>
+            </dl>
+            <p>
+              All three use the same mesh, dye settings, light rig and outline. The ZZZ stills have their own
+              lighting and proportions.
+            </p>
+          </div>
+        </div>
+      </section>
+      <footer>
+        <a id="return" href="https://hair-studio-03.mazat-study-b0464cbd2e864a.pages.dev/"
+          >Compare with the current Mazat cut <svg><use href="#arrow" /></svg></a
+        ><span>Internal study · No changes to the editor</span>
+      </footer>
+    </main>
+    <dialog id="enlarge" aria-label="Enlarged view">
+      <div class="row">
+        <h2 id="large-name"></h2>
+        <button class="square" data-close aria-label="Close enlarged image">
+          <svg><use href="#close" /></svg>
+        </button>
+      </div>
+      <div id="large-image"><img draggable="false" alt="" /></div>
+      <div id="choose" class="tab" aria-label="Choose enlarged version"></div>
+      <p>Tap to zoom. Drag to inspect.</p>
+    </dialog>
+    <dialog id="report" aria-label="Review notes">
+      <div class="row">
+        <h2>Review notes</h2>
+        <button class="square" data-close aria-label="Close notes">
+          <svg><use href="#close" /></svg>
+        </button>
+      </div>
+      <p id="privacy">Your notes stay in this browser. Copy them or save a file to share.</p>
+      <div id="list"></div>
+      <div id="actions">
+        <button id="copy" class="pill">Copy notes</button
+        ><button id="save" class="pill">
+          <svg><use href="#share" /></svg>Save JSON
+        </button>
+      </div>
+      <div id="copied" role="status"></div>
+      <textarea id="manual" aria-label="Copy notes manually" readonly hidden rows="8"></textarea>
+    </dialog>
+  </body>
+</html>

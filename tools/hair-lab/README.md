@@ -44,6 +44,25 @@ node tools/hair-lab/strands/locate.mjs curve 60 .439 .444
 - `strands/lock.mjs` sweeps the broad face and its narrow return over the guide. The brush limits compression at tight bends and checks the sampled sections for edges that would run backwards. `seat.mjs` drapes selected locks over existing surfaces while leaving the ends free. `bundle.mjs` groups several locks on one moving oval path. `pigment.mjs` draws tone and dye boundaries in the same coordinates as the shaped ridge.
 - `strands/test.mjs` checks triangle winding on the front of each sculpted lock for default cuts, limit combinations, gallery edits and two local edit extremes on each featured lock. These checks cover the authored surface before fitting. They cannot prove that arbitrary poses, parameter combinations or neighbouring pieces will never intersect.
 
+### Finish comparison
+
+Build Study 03 once, then run this separate experiment in the same checkout. Keep its gallery and VRMs in place. The commands read them without changing the original cuts.
+
+```powershell
+$env:MAZAT_HAIR_STUDY = "03"
+node tools/hair-lab/finish/export.mjs
+node tools/hair-lab/finish/shots.mjs
+node tools/hair-lab/finish/motion.mjs
+node tools/hair-lab/finish/package.mjs
+node tools/hair-lab/finish/test.mjs --webkit
+```
+
+Open `exports/hair-lab-03/finish/index.html`. Compare **Lab 03**, **Matte** and **Satin** at seven angles in both framings. References come from the same four local still sets. Each cut has one synchronized **Motion** clip showing the Accent swatch. Scrubbing pauses it. Switching finishes on a phone preserves the frame. Notes are local to this comparison and can bookmark a frame or a still. Use **Notes** to export them.
+
+- `strands/locate.mjs` reports coordinates on the lock at the hit. The transverse coordinate `r` respects the side of the face and `v` runs from root to tip. The scalp has a separate polar chart.
+- `finish/strokes.mjs` stores curves for selected locks. `finish/paint.mjs` draws pigment and reflected light into the export maps. Both new treatments use the same paint and color-dependent rim gain. Satin adds short glints. No per-frame shader changes are needed.
+- The export check compares each experiment with its control, including the mesh, skin, normals, outlines and spring setup. The still renderer also checks that the only difference between Matte and Satin is the hair reflection map. Use matching keys and swatches on the first two commands for a partial rebuild, such as `shag inlay`. Rebuild the motion for that cut after an Accent change.
+
 ## Study 02 · Four cuts
 
 Use this study to compare each original cut with the same cut in your checkout of Mazat. Both sides use real VRM exports, the AAA Anime shader, the same rig, light, pose, camera and dye settings. **Studio** pairs a different hair and brow color for each cut. **Honey**, **Ink**, **Pearl** and **Dusk** make it easier to compare materials across cuts. **Motion** uses Honey.

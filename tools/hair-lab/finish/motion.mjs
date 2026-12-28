@@ -1,0 +1,147 @@
+// One silent movie contains all three passes. Cropping it to the selected
+// column gives an exact frame match on a phone, including during scrubbing.
+import { spawn, execFileSync } from "node:child_process";
+import { once } from "node:events";
+import { mkdirSync, renameSync } from "node:fs";
+import { resolve } from "node:path";
+import assert from "node:assert/strict";
+import { cuts, lockStudy } from "../cases.mjs";
+import { stage, folder } from "../render.mjs";
+import { samples } from "./export.mjs";
+
+const width = 640,
+  height = 720,
+  fps = 30,
+  frames = 4 * fps;
+const temp = resolve(folder, "light-takes"),
+  target = resolve(folder, "finish", "motion");
+const args = process.argv.slice(2);
+assert.ok(lockStudy && args.every((x) => cuts.includes(x) || x === "--proof"));
+for (const dir of [temp, target]) mkdirSync(dir, { recursive: true });
+const portrait = {
+  shag: [1.676, -0.025, 0.433],
+  layers: [1.444, -0.025, 0.392],
+  curve: [1.414, -0.024, 0.37],
+  tails: [1.433, -0.036, 0.43],
+};
+const angles = Array.from({ length: frames }, (_, i) => {
+  const t = i / fps,
+    phase = (Math.PI * 2 * i) / frames;
+  return {
+    mode: "head",
+    az: -18 * Math.sin(phase),
+    pitch: 2 + 5.5 * (1 - Math.cos(phase)),
+    file: "png",
+    time: t,
+    step: i ? 1 / fps : 0,
+  };
+});
+const chosen = cuts.filter((x) => args.includes(x));
+const keyframes = angles.filter((_, i) => i % 10 === 0);
+const opts = ["-nostdin", "-loglevel", "error", "-y", "-hide_banner"];
+const runEncoder = (args) =>
+  spawn("ffmpeg", [...opts, ...args], { stdio: ["pipe", "ignore", "inherit"], windowsHide: true });
+async function render(run, id) {
+  const file = resolve(temp, id + ".mp4");
+  await run("load", { id, width, height, ss: 2 });
+  const encoder = runEncoder([
+    "-f",
+    "image2pipe",
+    "-vcodec",
+    "png",
+    "-framerate",
+    String(fps),
+    "-i",
+    "pipe:0",
+    "-an",
+    "-c:v",
+    "libx264",
+    "-threads",
+    "4",
+    "-crf",
+    "0",
+    "-preset",
+    "ultrafast",
+    "-pix_fmt",
+    "yuv444p",
+    file,
+  ]);
+  const done = once(encoder, "exit");
+  let peak = 0;
+  try {
+    for (const [i, v] of angles.entries()) {
+      const frame = await run("frame", v);
+      if (i % 10 === 0) {
+        const { peak: motion } = await run("displacement");
+        peak = Math.max(peak, motion);
+      }
+      if (!encoder.stdin.write(Buffer.from(frame, "base64"))) await once(encoder.stdin, "drain");
+    }
+  } finally {
+    encoder.stdin.end();
+  }
+  assert.equal((await done)[0], 0, "Frame encoding failed");
+  assert.ok(peak > 0.01, "Missing hair motion");
+  return { file, peak };
+}
+await stage(async (run) => {
+  for (const cut of chosen.length ? chosen : cuts) {
+    for (const view of angles) view.focus = portrait[cut];
+    const id = "satin-" + cut + "-inlay";
+    await run("load", { id, width, height, ss: 1 });
+    const check = await run("measure", { views: angles, stride: 1 });
+    const top = Math.max(...check.map((b) => b[3]));
+    console.log(cut, "closest to top", (0.5 * (1 - top) * 100).toFixed(1) + "%");
+    if (args.includes("--proof")) {
+      await run("load", { id, width: 236, height: 266, ss: 2 });
+      const proof = await run("proof", { views: keyframes, cols: 4 });
+      const { writeFileSync } = await import("node:fs");
+      writeFileSync(resolve(temp, cut + ".png"), Buffer.from(proof, "base64"));
+      continue;
+    }
+    assert.ok(top < 0.95, "Reframe top of " + cut);
+    const clips = [];
+    for (const kind of samples) clips.push(await render(run, [kind, cut, "inlay"].join("-")));
+    assert.ok(
+      clips.every((c) => Math.abs(c.peak - clips[0].peak) < 1e-5),
+      "The clips cannot share a pose",
+    );
+    const strip = resolve(temp, cut + ".mp4");
+    execFileSync(
+      "ffmpeg",
+      [
+        ...opts,
+        ...clips.flatMap((c) => ["-i", c.file]),
+        "-filter_complex",
+        "hstack=inputs=3,format=yuv420p",
+        "-an",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "medium",
+        "-threads",
+        "6",
+        "-crf",
+        "14",
+        "-g",
+        "15",
+        "-movflags",
+        "+faststart",
+        strip,
+      ],
+      { windowsHide: true },
+    );
+    const meta = JSON.parse(
+      execFileSync("ffprobe", ["-v", "error", "-of", "json", "-show_streams", strip], { windowsHide: true }),
+    );
+    assert.equal(meta.streams.length, 1);
+    const stream = meta.streams[0];
+    assert.equal(stream.codec_name, "h264");
+    assert.equal(stream.width, 3 * width);
+    assert.equal(stream.height, height);
+    assert.equal(+stream.nb_frames, frames);
+    assert.equal(+stream.duration, 4);
+    renameSync(strip, resolve(target, cut + ".mp4"));
+    console.log(cut, frames, "synced frames", clips[0].peak.toFixed(3), "mm sample");
+  }
+});

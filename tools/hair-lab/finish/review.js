@@ -1,0 +1,627 @@
+(() => {
+  const { cuts, dyes, samples } = window.FINISHES;
+  const ref = "ref",
+    items = [...samples, ref],
+    types = ["close", "full", "film"],
+    keys = Object.keys(cuts);
+  const names = { study: "Lab 03", matte: "Matte", satin: "Satin", ref: "Reference" };
+  const views = ["Front", "Turn", "Right", "Left", "Back", "Crown", "High back"];
+  const tint = {
+    curve: "linear-gradient(130deg,#474659 55%,#e53d6d 55%)",
+    shag: "linear-gradient(130deg,#244154 55%,#93dcec 55%)",
+    layers: "linear-gradient(130deg,#c7bfeb 55%,white 55%)",
+    tails: "linear-gradient(130deg,#ffabbc 55%,#7ceed5 55%)",
+  };
+  const palette = {
+    ink: "#262533",
+    pearl: "#ebe6f7",
+    honey: "#d99d80",
+    dusk: "linear-gradient(135deg,#4a109c,#da729d)",
+  };
+  const $ = (id) => document.getElementById(id),
+    q = (s) => document.querySelector(s),
+    phone = matchMedia("(max-width:899px)");
+  const img = $("images"),
+    viewer = $("viewer"),
+    video = q("video"),
+    large = $("enlarge"),
+    report = $("report"),
+    text = $("comment");
+  const svg = (id) => '<svg aria-hidden="true"><use href="#' + id + '"/></svg>';
+  const btn = (root, label, fn) => {
+    const b = document.createElement("button");
+    b.textContent = label;
+    b.onclick = fn;
+    $(root).append(b);
+    return b;
+  };
+  const pressed = (el, v) => el.setAttribute("aria-pressed", String(v));
+  const options = (id, arr) => arr.forEach(([val, label]) => $(id).add(new Option(label, val)));
+  const pressRows = (id, value) => {
+    for (const b of $(id).children) pressed(b, b.dataset.key === value);
+  };
+  const cap = (x, a, b) => Math.max(a, Math.min(b, x));
+  const file = (k, s, t, n) => "shots/" + s + "-" + k + "-" + t + "-" + n + ".webp";
+  const toTitle = (s) => (s === ref ? "Reference · " + cuts[state.key].ref : names[s]);
+  const editLink = "https://hair-studio-03.mazat-study-b0464cbd2e864a.pages.dev/";
+  function route() {
+    const [k, look, dye, zoom, view, frame] = location.hash.slice(1).split("/");
+    return {
+      key: keys.includes(k) ? k : keys[0],
+      look: items.includes(look) ? look : "matte",
+      dye: Object.hasOwn(dyes, dye) ? dye : "inlay",
+      zoom: types.includes(zoom) ? zoom : "close",
+      view: /^[0-6]$/.test(view) ? +view : 0,
+      frame: cap(parseInt(frame) || 0, 0, 119),
+    };
+  }
+  const supportsMotion = Boolean(video.canPlayType('video/mp4; codecs="avc1.640029"'));
+  const state = route();
+  const film = () => state.zoom === "film";
+  const number = () => state.view + (state.zoom === "full" ? 52 : 59);
+  const source = (kind) =>
+    kind === ref
+      ? "refs/" + state.key + "-" + (state.zoom === "full" ? "" : "c") + state.view + ".webp"
+      : file(state.key, kind, state.dye, number());
+  const row = () => (film() ? samples : items);
+  const group = () => (film() ? "film-" + state.frame : [state.dye, state.zoom, state.view].join("-"));
+  const description = () =>
+    film()
+      ? "Motion · " + (state.frame / 30).toFixed(2) + "s"
+      : dyes[state.dye] + " · " + (state.zoom === "full" ? "Full" : "Close") + " · " + views[state.view];
+  let last = "matte",
+    waiting = 0,
+    delay,
+    mark,
+    manual = false;
+  function hash() {
+    const fields = [state.key, state.look, state.dye, state.zoom, state.view];
+    if (film()) fields.push(state.frame);
+    const next = "#" + fields.join("/");
+    if (location.hash !== next)
+      try {
+        history.replaceState(null, "", next);
+      } catch {}
+  }
+  const storeKey = "mazat-finish-03-r1";
+  const records = {};
+  for (const key of keys) records[key] = { pick: "", notes: {} };
+  try {
+    const saved = JSON.parse(localStorage.getItem(storeKey));
+    for (const key of keys) {
+      const record = saved?.[key];
+      if (samples.includes(record?.pick)) records[key].pick = record.pick;
+      for (const [id, n] of Object.entries(record?.notes || {})) {
+        if (
+          id !== "__proto__" &&
+          n?.key === key &&
+          items.includes(n.look) &&
+          types.includes(n.zoom) &&
+          Object.hasOwn(dyes, n.dye) &&
+          Number.isInteger(n.view) &&
+          views[n.view] &&
+          Number.isInteger(n.frame) &&
+          n.frame >= 0 &&
+          n.frame < 120 &&
+          typeof n.text === "string" &&
+          typeof n.label === "string"
+        )
+          records[key].notes[id] = n;
+      }
+    }
+  } catch {}
+  function remember() {
+    try {
+      localStorage.setItem(storeKey, JSON.stringify(records));
+      manual = false;
+    } catch {
+      manual = true;
+    }
+    counts();
+  }
+  function counts() {
+    let count = 0;
+    for (const k of keys) {
+      const rec = records[k];
+      if (rec.pick) count++;
+      q('[data-cut="' + k + '"] i').hidden = !rec.pick;
+      q('[data-cut="' + k + '"]').setAttribute(
+        "aria-label",
+        cuts[k].title + (rec.pick ? ", picked " + names[rec.pick] : ""),
+      );
+    }
+    $("count").textContent = count + "/4";
+    pressRows("pick", records[state.key].pick);
+    $("saved").textContent = manual ? "Copy notes before closing" : "Saved here";
+    $("saved").classList.toggle("warn", manual);
+  }
+  function comment() {
+    const id = state.look + "-" + group();
+    if (mark !== state.key + "-" + id) {
+      mark = state.key + "-" + id;
+      text.value = records[state.key].notes[id]?.text || "";
+    }
+    $("remark").textContent = "Note on " + names[state.look];
+    $("note-for").value = state.look;
+    $("note-for").querySelector("[value=ref]").disabled = film();
+    $("position").textContent = description();
+  }
+  text.oninput = () => {
+    const notes = records[state.key].notes,
+      id = state.look + "-" + group();
+    if (text.value.trim())
+      notes[id] = { ...state, label: toTitle(state.look) + " · " + description(), text: text.value };
+    else delete notes[id];
+    remember();
+  };
+  text.onfocus = () => {
+    if (film()) {
+      video.pause();
+      tick();
+    }
+  };
+  for (const [key, cut] of Object.entries(cuts)) {
+    const b = btn("cuts", "", () => change({ key }));
+    b.dataset.key = key;
+    b.dataset.cut = key;
+    b.innerHTML =
+      '<img alt="" src="' +
+      file(key, "matte", "inlay", 59) +
+      '"><span>' +
+      cut.title +
+      "</span><i hidden>" +
+      svg("check") +
+      "</i>";
+  }
+  for (const kind of samples) {
+    const b = btn("pick", names[kind], () => {
+      const r = records[state.key];
+      r.pick = r.pick === kind ? "" : kind;
+      remember();
+      if (r.pick) choose(kind);
+    });
+    b.dataset.key = kind;
+  }
+  for (const kind of items) {
+    const b = btn("switcher", names[kind], () => choose(kind));
+    b.dataset.key = kind;
+    const el = btn("images", "", () => zoom(kind));
+    el.dataset.kind = kind;
+    el.className = "frame";
+    el.innerHTML = '<img draggable="false" alt=""><span></span>' + svg("zoom");
+    const largeB = btn("choose", names[kind], () => big(kind));
+    largeB.dataset.key = kind;
+    if (kind !== ref) {
+      const tag = document.createElement("span");
+      tag.textContent = names[kind];
+      $("movie-names").append(tag);
+    }
+  }
+  options(
+    "angle",
+    views.map((s, i) => [i, s]),
+  );
+  options("dye", Object.entries(dyes));
+  options("note-for", Object.entries(names));
+  $("note-for").onchange = () => {
+    const v = $("note-for").value;
+    if (v === ref) $("refCheck").checked = true;
+    video.pause();
+    choose(v);
+  };
+  $("angle").onchange = () => change({ view: +$("angle").value });
+  $("dye").onchange = () => change({ dye: $("dye").value });
+  for (const b of $("size").children)
+    b.onclick = () => {
+      const zoom = b.dataset.zoom;
+      if (!supportsMotion && zoom === "film") {
+        $("helper").textContent = "Motion needs H.264 video. The still views are available.";
+        return;
+      }
+      if (zoom === "film" && film()) {
+        toggle();
+        return;
+      }
+      change({ zoom, frame: 0 }, zoom === "film");
+    };
+  $("refCheck").onchange = () => {
+    if (!$("refCheck").checked && state.look === ref) state.look = last;
+    present();
+  };
+  function step(d) {
+    const ring = [0, 1, 2, 6, 4, 3, 5];
+    change({ view: ring[(ring.indexOf(state.view) + d + 7) % 7] });
+  }
+  $("prev").onclick = () => step(-1);
+  $("next").onclick = () => step(1);
+  const thumbs = Object.fromEntries(Array.from(img.children, (b) => [b.dataset.kind, b]));
+  function choose(kind) {
+    if (!row().includes(kind)) return;
+    if (kind !== ref) last = kind;
+    state.look = kind;
+    present();
+  }
+  function present() {
+    if (film() && state.look === ref) state.look = last;
+    if (state.look !== ref) last = state.look;
+    const override = !phone.matches && !$("refCheck").checked;
+    if (override && state.look === ref) state.look = last;
+    const m = film();
+    $("refToggle").hidden = m;
+    $("stepper").hidden = m;
+    const toolbar = phone.matches ? q(".caption") : $("bar");
+    if ($("stepper").parentElement !== toolbar)
+      toolbar.insertBefore($("stepper"), phone.matches ? $("helper") : $("refToggle"));
+    $("dye").closest("label").classList.toggle("disabled", m);
+    $("timeline").disabled = !m;
+    for (const b of $("switcher").children) b.hidden = m && b.dataset.key === ref;
+    pressRows("switcher", state.look);
+    pressRows("cuts", state.key);
+    for (const b of $("size").children) pressed(b, state.zoom === b.dataset.zoom);
+    for (const [s, el] of Object.entries(thumbs)) {
+      el.hidden = override && s === ref;
+      el.setAttribute("aria-current", String(s === state.look));
+    }
+    img.style.setProperty("--cols", override ? "3" : "4");
+    $("movie-mask").style.setProperty("--shift", (-samples.indexOf(state.look) * 100) / 3 + "%");
+    $("angle").value = String(state.view);
+    const dye = m ? "inlay" : state.dye;
+    $("dye").value = dye;
+    $("dye").disabled = m;
+    $("dot").style.background = palette[dye] || (dye === "inlay" ? tint[state.key] : cuts[state.key].pigment);
+    $("helper").textContent = m
+      ? phone.matches
+        ? "Switch finishes as the character turns."
+        : "The three views share one timeline."
+      : phone.matches
+        ? "Swipe to turn. Tap to enlarge."
+        : "Use the arrow keys to turn. Click a view to enlarge.";
+    if (phone.matches && !m && state.look === ref)
+      $("helper").textContent = "Reference · " + cuts[state.key].ref;
+    $("context").textContent = phone.matches
+      ? m
+        ? "Accent · Motion"
+        : ""
+      : cuts[state.key].title + " · " + (m ? "Accent · Motion" : views[state.view]);
+    for (const [i, el] of Array.from($("movie-names").children).entries())
+      el.setAttribute("aria-current", String(samples[i] === state.look));
+    $("choice").textContent = "Your pick · " + cuts[state.key].title;
+    $("return").href =
+      editLink + "#" + [state.key, m ? 59 : number(), dye, "all", m ? "close" : state.zoom].join("/");
+    $("lab").href = $("return").href;
+    counts();
+    comment();
+    hash();
+  }
+  function busy(pending, failed = false) {
+    clearTimeout(delay);
+    $("loading").hidden = true;
+    $("retry").hidden = !failed;
+    viewer.dataset.load = pending ? "busy" : "ready";
+    viewer.setAttribute("aria-busy", String(pending));
+    if (pending)
+      delay = setTimeout(() => {
+        $("loading").hidden = false;
+      }, 220);
+    for (const b of img.children) b.disabled = pending || failed;
+  }
+  async function stills() {
+    const token = ++waiting;
+    busy(true);
+    try {
+      const loaded = await Promise.all(
+        items.map(async (kind) => {
+          const im = new Image();
+          im.draggable = false;
+          im.src = source(kind);
+          im.alt = cuts[state.key].title + " · " + toTitle(kind) + " · " + views[state.view];
+          await im.decode();
+          return [kind, im];
+        }),
+      );
+      if (token !== waiting) return;
+      for (const [kind, im] of loaded) {
+        const el = thumbs[kind];
+        el.querySelector("img").replaceWith(im);
+        el.querySelector("span").textContent = toTitle(kind);
+        el.setAttribute("aria-label", "Enlarge " + im.alt);
+      }
+      busy(false);
+    } catch {
+      if (token === waiting) busy(false, true);
+    }
+  }
+
+  // Touch and keyboard use the same time source. Switching the visible
+  // lane in a clip only updates CSS. Never create a second video decoder.
+  // The first seek in WebKit can finish at t=0 after decoding a new clip.
+  // Keep the note attached to the requested frame until it really is displayed.
+  let bookmark = null;
+  function tick() {
+    if (!film() || video.readyState === 0 || video.seeking || bookmark || viewer.dataset.load === "busy")
+      return;
+    state.frame = cap(Math.floor(video.currentTime * 30 + 0.001), 0, 119);
+    $("timeline").value = String(state.frame);
+    $("clock").textContent = (state.frame / 30).toFixed(2) + "s";
+    comment();
+  }
+  function seek(i) {
+    const target = cap(i, 0, 119);
+    state.frame = target;
+    if (video.readyState > 0 && viewer.dataset.load !== "busy") {
+      bookmark = { target, attempts: 0 };
+      video.currentTime = (target + 0.045) / 30;
+    }
+    $("timeline").value = String(target);
+    $("clock").textContent = (target / 30).toFixed(2) + "s";
+    hash();
+    comment();
+  }
+  function running() {
+    const p = video.paused;
+    $("run").innerHTML = svg(p ? "play" : "pause");
+    $("run").setAttribute("aria-label", p ? "Play" : "Pause");
+    if (p && film()) {
+      tick();
+      hash();
+    }
+  }
+  function play() {
+    video.play().catch(() => {
+      running();
+    });
+  }
+  function toggle() {
+    if (video.paused) play();
+    else video.pause();
+  }
+  video.onplay = running;
+  video.onpause = running;
+  video.ontimeupdate = tick;
+  video.onseeked = () => {
+    if (!film() || video.seeking) return;
+    if (
+      bookmark &&
+      video.paused &&
+      Math.floor(video.currentTime * 30 + 0.001) !== bookmark.target &&
+      bookmark.attempts++ < 2
+    ) {
+      video.currentTime = (bookmark.target + 0.045) / 30;
+      return;
+    }
+    bookmark = null;
+    tick();
+  };
+  $("timeline").oninput = (e) => {
+    const i = +e.target.value;
+    video.pause();
+    seek(i);
+  };
+  $("run").onclick = toggle;
+  $("movie").onclick = (e) => {
+    if (phone.matches) toggle();
+    else {
+      const b = $("movie").getBoundingClientRect();
+      choose(samples[cap(Math.floor(((e.clientX - b.x) * 3) / b.width), 0, 2)]);
+    }
+  };
+  function clips(playNow) {
+    const token = ++waiting;
+    busy(true);
+    // Some WebKit decoders revert to the first frame if we seek at loadedmetadata.
+    video.onloadeddata = () => {
+      if (token !== waiting) return;
+      busy(false);
+      if (state.frame > 0) seek(state.frame);
+      running();
+    };
+    video.onerror = () => {
+      if (token === waiting) {
+        busy(false, true);
+        running();
+      }
+    };
+    const next = "motion/" + state.key + ".mp4";
+    video.muted = true;
+    video.preload = "auto";
+    video.src = next;
+    video.load();
+    if (playNow) play();
+  }
+  function change(next = {}, auto = false) {
+    video.pause();
+    bookmark = null;
+    Object.assign(state, next);
+    if (!supportsMotion && film()) {
+      state.zoom = "close";
+      state.frame = 0;
+    }
+    img.hidden = film();
+    $("movie").hidden = !film();
+    $("film").hidden = !film();
+    present();
+    if (film()) clips(auto);
+    else stills();
+  }
+  $("retry").onclick = () => change({}, film());
+  phone.addEventListener("change", present);
+  let p0,
+    swipe = false;
+  img.onpointerdown = (e) => {
+    p0 = { x: e.clientX, y: e.clientY };
+    swipe = false;
+  };
+  img.onpointercancel = () => {
+    p0 = null;
+  };
+  img.onpointerup = (e) => {
+    if (!p0) return;
+    const dx = e.clientX - p0.x,
+      dy = e.clientY - p0.y;
+    p0 = null;
+    if (Math.abs(dx) > 35 && Math.abs(dx) > 1.42 * Math.abs(dy)) {
+      swipe = true;
+      step(dx < 0 ? 1 : -1);
+      setTimeout(() => (swipe = false), 330);
+    }
+  };
+  let mag = { scale: 1, x: 0, y: 0 };
+  const box = $("large-image"),
+    target = box.querySelector("img");
+  let at;
+  function position() {
+    const wx = (box.clientWidth * (mag.scale - 1)) / 2,
+      wy = (box.clientHeight * (mag.scale - 1)) / 2;
+    mag.x = cap(mag.x, -wx, wx);
+    mag.y = cap(mag.y, -wy, wy);
+    target.style.transform = "translate(" + mag.x + "px," + mag.y + "px) scale(" + mag.scale + ")";
+    box.dataset.zoomed = String(mag.scale !== 1);
+  }
+  function big(kind) {
+    choose(kind);
+    target.src = source(kind);
+    target.alt = thumbs[kind].querySelector("img").alt;
+    $("large-name").textContent = toTitle(kind) + " · " + views[state.view];
+    pressRows("choose", kind);
+    position();
+  }
+  function zoom(kind) {
+    if (swipe) return;
+    if (kind === ref) $("refCheck").checked = true;
+    mag = { scale: 1, x: 0, y: 0 };
+    large.showModal();
+    big(kind);
+  }
+  box.onpointerdown = (e) => {
+    if (!e.isPrimary) return;
+    at = { x: e.clientX, y: e.clientY, old: { ...mag } };
+    box.setPointerCapture(e.pointerId);
+  };
+  box.onpointermove = (e) => {
+    if (!at || !e.isPrimary) return;
+    mag.x = at.old.x + e.clientX - at.x;
+    mag.y = at.old.y + e.clientY - at.y;
+    position();
+  };
+  box.onpointerup = (e) => {
+    if (!at || !e.isPrimary) return;
+    const r = box.getBoundingClientRect();
+    if (Math.hypot(e.clientX - at.x, e.clientY - at.y) < 6) {
+      mag =
+        mag.scale === 1
+          ? {
+              scale: 2.2,
+              x: 2.2 * (r.left + r.width / 2 - e.clientX),
+              y: 2.2 * (r.top + r.height / 2 - e.clientY),
+            }
+          : { scale: 1, x: 0, y: 0 };
+    }
+    at = null;
+    position();
+  };
+  box.onpointercancel = () => {
+    at = null;
+  };
+  window.addEventListener("resize", () => {
+    if (large.open) position();
+  });
+  for (const close of document.querySelectorAll("[data-close]"))
+    close.onclick = () => close.closest("dialog").close();
+  document.addEventListener("keydown", (e) => {
+    if (report.open || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName) || e.altKey || e.metaKey || e.ctrlKey)
+      return;
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      const stepBy = e.key === "ArrowLeft" ? -1 : 1;
+      if (large.open) big(items[(items.indexOf(state.look) + stepBy + 4) % 4]);
+      else if (film()) {
+        video.pause();
+        seek(state.frame + stepBy);
+      } else step(stepBy);
+      e.preventDefault();
+    }
+    if (["1", "2", "3", "4"].includes(e.key)) {
+      const look = items[+e.key - 1];
+      if (look === ref) $("refCheck").checked = true;
+      if (large.open) big(look);
+      else choose(look);
+    }
+  });
+  function serial() {
+    const styles = keys.map((key) => ({
+      key,
+      name: cuts[key].title,
+      pick: names[records[key].pick] || "",
+      notes: Object.values(records[key].notes),
+    }));
+    return { study: "finish-03", styles };
+  }
+  function copyText() {
+    const lines = ["Mazat · Hair finishes"];
+    for (const { name, pick, notes } of serial().styles) {
+      lines.push("", name + " · " + (pick || "Undecided"));
+      for (const n of notes) lines.push(n.label + " — " + n.text);
+    }
+    return lines.join("\n");
+  }
+  $("notes").onclick = () => {
+    video.pause();
+    $("list").replaceChildren();
+    $("manual").hidden = true;
+    $("copied").textContent = "";
+    $("privacy").textContent = manual
+      ? "Storage unavailable. Copy your feedback before closing this page."
+      : "Your notes stay in this browser. Tap a note to return to its view.";
+    for (const cut of serial().styles) {
+      const el = document.createElement("section"),
+        h = document.createElement("h3");
+      h.textContent = cut.name + " · " + (cut.pick || "Undecided");
+      el.append(h);
+      for (const n of cut.notes) {
+        const b = document.createElement("button"),
+          s = document.createElement("small");
+        s.textContent = n.label;
+        b.append(s, document.createTextNode(n.text));
+        b.onclick = () => {
+          report.close();
+          const { key, view, frame, dye, zoom, look } = n;
+          if (look === ref) $("refCheck").checked = true;
+          change({ key, view, frame, dye, zoom, look });
+          viewer.scrollIntoView({ block: "center" });
+        };
+        el.append(b);
+      }
+      $("list").append(el);
+    }
+    report.showModal();
+  };
+  $("save").onclick = () => {
+    const url = URL.createObjectURL(
+      new Blob([JSON.stringify(serial(), null, 2)], { type: "application/json" }),
+    );
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "Mazat-hair-finishes-03.json";
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  };
+  $("copy").onclick = async () => {
+    const msg = copyText();
+    try {
+      await navigator.clipboard.writeText(msg);
+      $("copied").textContent = "Copied";
+    } catch {
+      $("copied").textContent = "Select the text and copy it.";
+      $("manual").hidden = false;
+      $("manual").value = msg;
+      $("manual").select();
+    }
+  };
+  window.addEventListener("hashchange", () => change(route()));
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) video.pause();
+  });
+  remember();
+  change();
+})();

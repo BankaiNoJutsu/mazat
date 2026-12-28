@@ -178,11 +178,13 @@ function inspect({ view, points }) {
     const hits = ray.intersectObject(state.vrm.scene);
     return hits
       .slice(0, 3)
-      .map(({ object, point, face, faceIndex }) => [
+      .map(({ object, point, face, faceIndex, uv }) => [
         object.name,
         face.a,
         faceIndex,
         ...point.toArray().map((n) => Math.round(n * 10000) / 10),
+        uv?.x,
+        uv?.y,
       ]);
   });
 }
