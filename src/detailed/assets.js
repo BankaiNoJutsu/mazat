@@ -4,7 +4,7 @@ import { gunzipSync } from "fflate";
 // JSON, then 4-byte-aligned typed arrays. Views share the decoded buffer.
 // Keep the surface data immutable. Edits operate on per-build copies.
 const types = { Float32Array, Uint8Array, Uint16Array, Uint32Array, Int16Array };
-function unpack(input) {
+export function unpack(input) {
   const raw = gunzipSync(input);
   const n = new DataView(raw.buffer, raw.byteOffset).getUint32(0, true);
   const data = raw.byteOffset + 4 + ((n + 3) & ~3);

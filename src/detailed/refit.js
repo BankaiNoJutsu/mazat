@@ -2,7 +2,6 @@ import { finishSkin } from "./compact.js";
 import { fitBody } from "./body.js";
 import { detailedSettings } from "./settings.js";
 import { install } from "./hair/bridge/install.js";
-import { seatCover } from "./hair/base/bridge/cover.js";
 import { bindMatrices, pivots } from "../sculpt.js";
 import { stream } from "../fit.js";
 
@@ -21,8 +20,7 @@ export function refitter(model, recipe, art, garments, lib, load, { hat, hood })
     if (p.detailed.motion !== recipe.detailed.motion || p.detailed.hairMotion !== recipe.detailed.hairMotion) return;
     const work = structuredClone(source);
     fitBody(work, p.detailed, art, garments, p.wear);
-    await install(work, p, lib, load, null);
-    if (hat || p.comms === "headset") seatCover(work, hat, p.comms, p.optics, p.opticsRaised, hood);
+    await install(work, p, lib, load, { hat, hood });
     finishSkin(work, false);
     const { doc: d } = work;
     const geometry = {},

@@ -391,12 +391,6 @@
     "alt": 0
   },
   {
-    "id": "AllHair-9ea8c7a9062d1391",
-    "label": "Braided bun",
-    "parent": "AllHair-a5e131cedde06917",
-    "alt": 1
-  },
-  {
     "id": "AllHair-223",
     "label": "Top knot",
     "motion": "natural",
@@ -418,35 +412,11 @@
     "alt": 0
   },
   {
-    "id": "AllHair-6663486c46780d87",
-    "label": "Twisted bun",
-    "parent": "AllHair-9d94523aea539770",
-    "alt": 1
-  },
-  {
-    "id": "AllHair-7bd28acb70063242",
-    "label": "Twisted bun",
-    "parent": "AllHair-9d94523aea539770",
-    "alt": 2
-  },
-  {
-    "id": "AllHair-99d0f2bc1a95ccf2",
-    "label": "Twisted bun",
-    "parent": "AllHair-9d94523aea539770",
-    "alt": 3
-  },
-  {
     "id": "AllHair-d8ef7bb1655122d1",
     "label": "Coiled bun",
     "motion": "natural",
     "parent": "AllHair-d8ef7bb1655122d1",
     "alt": 0
-  },
-  {
-    "id": "AllHair-a521431fa87c7624",
-    "label": "Coiled bun",
-    "parent": "AllHair-d8ef7bb1655122d1",
-    "alt": 1
   },
   {
     "id": "AllHair-235",

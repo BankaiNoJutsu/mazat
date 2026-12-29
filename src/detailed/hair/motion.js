@@ -84,12 +84,29 @@ function collisionGroups(ext, skin, bind) {
 // its source's rest axes and the split weights sum to the original amount.
 // A player without VRM spring support gets the original drape even in a pose.
 export function springHair(model, frame, row, mesh, arrays, p) {
-  const { doc: d } = model, ext = d.extensions.VRMC_springBone;
+  let d = model.doc;
   const setting = hairMotionFor(row.id, p.detailed.hairMotion);
   clearHairSprings(d);
-  if (!ext || setting === "off") return "off";
+  if (!d.extensions.VRMC_springBone || (frame.layer && setting === "off")) return "off";
+  // Fit each lock to the same parent bones even with simulation disabled.
+  // In that case create the guides on a private skeleton and merge their
+  // influences back into the parent joints in bindLocks. No extra nodes,
+  // springs or bind matrices go into the export.
+  if (setting === "off") {
+    const skins = d.skins.slice(), skin = skins[frame.node.skin];
+    skins[frame.node.skin] = { ...skin, joints: skin.joints.slice() };
+    d = arrays.layout = {
+      nodes: d.nodes.map(({ name }) => ({ name })),
+      scenes: d.scenes, scene: d.scene, skins,
+      extensions: { VRMC_springBone: {} },
+    };
+  }
+  const ext = d.extensions.VRMC_springBone;
   const id = number(row), head = frame.joint;
-  const [amount, stiffness, drag] = setting === "dynamic" ? dynamic(id) : mode[setting];
+  // Start with the calibrated profile. For exposed hair the strength is
+  // adjusted after rebinding. Enclosed cuts use the garment's own drape.
+  const profile = frame.layer ? setting : row.motion;
+  const [amount, stiffness, drag] = profile === "dynamic" ? dynamic(id) : mode[profile];
   const skin = d.skins[frame.node.skin], bind = bindMatrices(model, skin);
   const collisions = collisionGroups(ext, skin, bind);
   const { skinIndex: index, skinWeight: weight, position } = arrays;
@@ -273,6 +290,8 @@ export function springHair(model, frame, row, mesh, arrays, p) {
     }
   }
   if (!coiled && (!cropped || covered)) easeJoins(arrays, sources, scale);
+  arrays.sources = sources;
+  if (setting === "off") return "off";
   const updated = new Float32Array(bind.length + matrices.length);
   updated.set(bind);
   updated.set(matrices, bind.length);

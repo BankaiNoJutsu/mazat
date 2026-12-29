@@ -1,4 +1,5 @@
 import { build } from "vite";
+import { dirname } from "node:path";
 import { zipSync, strToU8 } from "fflate";
 import {
   readFileSync as read,
@@ -59,6 +60,14 @@ for (const file of editor.output) {
   zip["dist/" + file.fileName] =
     typeof data === "string" ? strToU8(data) : data;
 }
+// Start Studio reads dist/ in a checkout too. Keep it on the same worker
+// and hair catalog as the ZIP, installing the new entry point last.
+for (const name of Object.keys(zip)) {
+  if (name === "dist/index.html") continue;
+  mkdirSync(dirname(name), { recursive: true });
+  write(name, zip[name]);
+}
+write("dist/index.html", zip["dist/index.html"]);
 for (const path of [
   "LICENSE",
   "launch.py",

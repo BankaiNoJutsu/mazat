@@ -7,9 +7,9 @@ import { readAvatar } from "../src/avatar.js";
 import { selectPiece } from "../src/pieces.js";
 import { rackEntries, wardrobeCatalog } from "../src/wardrobe.js";
 import { fullCuts } from "../src/detailed/settings.js";
-import { crown, fit, scalpFrame } from "../src/detailed/hair/wear.js";
-import { prepare } from "../src/detailed/hair/base/bridge/source.js";
-import { prepareEdges } from "../src/detailed/hair/cuts/edge.js";
+import { instance, fit, scalpFrame } from "../src/detailed/hair/wear.js";
+import { loadGuide } from "../src/detailed/hair/guide.js";
+import { refine } from "../src/detailed/hair/contact.js";
 import { dressMode } from "../src/detailed/hair/base/drape.js";
 import { shell, sampleSuit } from "../src/detailed/hair/base/shell.js";
 
@@ -24,18 +24,18 @@ const catalog = wardrobeCatalog(await read("pieces/index.json"));
 const cuts = [...fullCuts.values()].filter((c) => !c.alt);
 const cases = [[0, 0]];
 if (extremes) cases.push([100, 100], [-100, -100], [100, -100], [-100, 100]);
-await prepare(
-  cuts.filter((c) => c.type === "coils"),
-  library,
-  load,
-);
-await prepareEdges(load);
-const guides = cases.flatMap(([hairLength, hairVolume]) =>
-  cuts.map((c) => ({
-    name: c.label + " (" + hairLength + ", " + hairVolume + ")",
-    geometry: crown({ AllHair: c.id }, { hairLength, hairVolume }),
-  })),
-);
+// Keep only geometry here. The dye and outline atlases would otherwise
+// pin more than a gigabyte while checking the entire wardrobe.
+const guides = [];
+for (const cut of cuts) {
+  const { pos, normal, key, parts, recipe, meta, flow } = await loadGuide(cut.id, load);
+  const source = { pos, normal, key, parts, recipe, meta, flow };
+  for (const [hairLength, hairVolume] of cases)
+    guides.push({
+      name: cut.label + " (" + hairLength + ", " + hairVolume + ")",
+      geometry: instance(source, { hairLength, hairVolume }),
+    });
+}
 
 function wardrobe(body) {
   const slots = [
@@ -69,8 +69,8 @@ function wardrobe(body) {
 // millimetres. A hood or pack intentionally encloses hair. For those layers
 // check the skin attributes here and review the opening in motion separately.
 function measure(frame, target, source) {
-  const mesh = { ...source, pos: source.pos.slice(), normal: source.normal.slice(), uv: source.uv.slice() };
-  const { position, normal, skinWeight, skinIndex } = fit(mesh, frame);
+  const { position, normal, skinWeight, skinIndex } = fit(source, frame);
+  refine(source.key, frame, source, source.meta, position, normal);
   const scale = 1000 / frame.scale;
   let hits = 0,
     depth = 0;

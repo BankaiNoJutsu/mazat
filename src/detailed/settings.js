@@ -13,14 +13,22 @@ export const designs = {
   ...features,
 };
 export const fullCuts = new Map(cuts.map((row) => [row.id, row]));
+// Resolve retired full-cut variants in Anime. Older builds still use the
+// original modular assets, so their IDs stay valid in the shared library.
+const previousCuts = new Map([
+  ["AllHair-9ea8c7a9062d1391", "AllHair-a5e131cedde06917"],
+  ["AllHair-6663486c46780d87", "AllHair-9d94523aea539770"],
+  ["AllHair-7bd28acb70063242", "AllHair-9d94523aea539770"],
+  ["AllHair-99d0f2bc1a95ccf2", "AllHair-9d94523aea539770"],
+  ["AllHair-a521431fa87c7624", "AllHair-d8ef7bb1655122d1"],
+]);
+export const canonicalCut = (id) => previousCuts.get(id) ?? id;
 
-// Keep Auto in the project so a new cut can pick its own response. Alternate
-// finishes share their parent cut's guides and motion.
+// Keep Auto in the project so a new cut can pick its own response.
 export function hairMotionFor(id, setting = "auto") {
   if (id === "Bald") return "off";
   if (setting !== "auto") return setting;
-  const cut = fullCuts.get(id);
-  return fullCuts.get(cut.parent).motion;
+  return fullCuts.get(canonicalCut(id)).motion;
 }
 
 export const detailGroups = {
@@ -81,7 +89,7 @@ export function detailedSettings(body, input, hair) {
 // Keep the modular selection in the editable project. The render only ever
 // uses a full style. Undo restores the original assembly on a legacy project.
 export function fullCut(p) {
-  return p.locks?.AllHair || p.style;
+  return canonicalCut(p.locks?.AllHair || p.style);
 }
 export function detailedRender(p, body) {
   const base = body === "Female" ? "Yvette-Proto" : "Rimor";

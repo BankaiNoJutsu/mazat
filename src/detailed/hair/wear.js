@@ -1,20 +1,54 @@
 import { seatTips } from "./shoulders.js";
 import { dyeFor } from "./dye.js";
-import { buildCut, lookSettings } from "./styles.js";
+import { clamp, ease, vec } from "./shape.js";
 import { number } from "./catalog.js";
 import { dimensions } from "./sculpt.js";
-import { layWaves } from "./flow/rest.js";
 import { laySilk } from "./rest.js";
-import { layEnds } from "./flow/loose-pass1.js";
 import { rig, settle } from "./base/drape.js";
 import { cap } from "./base/scalp.js";
 import { bounds } from "../../fit.js";
-import { png } from "./base/ink.js";
+import { png, pigment } from "./base/ink.js";
 import { byId, defaultScalp } from "./base/catalog.js";
-export function crown(locks, values) {
-  const style = buildCut(locks);
-  if (!style) throw Error("Unsupported Detailed hairstyle: " + locks.AllHair);
-  return dimensions(style, values);
+// The unposed rest mesh owns UVs and ink. Fit a fresh copy for each rig.
+export function instance(guide, values) {
+  const { pos, normal } = guide;
+  // The crown braid is pinned for simulation but has to expand with the
+  // curtain underneath it. Give both the same volume field during sizing,
+  // then restore the static rig descriptors before binding.
+  const sizeWeave = guide.recipe?.finish === "sidebraid" && values?.hairVolume;
+  const parts = sizeWeave
+    ? guide.parts.map((p) =>
+        /^(cross weave|clasp)/.test(p.name)
+          ? { ...p, ink: { ...p.ink, static: false, place: "back", drape: true, stretch: 0 } }
+          : p,
+      )
+    : guide.parts;
+  const mesh = dimensions({ ...guide, parts, pos: pos.slice(), normal: normal.slice() }, values);
+  mesh.parts = guide.parts;
+  // The fade and coils use one taper. A vertex projects back to a row
+  // on the dome, even when the curl crosses several rings diagonally.
+  if (mesh.parts[0]?.name === "curl dome" && (values?.hairLength || values?.hairVolume)) {
+    const length = clamp(values.hairLength / 100 || 0, -1, 1);
+    const vol = clamp(values.hairVolume / 100 || 0, -1, 1);
+    const pt = vec();
+    for (const p of mesh.parts) {
+      const curl = p.ink?.curl;
+      if (!curl) continue;
+      for (let i = p.start; i < p.start + p.stride * p.length; i += 3) {
+        const j = curl.j + pt.fromArray(pos, i).multiplyScalar(1000).sub(curl.pivot).dot(curl.axis);
+        const amt = vol * ease(12, 35, j),
+          x = 1 + amt * (vol > 0 ? 0.139 : 0.067),
+          z = 1 + amt * (vol > 0 ? 0.126 : 0.058);
+        mesh.pos[i] *= x;
+        mesh.pos[i + 2] = (pos[i + 2] + 0.032) * z - 0.032;
+        mesh.pos[i + 1] += 0.012 * length * ease(17, 42, j);
+        pt.set(normal[i] / x, normal[i + 1], normal[i + 2] / z)
+          .normalize()
+          .toArray(mesh.normal, i);
+      }
+    }
+  }
+  return mesh;
 }
 export const croppedNape = new Set([
   0, 1, 4, 5, 6, 7, 9, 10, 17, 2, 3, 8, 16, 11, 12, 13, 14, 15, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30,
@@ -188,7 +222,12 @@ export function hairline(color, locks, saturation = 0) {
 }
 const linear = (x) => (x <= 10 ? x / 3294.6 : ((x / 255 + 0.055) / 1.055) ** 2.4);
 export function settings(color, paint, saturation) {
-  const style = lookSettings(color);
+  const { main, t, edge } = pigment(color);
+  const style = {
+    outlineWidthFactor: 0.00093,
+    outlineColorFactor: main.map((_, j) => linear(Math.max(4, edge[j] * 0.78))),
+    shadeColorFactor: [0.659 + 0.078 * t, 0.655 + 0.077 * t, 0.758 + 0.056 * t],
+  };
   if (saturation)
     style.outlineColorFactor = dyeFor(saturation)(color).edge.map((x) => linear(Math.max(4, x * 0.78)));
   if (paint.parts?.[0]?.ink?.direct) style.outlineWidthFactor = 0.00119;
@@ -207,10 +246,113 @@ export function scalpFrame(model) {
   );
   return rig(model, { node, joint, scale, delta, scalp, shoulders });
 }
-export function fit(mesh, frame, staticHead = false) {
+// Long slider settings can take the point of a short tail past the
+// short-cut support window. Give each bundle a single, monotone amount
+// of compression. Each layer keeps its position relative to the others.
+function seatBundle(mesh, frame) {
+  const { pos, normal } = mesh,
+    { step, fore, aft, index } = frame.surface();
+  const mask = (p) => p.ink.region === "tail" || p.ink.tailCore;
+  const groups = [[], []];
+  for (const p of mesh.parts.filter(mask)) groups[+(pos[p.start] > 0)].push(p);
+  const n = vec(),
+    cache = new Map();
+  function support(x, z) {
+    const u = Math.round(x / step),
+      v = Math.round(z / step),
+      key = u * 1024 + v;
+    if (cache.has(key)) return cache.get(key);
+    let peak = 1280;
+    for (let dy = 1448; dy > peak; dy -= step) {
+      for (let dx = -2; dx <= 2; dx++) {
+        const cell = index((u + dx) * step, dy);
+        if (cell < 0 || fore[cell] < aft[cell]) continue;
+        const depth = Math.max(aft[cell] - v * step, v * step - fore[cell], 0);
+        peak = Math.max(peak, dy - 0.036 * (depth * depth + (dx * step) ** 2));
+      }
+    }
+    cache.set(key, peak);
+    return peak;
+  }
+  for (const group of groups) {
+    let lo = Infinity,
+      amount = 0;
+    for (const p of group)
+      for (let j = p.start + 1; j < p.start + p.length * p.stride; j += 3) lo = Math.min(lo, pos[j] * 1000);
+    const span = 1548 - lo;
+    const ramp = (y) => clamp((1548 - y) / span);
+    const curve = (t) => t * t * (3 - 2 * t);
+    if (lo >= 1429) continue;
+    for (const p of group)
+      for (let j = p.start; j < p.start + p.length * p.stride; j += 3) {
+        const y = pos[j + 1] * 1000;
+        if (y >= 1449) continue;
+        const peak = support(pos[j] * 1000, pos[j + 2] * 1000);
+        amount = Math.max(amount, (peak + 9 - y) / curve(ramp(y)));
+      }
+    if (amount <= 1) continue;
+    amount = Math.min(span * 0.495, amount);
+    for (const p of group)
+      for (let j = p.start; j < p.start + p.length * p.stride; j += 3) {
+        const t = ramp(pos[j + 1] * 1000);
+        if (!t) continue;
+        pos[j + 1] += amount * curve(t) * 0.001;
+        n.fromArray(normal, j);
+        n.y /= 1 - (6 * amount * t * (1 - t)) / span;
+        n.normalize().toArray(normal, j);
+      }
+  }
+}
+
+export function fit(source, frame) {
+  let mesh = { ...source, pos: source.pos.slice(), normal: source.normal.slice() };
+  // A chin-length, inward turned section can span from in front of the
+  // shoulder to behind it. The sign test for long falls must not split
+  // this cap. Seat these hemlines vertically above the actual shoulder.
+  // Keep locks that hang over the chest on the front pressure field.
+  // A tassel must follow the end of its plait even when it is short.
+  const frontal = (p) => p.ink?.flank || p.ink?.overCollar;
+  const forward = (p) => (frontal(p) ? { ...p, ink: { ...p.ink, place: "front", static: false } } : p);
+  if (frame.layer === "pack" || frame.layer === "ruck") {
+    // A pack closes the back only. Use the normal shirt drape over the
+    // straps instead of squeezing the forward tendrils into the pack.
+    const front = mesh.parts.filter((p) => frontal(p) || p.ink?.place === "front");
+    if (front.length) {
+      const over = fitBase(
+        { ...mesh, pos: mesh.pos.slice(), normal: mesh.normal.slice(), parts: front.map(forward) },
+        { ...frame, layer: undefined },
+      );
+      const back = fitBase({ ...mesh, parts: mesh.parts.filter((p) => !front.includes(p)) }, frame);
+      for (const p of front) {
+        for (const name of ["position", "normal", "skinIndex", "skinWeight"]) {
+          const k = name.startsWith("skin") ? 4 / 3 : 1;
+          const start = p.start * k,
+            end = (p.start + p.stride * p.length) * k;
+          back[name].set(over[name].subarray(start, end), start);
+        }
+      }
+      return back;
+    }
+  }
+  if (!frame.layer && mesh.parts.some(frontal)) {
+    mesh = { ...mesh, parts: mesh.parts.map(forward) };
+  }
+  if (mesh.recipe?.crop && !frame.layer) {
+    const skinned = fitBase({ ...mesh, parts: mesh.parts.filter(frontal) }, frame);
+    const { scale, delta } = frame;
+    const { position, skinIndex, skinWeight } = skinned;
+    for (let i = 0; i < position.length; i++) position[i] = (position[i] - delta[i % 3]) / scale;
+    if (mesh.recipe.finish === "twintails") seatBundle(mesh, frame);
+    seatTips({ ...mesh, parts: mesh.parts.filter((p) => !frontal(p)) }, frame, skinIndex, skinWeight);
+    for (let i = 0; i < position.length; i++) position[i] = position[i] * scale + delta[i % 3];
+    return skinned;
+  }
+  return fitBase(mesh, frame);
+}
+
+function fitBase(mesh, frame) {
   const { pos, uv, normal, index } = mesh,
     { scale, delta, joint } = frame;
-  mesh.attach = { scale, delta };
   const n = pos.length / 3,
     skinIndex = new Uint16Array(n * 4),
     skinWeight = new Float32Array(n * 4);
@@ -218,32 +360,9 @@ export function fit(mesh, frame, staticHead = false) {
     skinIndex[j * 4] = joint;
     skinWeight[j * 4] = 1;
   }
-  if (!staticHead && mesh.flow === "silk" && !frame.layer) laySilk(mesh, frame, skinIndex, skinWeight);
-  else if (!staticHead && mesh.flow === "waves" && !frame.layer) {
-    layWaves(mesh, frame, skinIndex, skinWeight);
-  } else if (!staticHead) {
-    // Hair above the tie and the pulled-back nape belong to the skull.
-    // Only the free lengths should respond to a collar.
-    let parts = mesh.parts;
-    if (mesh.flow === "twist")
-      parts = parts.filter((p) =>
-        /^(wave fringe|outer fall|right tendril|left ribbon|right edge|loose side)/.test(p.name),
-      );
-    settle({ ...mesh, parts }, frame, skinIndex, skinWeight);
-    if (mesh.flow === "twist") {
-      layEnds(mesh, frame, skinIndex, skinWeight);
-      // The original loose ends drop weights below 1e-6. Put back the
-      // missing fraction proportionally, exactly as glTF does on import.
-      // Joint and drape assignments stay intact. Never add a bone here.
-      for (let j = 0; j < skinWeight.length; j += 4) {
-        const sum = skinWeight[j] + skinWeight[j + 1] + skinWeight[j + 2] + skinWeight[j + 3];
-        if (sum === 1) continue;
-        if (!Number.isFinite(sum) || sum <= 0) throw Error("Missing weight on twist " + j / 4);
-        for (let k = j; k < j + 4; k++) skinWeight[k] /= sum;
-      }
-    }
-  }
-  if (!staticHead) seatTips(mesh, frame, skinIndex, skinWeight);
+  if (frame.layer) settle(mesh, frame, skinIndex, skinWeight);
+  else laySilk(mesh, frame, skinIndex, skinWeight);
+  seatTips(mesh, frame, skinIndex, skinWeight);
   for (let i = 0; i < pos.length; i++) pos[i] = pos[i] * scale + delta[i % 3];
   return { position: pos, normal, uv, index, skinIndex, skinWeight };
 }

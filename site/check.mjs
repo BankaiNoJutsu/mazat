@@ -80,6 +80,8 @@ for (const { id, style } of demoCast) {
   assert.ok(doc.materials.some(m => m.extensions?.VRMC_materials_mtoon));
 }
 for (const name of Object.keys(pack)) {
+  if (name.startsWith("dist/"))
+    assert.ok(readFileSync(name).equals(pack[name]), "Local editor differs from ZIP at " + name);
   assert.doesNotMatch(
     name,
     /(^|\/)(\.\.|exports|library|public|node_modules)\/|\.(avatar\.json|vroid)$/i,

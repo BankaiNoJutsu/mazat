@@ -765,20 +765,16 @@ export async function compose(p, lib, load, beforeSculpt, beforeDetailed) {
     if (isDetailed) {
       beforeDetailed?.(runtime.refitter(model, p, art, fitted.garments ?? [], lib, load, layer));
       runtime.fitBody(model, p.detailed, art, fitted.garments ?? [], p.wear);
-      await runtime.installHair(model, p, lib, load, changes, shading, mangaMap);
+      await runtime.installHair(model, p, lib, load, layer, changes, shading, mangaMap);
     }
   } else {
     shape(model, p.values);
     if (p.wear?.Bottoms || (p.build === "Chibi" && p.wear?.Tops))
       fitDrape(model, false);
   }
-  const { hood, hat } = layer;
-  if (!imported && (hat || p.comms === "headset")) {
-    if (isDetailed && doc.asset.extras?.mazatHair)
-      runtime.seatCover(model, hat, p.comms, p.optics, p.opticsRaised, hood);
-    else tuckHair(model, hat ?? p.hat, p.comms, p.optics, p.opticsRaised);
-  }
-  if (isDetailed) runtime.fringe(model, p, changes, shading);
+  const { hat } = layer;
+  if (!imported && (hat || p.comms === "headset") && !(isDetailed && doc.asset.extras?.mazatHair))
+    tuckHair(model, hat ?? p.hat, p.comms, p.optics, p.opticsRaised);
   if (p.build === "Chibi") {
     chibi(model, p.values);
     weld?.();

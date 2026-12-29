@@ -126,7 +126,10 @@ export function checkLibrary(directory) {
       if (name !== "markSide")
         for (const id of Object.keys(values).slice(1)) requireFile(`detailed/makeup/${sex}-${name}-${id}.webp`);
   }
-  for (const {parent} of fullCuts.values()) requireFile("detailed/hair/" + parent + ".webp");
+  for (const {id} of fullCuts.values()) {
+    requireFile("detailed/hair/" + id + ".webp");
+    requireFile("detailed/hair/" + id + ".bin");
+  }
   for (const [body, group] of Object.entries(detailGroups)) {
     const sex = body[0];
     for (const k of ["fit","body","detail",...designs.eye.map(o => o.id).filter(id => id !== "base")])

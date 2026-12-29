@@ -238,7 +238,7 @@ export function hybrid(model, shading, changes, chunks, length, imageAt) {
       t.matcapTexture = bind(gloss);
       // Only the complete hairstyles have individually unwrapped locks.
       if (extra.mazatHair) {
-        const map = reflect(
+        const map = model.hairReflection ?? reflect(
           model,
           active.filter((p) => doc.materials[p.material] === m),
         );

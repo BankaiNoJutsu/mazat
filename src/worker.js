@@ -3,23 +3,26 @@ import { sculptSource } from "./sculpt.js";
 import { compose } from "./compose.js";
 import { PieceMeshError } from "./pieces.js";
 const cache = new Map();
+async function download(file, refresh) {
+  const response = await fetch(libraryUrl(file, "../library/"), {
+    cache: refresh ? "reload" : file.endsWith(".json") ? "no-cache" : "default",
+  });
+  if (!response.ok) throw Error("Missing local asset: " + file);
+  return new Uint8Array(await response.arrayBuffer());
+}
 function load(file, refresh = false) {
+  // loadGuide shares the current cut across edits. Let the browser cache
+  // other cuts on disk instead of keeping a second library in worker RAM.
+  if (file.startsWith("detailed/hair/")) return download(file, refresh);
   if (refresh) cache.delete(file);
   if (!cache.has(file) && cache.size >= 56) cache.delete(cache.keys().next().value);
   if (!cache.has(file))
     cache.set(
       file,
-      fetch(libraryUrl(file, "../library/"), {
-        cache: refresh ? "reload" : file.endsWith(".json") ? "no-cache" : "default",
-      })
-        .then(async (r) => {
-          if (!r.ok) throw Error("Missing local asset: " + file);
-          return new Uint8Array(await r.arrayBuffer());
-        })
-        .catch((e) => {
-          cache.delete(file);
-          throw e;
-        }),
+      download(file, refresh).catch((e) => {
+        cache.delete(file);
+        throw e;
+      }),
     );
   return cache.get(file);
 }

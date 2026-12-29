@@ -1,4 +1,4 @@
-// Exercise every Detailed cut and variant with the same VRM solver as the
+// Exercise every Anime cut with the same VRM solver as the
 // editor. No display, texture decode, captured data or saved characters.
 import { readFileSync } from "node:fs";
 import { Bone, Euler, Group, Matrix4 } from "three";
@@ -7,9 +7,9 @@ import { compose } from "../src/compose.js";
 import { detailedStarter } from "../src/catalog.js";
 import { readAvatar } from "../src/avatar.js";
 import { fullCuts, hairMotionFor } from "../src/detailed/settings.js";
-import { crown, fit, scalpFrame } from "../src/detailed/hair/wear.js";
-import { prepare } from "../src/detailed/hair/base/bridge/source.js";
-import { prepareEdges } from "../src/detailed/hair/cuts/edge.js";
+import { instance, fit, scalpFrame } from "../src/detailed/hair/wear.js";
+import { loadGuide } from "../src/detailed/hair/guide.js";
+import { bindLocks } from "../src/detailed/hair/bind.js";
 import { springHair } from "../src/detailed/hair/motion.js";
 
 const flags = new Set(process.argv.slice(2));
@@ -18,8 +18,6 @@ if (flags.size) throw Error("Usage: npm run qa:hair -- [--full] [--verbose]");
 const load = async (path) => new Uint8Array(readFileSync("public/library/" + path));
 const lib = JSON.parse(new TextDecoder().decode(await load("index.json")));
 const cuts = [...fullCuts.values()];
-await prepare(cuts.filter((c) => c.type === "coils"), lib, load);
-await prepareEdges(load);
 
 // Transform just the armature. The loader resolves actual VRMC_springBone
 // joints, centers, collider groups and all local offsets in the document.
@@ -139,23 +137,35 @@ for (const id of ["Yvette-Proto", "Rimor"]) {
   p.detailed.hairMotion = "off";
   const model = readAvatar(await compose(p, lib, load));
   const frame = scalpFrame(model);
-  const standard = new Map(cuts.map(({ id }) => [id, {}]));
-  for (const [motion, hairLength, hairVolume, fps] of cases) {
-    p.detailed.hairMotion = motion;
-    for (const row of cuts) {
+  for (const row of cuts) {
+    const guide = await loadGuide(row.id, load);
+    const peaks = {}, neutral = new Map();
+    function fitted(mesh, hairMotion) {
       const doc = structuredClone(model.doc);
-      const mesh = crown({ AllHair: row.id }, { hairLength, hairVolume });
       const arrays = fit(mesh, frame);
-      const previous = {
-        count: doc.skins[frame.node.skin].joints.length,
-        index: arrays.skinIndex.slice(), weight: arrays.skinWeight.slice(),
-      };
-      springHair({ ...model, doc }, frame, row, mesh, arrays, p);
+      const recipe = { ...p, detailed: { ...p.detailed, hairMotion } };
+      springHair({ ...model, doc }, frame, row, mesh, arrays, recipe);
+      bindLocks(doc, frame, mesh, arrays, recipe);
+      return { doc, arrays };
+    }
+    for (const [motion, hairLength, hairVolume, fps] of cases) {
+      const mesh = instance(guide, { hairLength, hairVolume });
+      const key = [hairLength, hairVolume].join();
+      if (!neutral.has(key)) {
+        const { doc, arrays } = fitted(mesh, "off");
+        if (doc.nodes.length !== model.doc.nodes.length || arrays.hairBind)
+          throw Error("Disabled hair motion added joints " + row.id);
+        neutral.set(key, {
+          count: doc.skins[frame.node.skin].joints.length,
+          index: arrays.skinIndex, weight: arrays.skinWeight,
+        });
+      }
+      const previous = neutral.get(key);
+      const { doc, arrays } = fitted(mesh, motion);
       const r = await measure(doc, arrays, previous, fps);
       let ok = r.rest < 0.01 && r.peak > 0.01 && r.peak < 90 && r.settled < 1;
       if (!hairLength && !hairVolume) {
         // Only compare identical cuts. Length and volume affect travel too.
-        const peaks = standard.get(row.id);
         if (fps === 60) {
           peaks[motion] = [r.peak];
           ok &&= r.driven === r.added;

@@ -1,9 +1,14 @@
 import groups from "./hairstyles.json" with { type: "json" };
+import { canonicalCut, detailed } from "./detailed/settings.js";
 
 export const bald = "Bald";
 export const defaultScalp = "Base-Default";
 
 export function normalizeHair(project) {
+  if (project.build === detailed && project.locks?.AllHair) {
+    const id = canonicalCut(project.locks.AllHair);
+    if (id !== project.locks.AllHair) return { ...project, locks: { ...project.locks, AllHair: id } };
+  }
   if (project.locks?.AllHair === "AllHair-high-medium")
     return { ...project, locks: { ...project.locks, AllHair: "AllHair-high-short" } };
   if (project.locks?.AllHair !== "AllHair-3ca2030c14e052a4") return project;

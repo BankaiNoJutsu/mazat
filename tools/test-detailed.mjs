@@ -5,6 +5,8 @@ import { decode } from "fast-png";
 import { compose } from "../src/compose.js";
 import { readAvatar, detailedHairReport } from "../src/avatar.js";
 import { stream } from "../src/fit.js";
+import { normalizeHair } from "../src/hair.js";
+import { loadGuide } from "../src/detailed/hair/guide.js";
 import { fromTemplate, templates } from "../src/templates.js";
 import { exportShader, shaderChoices, shadingFor } from "../src/shading.js";
 import { builds, buildLabel } from "../src/physiques.js";
@@ -90,6 +92,47 @@ test("Detailed hair follows the cut unless a project explicitly selects a streng
   assert.equal(hairMotionFor("Bald"), "off");
 });
 
+test("Retired Anime cuts resolve on open without altering Classic or losing manual settings", () => {
+  for (const [old, id] of [
+    ["AllHair-9ea8c7a9062d1391", "AllHair-a5e131cedde06917"],
+    ["AllHair-6663486c46780d87", "AllHair-9d94523aea539770"],
+    ["AllHair-7bd28acb70063242", "AllHair-9d94523aea539770"],
+    ["AllHair-99d0f2bc1a95ccf2", "AllHair-9d94523aea539770"],
+    ["AllHair-a521431fa87c7624", "AllHair-d8ef7bb1655122d1"],
+  ]) {
+    const p = detailedStarter("Yvette-Proto");
+    p.locks = { AllHair: old };
+    Object.assign(p.detailed, { hairMotion: "subtle", tips: "Pink", saturation: 76 });
+    assert.ok(!fullCuts.has(old) && fullCuts.has(id));
+    assert.equal(hairMotionFor(old), hairMotionFor(id));
+    assert.equal(detailedRender(p, "Female").locks.AllHair, id);
+    const next = normalizeHair(p);
+    validate(next, lib);
+    assert.deepEqual(next, { ...p, locks: { AllHair: id } });
+    assert.equal(p.locks.AllHair, old);
+    assert.equal(normalizeHair(next), next);
+    const classic = { ...p, build: "Sculpt" };
+    assert.equal(normalizeHair(classic), classic);
+  }
+});
+
+test("Anime loads just the selected guide, retries a failed read and shares the in-flight request", async () => {
+  let reads = 0;
+  const read = async (path) => {
+    assert.equal(path, "detailed/hair/Ella.bin");
+    if (!reads++) throw Error("Interrupted load");
+    return load(path);
+  };
+  await assert.rejects(loadGuide("Ella", read), /Interrupted load/);
+  const [a, b] = await Promise.all([loadGuide("Ella", read), loadGuide("Ella", read)]);
+  assert.equal(a, b);
+  assert.equal(reads, 2);
+  assert.ok(a.paint.reflection && a.paint.depth.some((n) => n >= 72), "Missing reflected light palette");
+  assert.ok(a.paint.line.data.some((n) => n > 0));
+  assert.equal(a.reflection[0], 137);
+  await assert.rejects(loadGuide("Rimor", () => load("detailed/hair/Ella.bin")), /Mismatched Anime/);
+});
+
 test("Detailed designs resolve to the same menus and previews used by the fitting worker", () => {
   for (const [key, rows] of Object.entries(designs)) {
     if (key !== "eye")
@@ -104,10 +147,13 @@ test("Detailed designs resolve to the same menus and previews used by the fittin
         if (key === "eye" && row.id !== "base") assert.ok(existsSync("public/library/detailed/" + sex + "-" + row.id + ".bin"));
       }
   }
-  const main = [...fullCuts.values()].filter((c) => !c.alt);
+  const main = [...fullCuts.values()];
   assert.ok(main.length >= 60);
   assert.equal(new Set(main.map((c) => c.label)).size, main.length);
-  for (const cut of main) assert.ok(existsSync("public/library/detailed/hair/" + cut.parent + ".webp"), cut.id);
+  for (const cut of main) {
+    assert.equal(cut.id, cut.parent);
+    for (const ext of [".webp", ".bin"]) assert.ok(existsSync("public/library/detailed/hair/" + cut.id + ext), cut.id);
+  }
   for (const options of [
     { values: { bust: 701 } },
     { values: { tone: 51 } },
@@ -456,6 +502,36 @@ function hairSprings(model) {
   assert.ok(!ext.springs.some((s) => s.name === "Hair"));
   return active;
 }
+
+test("Anime ponytails keep the crown under a cap and the same silhouette with motion off", async () => {
+  const p = detailedStarter("Yvette-Proto");
+  p.locks = { AllHair: "AllHair-218" };
+  p.hat = "cap";
+  Object.assign(p.values, { hairLength: 100, hairVolume: 100 });
+  const auto = await exportModel(p);
+  const { node, joint, delta, scale } = scalpFrame(auto);
+  const attrs = auto.doc.meshes[node.mesh].primitives[0].attributes;
+  const pos = stream(auto, attrs.POSITION);
+  const joints = stream(auto, attrs.JOINTS_0), weights = stream(auto, attrs.WEIGHTS_0);
+  const skin = auto.doc.skins[node.skin];
+  const tails = skin.joints.map((n) => /^Mazat_Hair_.*Tail/.test(auto.doc.nodes[n].name));
+  let covered = 0, free = 0;
+  for (let i = 0, k = 0; i < pos.length; i += 3, k += 4) {
+    const insideCap = pos[i + 1] >= delta[1] + 1.532 * scale;
+    if (insideCap) covered++;
+    for (let j = k; j < k + 4; j++) {
+      if (weights[j] < 1e-5) continue;
+      if (insideCap) assert.equal(joints[j], joint);
+      else if (tails[joints[j]]) free++;
+    }
+  }
+  assert.ok(covered > 100 && free > 100);
+  p.detailed.hairMotion = "off";
+  const still = await exportModel(p);
+  assert.equal(hairSprings(still).length, 0);
+  const hair = scalpFrame(still).node;
+  assert.deepEqual(pos, stream(still, still.doc.meshes[hair.mesh].primitives[0].attributes.POSITION));
+});
 
 test("the agent example exports its documented resolved motion and keeps auto editable", async () => {
   const { body, ...recipe } = JSON.parse(readFileSync("examples/anime-detailed.json"));
