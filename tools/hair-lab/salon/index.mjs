@@ -29,7 +29,7 @@ export function draft(name, edit = {}, options = {}) {
   if (options.details) options.details(h, params);
   if (options.edits)
     for (const key of Object.keys(options.edits)) {
-      if (!h.strokes?.has(key)) throw Error("Unknown lock on " + name + ": " + key);
+      if (!h.strokes?.has(key) && !h.omitted?.has(key)) throw Error("Unknown lock on " + name + ": " + key);
     }
   return {
     h,

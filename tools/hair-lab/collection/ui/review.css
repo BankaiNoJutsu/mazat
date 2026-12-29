@@ -996,3 +996,76 @@ body:has(dialog[open]) {
     font-size: 13px;
   }
 }
+#openChanges {
+  color: var(--gold);
+  min-height: 38px;
+  font-size: 14px;
+  background: #362c27;
+}
+#batches .change {
+  padding: 7px 10px;
+  align-items: center;
+  gap: 12px;
+}
+.change img {
+  width: 51px;
+  height: 45px;
+  border-radius: 10px;
+  object-fit: cover;
+}
+.change span {
+  flex: 1;
+}
+.change span small {
+  display: block;
+  font-weight: 460;
+  color: var(--faint);
+  margin-top: 3px;
+}
+.change > small {
+  color: var(--gold);
+}
+.change > small[data-state="keep"] {
+  color: var(--mint);
+}
+.change > small[data-state="revise"] {
+  color: var(--peach);
+}
+#filter[hidden] + #batches {
+  margin-top: 10px;
+}
+#versions [data-key="prior"] ~ [data-key="ref"] {
+  flex: 1.28;
+}
+@media (max-width: 540px) {
+  .bar:has(#openChanges:not([hidden])) > span {
+    display: none;
+  }
+  #openChanges {
+    font-size: 13px;
+    padding-inline: 10px;
+    min-height: 34px;
+    margin-left: auto;
+  }
+  #openChanges:not([hidden]) + #openExport {
+    margin-left: 0;
+  }
+  .change img {
+    width: 42px;
+    height: 40px;
+  }
+  #batches .change {
+    padding-inline: 7px;
+    gap: 9px;
+  }
+}
+@media (max-width: 360px) {
+  .bar:has(#openChanges:not([hidden])) {
+    gap: 5px;
+  }
+  #openChanges,
+  #openChanges:not([hidden]) + #openExport {
+    font-size: 12px;
+    padding-inline: 7px;
+  }
+}

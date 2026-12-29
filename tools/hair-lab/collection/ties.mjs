@@ -438,6 +438,7 @@ export function ties(key) {
       depth: tail ? 0.681 : 0.494,
       reach: 0.63,
       arcs: tail ? 1 : 0,
+      gather: tail,
     },
     { floor: tail ? 1280 : long ? 944 : 1354, pigment: tie.pigment, chain: { anchor: 1553, step: 118 } },
   );

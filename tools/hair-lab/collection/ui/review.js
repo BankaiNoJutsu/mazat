@@ -5,7 +5,9 @@ const svg = (name) => '<svg aria-hidden="true"><use href="#' + name + '"/></svg>
 const cuts = Object.keys(lineup),
   keys = groups.flatMap((g) => g.keys);
 const sorted = [...groups.filter((g) => g.batch), ...groups.filter((g) => !g.batch)];
-const label = { stock: "Current", mixed: "Mixed", ref: "Reference" };
+const changes = window.REVIEW.changes || {};
+const changed = Object.keys(changes);
+const label = { stock: "Editor", prior: "Previous", mixed: "Mixed", ref: "Reference" };
 const modes = { head: "Head", full: "Full", fringe: "Forehead", detail: "Details", motion: "Motion" };
 const parts = {
   fringe: "Forehead",
@@ -49,9 +51,18 @@ function valid(entry) {
     entry.notes.every((n) => typeof n?.text === "string" && n.view && typeof n.view.angle === "string")
   );
 }
+// Older exports only have a revision on the decision. Keep that link when
+// the cut is marked again, so resolved notes don't read like new feedback.
+function restoreNotes(entry) {
+  if (entry.rev) for (const note of entry.notes) note.rev ??= entry.rev;
+  return entry;
+}
+function earlier(k, note) {
+  return note?.rev && note.rev !== lineup[k].revision ? "Earlier · " : "";
+}
 for (const k of cuts) {
   const entry = load(k);
-  data[k] = valid(entry) ? entry : { mark: "", notes: [], rev: lineup[k].revision };
+  data[k] = valid(entry) ? restoreNotes(entry) : { mark: "", notes: [], rev: lineup[k].revision };
 }
 function state(k) {
   const item = data[k];
@@ -91,7 +102,9 @@ let key = first,
   i = 0,
   match = false,
   picking = false,
-  wipe = false;
+  wipe = false,
+  pass = false,
+  compareEditor = false;
 let currentClip = 0,
   chosenNote = -1,
   pin = null,
@@ -106,6 +119,8 @@ const view = $("view"),
 const here = () => lineup[key],
   group = () => groups.find((g) => g.batch === here().batch);
 const src = (k, file) => "art/" + k + "/" + file + "?r=" + lineup[k].revision;
+const hasPrior = () => !!changes[key] && mode !== "motion";
+const baseline = () => (hasPrior() && !compareEditor ? "prior" : "stock");
 const activeMode = () => (match ? "match" : mode);
 const entries = () => (mode === "motion" ? clips : views[activeMode()]);
 function angle(m, index) {
@@ -134,6 +149,14 @@ function feedbackStatus() {
   const n = cuts.length - left().length,
     persistent = unsaved.size === 0;
   $("progress").textContent = n + "/" + cuts.length;
+  const button = $("openChanges");
+  button.hidden = !changed.length;
+  button.textContent = changed.length + " changes";
+  button.setAttribute(
+    "aria-label",
+    "Browse " + changed.length + " changes, " + changed.filter(done).length + " reviewed",
+  );
+  $("advance").querySelector("span").textContent = pass ? "Next change" : "Next style";
   $("saved").textContent = !persistent
     ? "Storage unavailable · export notes"
     : data[key].notes.length || data[key].mark
@@ -146,7 +169,7 @@ function feedbackStatus() {
     revise: "Revise",
     notes: "Needs a decision",
     pilot: "Approved in Lab 10",
-    new: "New",
+    new: changes[key] ? "Updated" : "New",
     updated: "Updated",
   }[state(key)];
   for (const b of $("mark").children) b.setAttribute("aria-pressed", state(key) === b.dataset.value);
@@ -154,7 +177,7 @@ function feedbackStatus() {
     const k = b.dataset.key;
     const fam = family(k),
       tag = b.querySelector(".tag");
-    const s = fam.some((x) => state(x) === "updated")
+    const s = fam.some((x) => state(x) === "updated" || (changes[x] && state(x) === "new"))
       ? "updated"
       : fam.some((x) => state(x) === "revise")
         ? "revise"
@@ -164,7 +187,7 @@ function feedbackStatus() {
             ? "notes"
             : "new";
     tag.dataset.state = s;
-    tag.hidden = s === "new";
+    tag.hidden = s === "new" && !fam.some((x) => changes[x]);
     tag.innerHTML =
       s === "keep" || s === "pilot" ? svg("tick") : s === "revise" || s === "notes" ? svg("edit") : "Updated";
   }
@@ -216,14 +239,18 @@ function navigation() {
     here().mixed.toLocaleString() +
     " hair triangles in Mixed · " +
     here().stock.toLocaleString() +
-    " in Current. " +
+    " in the editor. " +
     here().chains +
     " spring chains.</p>";
   feedbackStatus();
 }
 function bars() {
   buttons("modes", modes, mode, setMode);
-  buttons("versions", mode === "motion" ? { stock: "Current", mixed: "Mixed" } : label, version, setVersion);
+  const options = { stock: label.stock };
+  if (hasPrior()) options.prior = label.prior;
+  options.mixed = label.mixed;
+  if (mode !== "motion") options.ref = label.ref;
+  buttons("versions", options, version, setVersion);
   $("angles").replaceChildren(...entries().map((_, j) => new Option(angle(activeMode(), j), String(j))));
   $("angles").value = String(i);
   $("viewLabel").textContent = angle(activeMode(), i);
@@ -245,25 +272,29 @@ function bars() {
     : picking
       ? "Tap the area you want to flag"
       : wipe
-        ? "Current on the left · Drag to compare"
+        ? label[baseline()] + " on the left · Drag to compare"
         : ref
           ? here().reference + " · Switch to Mixed to match the angle"
           : match
             ? "Matched to " + here().reference + " · Choose a view above to rotate freely"
-            : "Drag to turn · Hold for " + (version === "stock" ? "Mixed" : "Current");
+            : "Drag to turn · Hold for " + label[other(version)];
   $("eyebrow").textContent =
     label[version] + (ref ? " · " + here().reference : moving ? " · Motion" : " · " + tones[tone]);
   const list = here().locks;
   $("info").textContent = ref
     ? "Study the shape and flow of " + here().reference + "’s hair at seven matched angles."
-    : version === "stock"
-      ? "The existing editor export with the same face and lighting."
-      : list.length +
-        " locks · " +
-        list.filter((r) => r.directed).length +
-        " directed · " +
-        list.filter((r) => r.zone === "fringe").length +
-        " across the forehead";
+    : version === "prior"
+      ? "The last Mixed version, at the same angle and color."
+      : version === "stock"
+        ? "The existing editor export with the same face and lighting."
+        : changes[key] && !moving
+          ? changes[key].detail + " · " + list.length + " locks"
+          : list.length +
+            " locks · " +
+            list.filter((r) => r.directed).length +
+            " directed · " +
+            list.filter((r) => r.zone === "fringe").length +
+            " across the forehead";
   const palette = {
     studio: here().pigment,
     honey: "#d4a37a",
@@ -300,7 +331,7 @@ function setCaption(peek = false) {
       : version === "ref"
         ? here().reference
         : wipe
-          ? "Current   /   Mixed"
+          ? label[baseline()] + "   /   Mixed"
           : picking
             ? "Tap to pin"
             : "";
@@ -320,6 +351,8 @@ $("prevBatch").onclick = () => stepGroup(-1);
 $("nextBatch").onclick = () => stepGroup(1);
 function browse(filter = "all") {
   const updated = cuts.filter((k) => state(k) === "updated");
+  $("filter").hidden = false;
+  $("batchSheet").querySelector("h2").textContent = "Browse the collection";
   buttons(
     "filter",
     { all: "All", new: "To review", ...(updated.length ? { updated: "Updated" } : {}), revise: "Revisions" },
@@ -353,6 +386,49 @@ $("openBatch").onclick = () => {
   browse();
   $("batchSheet").showModal();
 };
+// The change list is independent of saved feedback. A new phone can start
+// with exactly the same views as one which already reviewed the last pass.
+function chooseChange(k) {
+  i = changes[k].i;
+  mode = changes[k].mode || "head";
+  version = "mixed";
+  compareEditor = match = wipe = false;
+  choose(k, true);
+}
+$("openChanges").onclick = () => {
+  const sheet = $("batchSheet"),
+    box = $("batches");
+  $("filter").hidden = true;
+  sheet.querySelector("h2").textContent = "This pass · " + changed.filter(done).length + " / " + changed.length;
+  box.replaceChildren();
+  for (const k of changed) {
+    const b = pick(
+      box,
+      "",
+      () => {
+        sheet.close();
+        chooseChange(k);
+      },
+      key === k,
+    );
+    b.dataset.key = k;
+    b.className = "change";
+    const img = new Image();
+    img.alt = "";
+    img.src = src(k, "thumb.webp");
+    const name = document.createElement("span");
+    name.textContent = title(k);
+    const hint = document.createElement("small");
+    hint.textContent = changes[k].detail;
+    name.append(hint);
+    const status = document.createElement("small");
+    status.dataset.state = state(k);
+    status.textContent = done(k) ? (state(k) === "keep" ? "Keep" : "Revise") : "Review";
+    b.append(img, name, status);
+  }
+  sheet.showModal();
+  sheet.scrollTop = 0;
+};
 function resetSpot() {
   pin = null;
   picking = false;
@@ -360,9 +436,11 @@ function resetSpot() {
   $("note").value = "";
   drawNotes();
 }
-function choose(k) {
+function choose(k, inPass = false) {
   if (!has(lineup, k)) return;
   key = k;
+  pass = inPass && !!changes[k];
+  if (!hasPrior() && version === "prior") version = "mixed";
   endPeek();
   resetSpot();
   navigation();
@@ -378,7 +456,7 @@ function setMode(m) {
   if (m === "motion") {
     currentClip = 0;
     hasMotion = false;
-    if (version === "ref") version = "mixed";
+    if (version === "ref" || version === "prior") version = "mixed";
   }
   if (match && version === "ref") version = "mixed";
   match = false;
@@ -399,6 +477,7 @@ function setVersion(v) {
   }
   wipe = false;
   version = v;
+  if (hasPrior() && (v === "prior" || v === "stock")) compareEditor = v === "stock";
   resetSpot();
   refresh();
 }
@@ -421,11 +500,11 @@ $("angles").onchange = () => {
   turn(+$("angles").value);
 };
 $("advance").onclick = () => {
-  const order = sorted.flatMap(groupKeys),
+  const order = pass ? changed : sorted.flatMap(groupKeys),
     p = order.indexOf(key);
   const sequence = order.slice(p + 1).concat(order.slice(0, p));
   const k = sequence.find((k) => !done(k));
-  if (k || !done(key)) choose(k || sequence[0]);
+  if (k || !done(key)) (pass ? chooseChange : choose)(k || sequence[0] || key);
   else openReview();
 };
 document.addEventListener("keydown", (e) => {
@@ -441,11 +520,15 @@ for (const b of document.querySelectorAll(".close")) b.onclick = () => b.closest
 // image URLs as the review moves across the catalog.
 const cache = new Map(),
   assetURLs = new Map();
-const other = (v) => (v === "stock" ? "mixed" : "stock");
+const other = (v) => (v === "mixed" ? baseline() : "mixed");
 function request(v, j) {
   const m = activeMode();
   if (v === "ref") return { url: "ref/" + here().ref + "-" + (mode === "full" ? "" : "c") + j + ".webp" };
   const part = m === "match" ? 0 : Math.floor(j / 6);
+  if (v === "prior") {
+    const suffix = "mixed-" + tone + "-" + m + part + ".bin?r=" + changes[key].revision;
+    return { url: "previous/" + key + "/" + suffix, frame: j - part * 6 };
+  }
   const code = v === "labels" ? v : v + "-" + tone;
   return { url: src(key, code + "-" + m + part + ".bin"), frame: j - part * 6 };
 }
@@ -522,6 +605,8 @@ function failed(n) {
 function link() {
   const p = new URLSearchParams({ cut: key, view: mode, angle: String(i), tone, show: version });
   if (match) p.set("match", "1");
+  if (pass) p.set("pass", "1");
+  if (compareEditor && hasPrior()) p.set("base", "stock");
   const url = "#" + p.toString();
   if (location.hash !== url) {
     try {
@@ -556,7 +641,7 @@ async function display() {
     j = i;
   try {
     if (wipe) {
-      const [m, b] = await Promise.all([decoded("mixed", j), decoded("stock", j)]);
+      const [m, b] = await Promise.all([decoded("mixed", j), decoded(baseline(), j)]);
       if (n !== transition) return;
       $("still").src = m;
       $("before").src = b;
@@ -856,7 +941,8 @@ function describe(s) {
     .join(" · ");
 }
 function spotLabel() {
-  return describe(data[key].notes[chosenNote]?.view || spot());
+  const item = data[key].notes[chosenNote];
+  return earlier(key, item) + describe(item?.view || spot());
 }
 function change() {
   const entry = data[key];
@@ -878,7 +964,9 @@ function selectNote(n) {
   wipe = picking = false;
   mode = v.mode;
   match = v.match;
-  version = v.version;
+  const lastPass = hasPrior() && v.version === "mixed" && item.rev === changes[key].revision;
+  version = lastPass ? "prior" : v.version === "prior" && !hasPrior() ? "mixed" : v.version;
+  if (hasPrior() && (version === "stock" || version === "prior")) compareEditor = version === "stock";
   tone = v.tone;
   i = v.i;
   if (mode === "motion") {
@@ -911,7 +999,8 @@ function drawNotes() {
     box.append(row);
     const b = pick(row, "", () => selectNote(n)),
       s = document.createElement("span");
-    s.textContent = item.view.angle + " · " + (item.text || item.view.pin?.name || "Marked area");
+    s.textContent =
+      earlier(key, item) + item.view.angle + " · " + (item.text || item.view.pin?.name || "Marked area");
     b.append(s);
     const del = pick(row, "", () => {
       if (!confirm("Remove this note?")) return;
@@ -940,7 +1029,7 @@ $("note").oninput = (e) => {
     }
   } else if (chosenNote < 0) {
     chosenNote = item.notes.push({ text: message, view: spot() }) - 1;
-    if (!item.mark) item.mark = "revise";
+    if (!item.mark || state(key) === "updated") item.mark = "revise";
   } else item.notes[chosenNote].text = message;
   change();
   drawNotes();
@@ -984,7 +1073,8 @@ function snapshot() {
       for (const n of item.notes) {
         const p = n.view.pin;
         lines.push(
-          describe(n.view) +
+          earlier(k, n) +
+            describe(n.view) +
             (p ? " (" + Math.round(p.x * 100) + "%, " + Math.round(p.y * 100) + "%)" : "") +
             (n.text.trim() ? " — " + n.text.trim() : ""),
         );
@@ -1061,7 +1151,7 @@ $("upload").onchange = async (e) => {
     );
     const imported = items.filter((x) => x.ts > (data[x.key].ts || 0));
     for (const { key: k, mark, rev, ts, notes } of imported) {
-      data[k] = { mark, rev, ts, notes };
+      data[k] = restoreNotes({ mark, rev, ts, notes });
       write(k);
     }
     resetSpot();
@@ -1080,7 +1170,9 @@ function restore() {
     t = hash.get("tone");
   if (has(lineup, k)) key = k;
   if (has(modes, m)) mode = m;
-  if (has(label, v) && !(mode === "motion" && v === "ref")) version = v;
+  version = has(label, v) && !(mode === "motion" && v === "ref") && !(v === "prior" && !hasPrior()) ? v : "mixed";
+  pass = !!changes[key] && hash.get("pass") === "1";
+  compareEditor = version === "stock" || (version === "mixed" && hash.get("base") === "stock");
   if (has(tones, t)) tone = t;
   match = mode !== "motion" && (version === "ref" || hash.get("match") === "1");
   i = clamp(parseInt(hash.get("angle"), 10) || 0, 0, entries().length - 1);

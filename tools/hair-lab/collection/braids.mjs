@@ -1,3 +1,4 @@
+import { move } from "./sweep.mjs";
 import { studio, reference } from "./studio.mjs";
 import { base, directed, rootParts, shadeBack } from "./short.mjs";
 import { bound, muted } from "./asymmetric.mjs";
@@ -269,6 +270,22 @@ export function braids(key) {
       });
     } else throw Error("Unassigned braid element " + n);
   }
+  // Feed the three braid strands from beneath one temple panel so
+  // the two fringe roots cannot punch through at the first crossing.
+  if (long) {
+    for (const p of s.h.parts) {
+      if (p.name === "echo 1")
+        move(s.h, p, (v) => [3.25 * ease(0.05, 0.25, v) * ease(0.89, 0.46, v), 0, 1.4 * ease(0.11, 0.44, v)]);
+      if (p.name === "fore 7" || p.name === "fore 6")
+        move(s.h, p, (v) => [-8.4 * ease(0.26, 0.54, v) * ease(1.03, 0.78, v), 0, -2.6 * ease(0.27, 0.64, v)]);
+      if (p.name === "frame 1")
+        move(s.h, p, (v) => [6.9 * ease(0.1, 0.39, v) * ease(0.96, 0.66, v), 0, 3.1 * ease(0.19, 0.53, v)]);
+      if (p.name === "edge of fall 1")
+        move(s.h, p, (v) => [6.4 * ease(0.23, 0.41, v) * ease(0.88, 0.54, v), 0, 1.6 * ease(0.29, 0.66, v)]);
+      if (p.name === "fall edge1")
+        move(s.h, p, (v) => [3.57 * ease(0.26, 0.5, v) * ease(0.78, 0.58, v), 0, -4.4 * ease(0.24, 0.53, v)]);
+    }
+  }
   return s.bake(
     {
       x: part,
@@ -278,6 +295,7 @@ export function braids(key) {
       depth: long ? 0.65 : 0.73,
       reach: long ? 0.814 : bob ? 0.68 : 0.764,
       arcs: bob ? 0 : 2,
+      gather: !long && !bob,
     },
     {
       floor: long ? 1221 : twin ? 1274 : 1390,

@@ -60,7 +60,8 @@ async function test(engine, width) {
   page.on("response", (r) => {
     if (r.status() >= 400) errors.push(r.status() + " " + r.url());
   });
-  page.setDefaultTimeout(process.env.LAB_REVIEW_URL ? 30000 : 10000);
+  // Chrome can delay file downloads while the gallery frames are rendering.
+  page.setDefaultTimeout(30000);
   const shot = async (name) =>
     page.screenshot({ path: resolve(logs, "screen-" + kind + width + "-" + name + ".png"), fullPage: true });
   const click = async (s) => (desktop ? page.click(s) : page.tap(s));
@@ -163,6 +164,10 @@ async function test(engine, width) {
     await page.evaluate(() => {
       const id = "mazat.hair.11.layers";
       const prev = JSON.parse(localStorage.getItem(id));
+      // Emulate both a legacy note (no revision of its own) and a modern
+      // note created on the same earlier build before refreshing.
+      delete prev.notes[0].rev;
+      prev.notes[1].rev = "earlier";
       localStorage.setItem(id, JSON.stringify({ ...prev, rev: "earlier" }));
     });
     await page.reload();
@@ -178,6 +183,12 @@ async function test(engine, width) {
     assert.equal(await page.inputValue("#note"), "Back silhouette");
     await click("#mark [data-value=keep]");
     assert.equal(await page.locator("#status").innerText(), "Keep");
+    await click("#openExport");
+    assert.match(
+      await page.inputValue("#summary"),
+      /Keep · Long Layers\nEarlier · Mixed[^\n]*Back silhouette\nEarlier · Mixed[^\n]*Crown detail/,
+    );
+    await click("#exportSheet .close");
 
     if (await page.evaluate(() => !!window.REVIEW.lineup.twist3)) {
       await page.goto(url + "#cut=twist3&view=detail&angle=1&tone=ink&show=mixed");
@@ -190,6 +201,47 @@ async function test(engine, width) {
       await click("#variants [data-key=twist3]");
       assert.equal(await page.locator("#status").textContent(), "Keep");
       assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+    }
+    const changed = await page.evaluate(() => Object.keys(window.REVIEW.changes || {}));
+    if (changed.length) {
+      await click("#openChanges");
+      assert.equal(await page.locator("#batches .change").count(), changed.length);
+      await shot("changes");
+      await click("#batches .change");
+      const selected = changed[0];
+      await page.waitForFunction((k) => new URLSearchParams(location.hash.slice(1)).get("cut") === k, selected);
+      await ready();
+      assert.equal(await page.locator("#advance").innerText(), "Next change");
+      await shot("compare");
+      const images = () => page.evaluate(() => ["still", "before"].map((id) => document.getElementById(id).src));
+      const [mixed, prior] = await images();
+      assert.notEqual(mixed, prior);
+      await click("#versions [data-key=prior]");
+      await page.waitForFunction((s) => document.getElementById("still").src === s, prior);
+      await click("#split");
+      await page.waitForFunction((s) => document.getElementById("still").src === s, mixed);
+      assert.equal((await images())[1], prior);
+      await click("#split");
+      await click("#versions [data-key=stock]");
+      await page.waitForFunction((s) => !s.includes(document.getElementById("still").src), [mixed, prior]);
+      await click("#versions [data-key=mixed]");
+      await ready();
+      await click("#versions [data-key=prior]");
+      await ready();
+      await click("#modes [data-key=detail]");
+      await page.locator("#versions [data-key=prior][aria-pressed=true]").waitFor();
+      await ready();
+      await page.reload();
+      await ready();
+      await page.locator("#versions [data-key=prior][aria-pressed=true]").waitFor();
+      assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+      await click("#mark [data-value=keep]");
+      await click("#advance");
+      if (changed.length > 1) {
+        await page.waitForFunction((k) => new URLSearchParams(location.hash.slice(1)).get("cut") === k, changed[1]);
+        await ready();
+        await page.locator("#versions [data-key=mixed][aria-pressed=true]").waitFor();
+      }
     }
     assert.deepEqual(errors, []);
     console.log(kind, width, "passed");

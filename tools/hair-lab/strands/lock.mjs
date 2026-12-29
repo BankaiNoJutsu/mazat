@@ -244,8 +244,14 @@ function release(parent, rows, edge) {
 export function brush(name, { rounded = false, edits = {}, contour, rails } = {}) {
   const h = salon(name);
   h.strokes = new Map();
+  h.omitted = new Set();
   if (contour) h.contour = contour;
   h.cutLock = (label, rows, options = {}) => {
+    // Omit optional accents before allocating geometry or atlas space.
+    if (edits[label] === null) {
+      h.omitted.add(label);
+      return;
+    }
     const {
       fine = false,
       edge = 1,

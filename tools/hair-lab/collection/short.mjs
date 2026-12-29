@@ -240,6 +240,7 @@ export function round(key) {
         accent: !outer,
       });
     } else {
+      if (swept && n === "free-1") continue;
       const lead = {
         "kicked wing": [[0.65, 0.81, -0.73], [1.64, 3, 0], { point: 0.537, start: 0.471 }],
         "ear hook 1": [[-0.87, -1, 0.12], [-3, -6, 0], { point: 0.568 }],
@@ -262,6 +263,17 @@ export function round(key) {
         accent: n.startsWith("free"),
         depth: 1.03,
       });
+    }
+  }
+  // Leave a single clean taper in front of the short, squared-off temple.
+  if (swept) {
+    for (const p of h.parts) {
+      if (p.name === "side silk -1")
+        move(h, p, (v) => {
+          const f = ease(0.11, 0.44, v);
+          return [-6.43 * f - 3.7 * ease(0.64, 0.95, v), 0, 4.08 * f + 2.7 * ease(0.62, 0.89, v)];
+        });
+      if (p.name === "blade-1 -1") move(h, p, (v) => [5.8 * ease(0.2, 0.52, v), 0, -5.4 * ease(0.23, 0.54, v)]);
     }
   }
   if (wavy) {

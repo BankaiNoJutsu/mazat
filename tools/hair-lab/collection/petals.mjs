@@ -1,3 +1,4 @@
+import { move } from "./sweep.mjs";
 import { vec, unit, radial, rad, ease } from "../salon/comb.mjs";
 import { rear, neckline } from "../whole/comb.mjs";
 import { studio, reference } from "./studio.mjs";
@@ -232,6 +233,20 @@ export function pixies(key) {
       ],
       { n: 24, m: 7, cup: 0.0089, edge: d, ink: { ...strokeInk, width: 0.22 } },
     );
+  }
+  // The sideburn stays inside the two sweeping locks over the ear.
+  if (round) {
+    for (const p of s.h.parts) {
+      const n = p.name,
+        d = n.endsWith("-1") ? -1 : 1;
+      if (n.startsWith("sideburn"))
+        move(s.h, p, (v) => [-d * 9.75 * ease(0.28, 0.62, v), 0, -1.45 * ease(0.29, 0.72, v)]);
+      if (n.startsWith("curling drop"))
+        move(s.h, p, (v) => [d * 7.3 * ease(0.18, 0.45, v), 0, 2.9 * ease(0.2, 0.76, v)]);
+      if (n.startsWith("pixie curve around ear"))
+        move(s.h, p, (v) => [d * 5.18 * ease(0.22, 0.53, v), 0, -3.84 * ease(0.22, 0.55, v)]);
+      if (n.startsWith("under roll")) move(s.h, p, (v) => [-d * 4.82 * ease(0.19, 0.53, v), 0, 0]);
+    }
   }
   return s.bake(
     { x: r.x, z: r.z, turn: r.lean, lean: r.lean * 0.48, depth: 0.672, reach: 0.904, arcs: 2 },

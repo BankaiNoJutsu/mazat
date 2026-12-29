@@ -1,3 +1,4 @@
+import { move } from "./sweep.mjs";
 import { tieUp } from "./gather.mjs";
 import { studio } from "./studio.mjs";
 import { ease, bell } from "../salon/comb.mjs";
@@ -289,26 +290,6 @@ function plaits(s) {
     role: "root",
     warp: (pt) => pt.addScaledVector(unit(pt.x, 0, pt.z + 31), -4 * ease(1535, 1443, pt.y)),
   });
-  s.draw(
-    "back",
-    "braid return",
-    [
-      [6, 1642, -78, 7, 3],
-      [-26, 1603, -143, 28, 9],
-      [-37, 1541, -162, 33, 11],
-      [-31, 1487, -159, 31, 11],
-      [-21, 1451, -153, 29, 9],
-      [-33, 1416, -143, 15, 5],
-      [-43, 1404, -123, 0.09, 0.04],
-    ],
-    {
-      ink: { ...strokeInk, width: 0.27, face: 0.31, from: 0.125 },
-      n: 30,
-      m: 8,
-      cup: 0.0092,
-      lead: [[-0.48, -0.67, 0.644], [-5, 1, 2], { start: 0.63, point: 0.58 }],
-    },
-  );
 
   for (const p of g.parts) {
     const n = p.name;
@@ -331,23 +312,7 @@ function plaits(s) {
       });
     } else if (n.startsWith("wrap")) {
       if (n.startsWith("wrap low hook")) continue;
-      if (n.startsWith("wrap curl")) {
-        s.draw(
-          "cheek",
-          "temple sweep " + a,
-          [
-            [a * 16, 1658, -25, 6, 3],
-            [a * 67, 1648, -11, 23, 7],
-            [a * 101, 1601, 0, 30, 9],
-            [a * 122, 1536, -8, 39, 11],
-            [a * 125, 1491, -17, 34, 10],
-            [a * 113, 1451, -5, 22, 8],
-            [a * 86, 1436, 19, 0.066, 0.03],
-          ],
-          { ink: { ...strokeInk, width: 0.214, from: 0.162, face: 0.274 }, n: 27, m: 8, edge: a, cup: 0.0082 },
-        );
-        continue;
-      }
+      if (n.startsWith("wrap curl")) continue;
       const lead =
         n.startsWith("wrap fold") && [1, 4, 6].includes(i)
           ? [[i < 4 ? 0.64 : -0.73, -1, 0.62], [0, i === 4 ? 4 : -6, 0], { start: 0.621 }]
@@ -408,6 +373,18 @@ function plaits(s) {
         tip: 0.075,
       });
     }
+  }
+  // Fold the cut edges over the next panel instead of inserting a second
+  // overlapping curl. At the nape the centre panel covers the right one.
+  for (const p of s.h.parts) {
+    if (p.name === "wrap fold 7")
+      move(s.h, p, (v) => [4.4 * ease(0.16, 0.47, v) + 6.5 * ease(0.57, 0.87, v), 0, 8.1 * ease(0.41, 0.9, v)]);
+    if (p.name === "wrap fold 0")
+      move(s.h, p, (v) => [-6 * ease(0.16, 0.47, v) - 7.2 * ease(0.51, 0.82, v), 0, 4.6 * ease(0.34, 0.81, v)]);
+    if (p.name === "wrap fold 1" || p.name === "wrap fold 6")
+      move(s.h, p, (v) => [0, 0, (p.name.endsWith("1") ? -7.48 : -1.26) * ease(0.41, 0.85, v)]);
+    if (p.name === "wrap fold 4") move(s.h, p, (v) => [ease(0.43, 0.72, v), 0, -5.71 * ease(0.15, 0.64, v)]);
+    if (p.name === "wrap fold 5") move(s.h, p, (v) => [5.6 * ease(0.16, 0.54, v), 0, -5.26 * ease(0.12, 0.58, v)]);
   }
   return s.bake({ x: 5, z: -6, lean: 3, turn: 8, reach: 0.89, depth: 0.59 }, { floor: 1267 });
 }
@@ -488,7 +465,10 @@ function coiled(s) {
       ink: zone !== "crest" ? strokeInk : { ...wrapInk, from: 0.04, peak: 0.52 },
     });
   }
-  return s.bake({ x: 15, z: 10, lean: 3, turn: -15, reach: 0.79, depth: 0.47, arcs: 1 }, { floor: 1354, pigment });
+  return s.bake(
+    { x: 15, z: 10, lean: 3, turn: -15, reach: 0.79, depth: 0.47, gather: true, arcs: 1 },
+    { floor: 1354, pigment },
+  );
 }
 export function third(key) {
   const s = studio(key, { compact: key === "bun1", long: key === "waves" || key === "pony" });

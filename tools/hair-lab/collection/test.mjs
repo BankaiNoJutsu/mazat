@@ -224,3 +224,56 @@ test("Fitted headwear holds the crown and leaves the exposed tail animated", asy
   }
   assert.ok(covered > 100 && free > 100);
 });
+test("Each gathered section follows its fastening, including high and paired ties", async () => {
+  const { fastening } = await import("./sweep.mjs");
+  const singles = ["twinbraids", "braidcrop", "sides", "bun", "bun1", "warrior"];
+  for (const k of [...singles, "double", "twintails", "shorttails"]) {
+    const { h, crown } = design(k);
+    const { width, depth } = fastening(h, k === "shorttails");
+    assert.equal(width === 0, singles.includes(k), k);
+    const target = ([x, z]) => Math.hypot(Math.abs(x) - width, z + depth);
+    const rear = crown.map(([, , path]) => path).filter((path) => path.at(-1)[1] < -30);
+    assert.ok(rear.length >= 4, k);
+    for (const path of rear) {
+      const end = path.at(-1);
+      // End every stroke in or immediately beside the gathered bundle.
+      assert.ok(target(end) < 31 && target(end) < target(path[0]), k);
+      if (!width)
+        assert.ok(
+          path.every(([, z]) => z >= -depth),
+          k + " through tie",
+        );
+      else {
+        assert.ok(Math.abs(end[0]) > width * 0.9, k);
+        assert.ok(
+          path.slice(1).every(([x]) => x * end[0] > 0),
+          k + " crosses part",
+        );
+      }
+    }
+  }
+});
+
+test("Curved Bob keeps a continuous fringe without the two centre points", () => {
+  const { h, rows } = design("curve");
+  const edge = [];
+  for (const side of [-1, 1]) {
+    const accent = "center point " + side;
+    assert.ok(h.omitted.has(accent));
+    assert.ok(!h.strokes.has(accent) && !rows.some((r) => r.name === accent));
+    let coverage = 0;
+    for (let j = 0; j < 2; j++) {
+      const p = h.data["edge " + side + " " + j].el;
+      const xs = [];
+      for (let i = p.start + p.n * p.stride; i < p.start + (p.n + 1) * p.stride; i += 3) {
+        xs.push(h.pos[i] * side);
+        edge.push(h.pos[i + 1]);
+      }
+      assert.ok(Math.min(...xs) <= coverage + 0.5);
+      coverage = Math.max(...xs);
+    }
+    assert.ok(coverage > 36);
+  }
+  assert.ok(Math.max(...edge) - Math.min(...edge) < 3, "projecting fringe tip");
+  assert.ok(h.pos.every(Number.isFinite));
+});

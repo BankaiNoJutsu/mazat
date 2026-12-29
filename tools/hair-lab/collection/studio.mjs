@@ -11,7 +11,7 @@ import { vec, radial, clamp, ease, bell, scalp, unit, mix } from "../salon/comb.
 import { brush } from "../strands/lock.mjs";
 import { outer, ribbon } from "../strands/pigment.mjs";
 import { sweep } from "../whole/comb.mjs";
-import { crown } from "./sweep.mjs";
+import { crown, fastening } from "./sweep.mjs";
 import { enroll, finish } from "./adapt.mjs";
 import { catalog } from "./list.mjs";
 import { loft } from "./ribbon.mjs";
@@ -251,7 +251,9 @@ export function studio(key, meta = {}) {
   function bake(chart = {}, opts = {}) {
     const book = enroll(h, (p) => p.ink.region);
     const finishMeta = { silk: true, floor: 1390, ...meta, ...opts };
-    const flow = Array.isArray(chart) ? chart : crown(chart);
+    const flow = Array.isArray(chart)
+      ? chart
+      : crown(chart.gather ? { ...chart, pull: fastening(h, chart.gather === "half") } : chart);
     return finish({ h, book, meta: finishMeta, crown: flow, shadows }, key, profiles);
   }
   return { h, g, meta, get, profiles, draw, panel, trace, surface, handled, head, shadows, bake };

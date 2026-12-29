@@ -22,6 +22,7 @@ import { views, frame } from "./view.mjs";
 import { createHash } from "node:crypto";
 import { base, folder } from "../render.mjs";
 import { tones, path } from "./build.mjs";
+import { previous } from "./previous.mjs";
 const names = {
   Ratio: "Dr. Ratio",
   Miyabi: "Hoshimi Miyabi",
@@ -51,7 +52,7 @@ function add(name, from, content) {
       !existsSync(dst) ||
       statSync(dst).size !== size ||
       statSync(dst).mtimeMs < statSync(from).mtimeMs ||
-      (!name.startsWith("art/") && !readFileSync(dst).equals(readFileSync(from)))
+      ((args.includes("--strict") || !name.startsWith("art/")) && !readFileSync(dst).equals(readFileSync(from)))
     )
       copyFileSync(from, dst);
   } else writeFileSync(dst, content);
@@ -64,7 +65,7 @@ add("inter-license.txt", resolve(base, "node_modules/@fontsource-variable/inter/
 add(
   "_headers",
   null,
-  "/*\n  X-Robots-Tag: noindex, nofollow, noarchive\n  Referrer-Policy: no-referrer\n  X-Content-Type-Options: nosniff\n  Cache-Control: public, max-age=0, must-revalidate\n/art/*\n  Cache-Control: public, max-age=86400, must-revalidate\n/ref/*\n  Cache-Control: public, max-age=604800\n",
+  "/*\n  X-Robots-Tag: noindex, nofollow, noarchive\n  Referrer-Policy: no-referrer\n  X-Content-Type-Options: nosniff\n  Cache-Control: public, max-age=0, must-revalidate\n/art/*\n  Cache-Control: public, max-age=86400, must-revalidate\n/previous/*\n  Cache-Control: public, max-age=86400, must-revalidate\n/ref/*\n  Cache-Control: public, max-age=604800\n",
 );
 if (!ui) {
   const lineup = {},
@@ -154,6 +155,7 @@ if (!ui) {
     );
   const review = {
     version: 11,
+    changes: previous(process.env.MAZAT_HAIR_PRIOR, lineup, tones, add),
     groups,
     lineup,
     clips,

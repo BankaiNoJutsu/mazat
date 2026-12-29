@@ -101,7 +101,10 @@ function ribbons(s) {
     else if (n.startsWith("tendril")) trace(p, "nape", { tip: 0.08, ink: muted });
     else throw Error("Unknown loop " + n);
   }
-  return s.bake({ x: 3, z: -21, turn: 2, lean: 4, depth: 0.531, reach: 0.84, arcs: 2 }, { floor: 1328 });
+  return s.bake(
+    { x: 3, z: -21, turn: 2, lean: 4, depth: 0.531, reach: 0.84, arcs: 2, gather: true },
+    { floor: 1328 },
+  );
 }
 
 function twist(s, alt) {

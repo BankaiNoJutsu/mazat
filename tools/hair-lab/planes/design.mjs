@@ -199,7 +199,7 @@ const changes = { shag, curve, layers, tails };
 export function cut(key, params = {}, overrides = {}) {
   if (!Object.hasOwn(changes, key)) throw Error("Unknown planes cut " + key);
   const edits = { ...changes[key] };
-  for (const [name, edit] of Object.entries(overrides)) edits[name] = { ...edits[name], ...edit };
+  for (const [name, edit] of Object.entries(overrides)) edits[name] = edit === null ? null : { ...edits[name], ...edit };
   const model = draft(key, params, {
     edits,
     contour: sheets(key),

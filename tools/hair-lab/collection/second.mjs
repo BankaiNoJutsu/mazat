@@ -110,6 +110,13 @@ export function second(key) {
     const name = p.name,
       ink = p.ink;
     if (k === "bob") {
+      if (name === "bank 4")
+        move(h, p, (v) => {
+          const under = ease(0.33, 0.63, v);
+          return [3.81 * under, 1.14 * under, 9 * under];
+        });
+      if (name === "wing 1") move(h, p, (v) => [6.22 * ease(0.24, 0.63, v), 0, 1.4 * ease(0.12, 0.51, v)]);
+      if (name === "bank 7") move(h, p, (v) => [3.42 * ease(0.24, 0.7, v), 0, -5.8 * ease(0.29, 0.64, v)]);
       if (name === "crossflow")
         move(h, p, (v) => [
           3 * ease(0.5, 1, v),

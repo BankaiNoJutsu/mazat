@@ -24,8 +24,6 @@ const beats = {
     "nape diagonal": sweep([-0.98, -0.097, 0.356], [-3, 0, 3], { start: 0.57, point: 0.68 }),
   },
   curve: {
-    "center point -1": sweep([-0.361, -1, -0.239], [1, 5, 1], { start: 0.55, point: 0.841 }),
-    "center point 1": sweep([-0.612, -1, -0.29], [-3, 0, 1], { start: 0.5, point: 0.71 }),
     "corner 1": sweep([-0.442, -1, 0.01], [-1, -3, 0], { start: 0.52, point: 0.656 }),
     "corner -1": sweep([-0.724, -1, 0.25], [-2, 0, 1], { start: 0.566, point: 0.706 }),
     "center veil": sweep([-0.663, -1, 0.37], [-3, 1, 4], { start: 0.54, point: 0.88 }),
@@ -41,7 +39,7 @@ const beats = {
 const fringe = {
   layers: /^(shelter|part petal|under sweep|line of part|left sweep|silver lip|wing near brow)/,
   shag: /^(inside arc|inner dagger|brow |open sweep|upper sweep|leading sweep|vent)/,
-  curve: /^(edge|center point|corner) /,
+  curve: /^(edge|corner) /,
   tails: /^(inside |left panel|center fall|little break|pinstripe)/,
 };
 function region(key, p) {
@@ -68,7 +66,8 @@ function region(key, p) {
   return "cheek";
 }
 export function first(key, version) {
-  const { h, recipe, draw } = cut(key);
+  const clean = key === "curve" ? { "center point 1": null, "center point -1": null } : {};
+  const { h, recipe } = cut(key, {}, clean);
   for (const p of h.parts)
     if (/^(float |train |chop |lining |bob flank |fine kick )/.test(p.name))
       loft(h, p, { fairing: /^(train |bob flank)/.test(p.name) ? 0.051 : 0.079 });
@@ -91,6 +90,21 @@ export function first(key, version) {
       }
     }
     if (key === "curve") {
+      if (n.startsWith("edge ")) {
+        // Close the small spaces formerly hidden by the two centre points.
+        // Widen along the forehead rather than pushing the fringe forward.
+        const [, side, index] = n.split(" ").map(Number);
+        const mid = [9, 28, 46, 63, 76][index];
+        const last = p.start + p.stride * p.n;
+        const tips = h.pos.slice(last, last + p.stride);
+        move(h, p, (v, x, y, z, k) => {
+          const end = ease(0.6, 0.95, v);
+          const across = ease(mid - 8, mid + 8, Math.abs(x));
+          const step = end * ((index ? -1.38 : 0) * (1 - across) + (index < 3 ? 1.4 : 0) * across);
+          const bevel = 1530.24 - 0.00000036 * tips[3 * k] ** 4;
+          return [side * step, 0.51 * (bevel - tips[3 * k + 1]) * ease(0.67, 1, v), -Math.abs(x) * step * 0.009];
+        });
+      }
       if (n === "center veil")
         move(h, p, (v) => [-4 * ease(0.42, 1, v), 0, -2.9 * ease(0.19, 0.59, v) + 2.8 * ease(0.83, 1, v)]);
       if (n === "low petal") move(h, p, (v) => [-11 * ease(0.13, 1, v), 13 * ease(0.03, 1, v), 7 * ease(0, 0.7, v)]);

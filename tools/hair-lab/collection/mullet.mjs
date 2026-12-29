@@ -1,3 +1,4 @@
+import { move } from "./sweep.mjs";
 import { studio, reference } from "./studio.mjs";
 import { base, directed, shadeBack, rootParts } from "./short.mjs";
 import { feather, fringe, over, down, overEar, earLining } from "./shaggy.mjs";
@@ -117,6 +118,36 @@ function windswept(s) {
       });
     }
   }
+  // Set the order of the right-hand layers after fitting the curves. The
+  // short points go under the bevel at the temple, above the ear wisps.
+  for (const p of s.h.parts) {
+    const n = p.name;
+    if (n === "afterwind swing down 1")
+      move(s.h, p, (v) => [3.2 * ease(0.17, 0.43, v), 0, 4.8 * ease(0.1, 0.46, v)]);
+    if (n === "afterwind left flick 1")
+      move(s.h, p, (v) => [-4.68 * ease(0.15, 0.52, v), 0, -2.7 * ease(0.12, 0.66, v)]);
+    if (n === "overlap -1")
+      move(s.h, p, (v) => [
+        -3.63 * ease(0.13, 0.42, v) * ease(1, 0.65, v),
+        1.18,
+        -4.73 * ease(0.17, 0.47, v) * ease(0.94, 0.66, v),
+      ]);
+    if (n === "quick rise -1")
+      move(s.h, p, (v) => [-2.3 * ease(0.16, 0.58, v), -0.9 * ease(0.17, 0.74, v), -3.23 * ease(0.26, 0.74, v)]);
+    if (n === "weight -1") move(s.h, p, (v) => [-4.57 * ease(0.12, 0.57, v), 0, -2.3 * ease(0.16, 0.74, v)]);
+    if (n === "bevel -1") move(s.h, p, (v) => [-7.2 * ease(0.13, 0.6, v), 1.15, -2.1 * ease(0.16, 0.6, v)]);
+    if (n === "look back -1")
+      move(s.h, p, (v) => [-5.6 * ease(0.12, 0.52, v), 1.45 * ease(0.3, 0.72, v), 4 * ease(0.21, 0.58, v)]);
+    if (n === "pointed side -1") move(s.h, p, (v) => [-4.7 * ease(0.12, 0.49, v), 0, 3.5 * ease(0.3, 0.71, v)]);
+    if (n === "wind 0")
+      move(s.h, p, (v) => [
+        7.33 * ease(0.16, 0.53, v) - 7.38 * ease(0.64, 0.9, v),
+        -2.4 * ease(0.17, 0.61, v),
+        -5.7 * ease(0.37, 0.69, v),
+      ]);
+    if (n === "fore 0") move(s.h, p, (v) => [5.31 * ease(0.16, 0.46, v), 0, -3 * ease(0.11, 0.48, v)]);
+    if (n === "wind 1") move(s.h, p, (v) => [3.4 * ease(0.16, 0.54, v), 0, -1.2 * ease(0.27, 0.52, v)]);
+  }
   return s.bake({ x: -14, z: -22, turn: 19, lean: 14, reach: 0.886, depth: 0.558, arcs: 2 }, { floor: 1412 });
 }
 export function mullet(key) {
@@ -192,6 +223,31 @@ export function mullet(key) {
     if (wispy && n.startsWith("behind ear"))
       trace(p, "back", { tip: 0.055, width: 0.907, ink: shadeBack, shift: (v) => [d * 3, 0, -3] });
     if (sleek && n.startsWith("wispy temple")) trace(p, "fringe", { tip: 0.072, ink: strokeInk });
+  }
+  // Seat the long fall between the side sweep and the narrower face curl.
+  if (sleek) {
+    for (const p of s.h.parts) {
+      if (p.name === "scissor stroke 2")
+        move(s.h, p, (v) => [-5.56 * ease(0.21, 0.57, v), 0, -4.69 * ease(0.21, 0.6, v)]);
+      if (p.name === "fore 1")
+        move(s.h, p, (v) => [
+          5.72 * ease(0.13, 0.36, v) * ease(1, 0.7, v),
+          0,
+          -4.68 * ease(0.11, 0.38, v) * ease(1, 0.69, v),
+        ]);
+      if (p.name === "scissor stroke 0")
+        move(s.h, p, (v) => [-5.18 * ease(0.19, 0.54, v), 0, -3 * ease(0.12, 0.82, v)]);
+      if (p.name === "wispy temple -1")
+        move(s.h, p, (v) => [4.7 * ease(0.22, 0.49, v), 0, -1.65 * ease(0.17, 0.5, v)]);
+      if (p.name === "soft drop -1")
+        move(s.h, p, (v) => [-8.71 * ease(0.13, 0.36, v) * ease(1.48, 0.69, v), 0, 4.82 * ease(0.11, 0.48, v)]);
+      if (p.name === "long point")
+        move(s.h, p, (v) => [
+          -3.26 * ease(0.08, 0.29, v) * ease(0.85, 0.48, v),
+          0,
+          -2.9 * ease(0.09, 0.33, v) * ease(0.83, 0.51, v),
+        ]);
+    }
   }
   return s.bake(
     {

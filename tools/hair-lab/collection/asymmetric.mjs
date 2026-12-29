@@ -295,6 +295,7 @@ export function asymmetric(key) {
       depth: long ? 0.46 : 0.62,
       reach: high ? 0.85 : 0.947,
       arcs: high || long ? 1 : 2,
+      gather: long,
     },
     {
       floor: long ? 1237 : 1392,

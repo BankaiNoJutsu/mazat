@@ -1,3 +1,4 @@
+import { move } from "./sweep.mjs";
 import { studio, reference } from "./studio.mjs";
 import { base, shadeBack, directed, rootParts } from "./short.mjs";
 import { strokeInk, wrapInk } from "./third.mjs";
@@ -370,6 +371,28 @@ export function shaggy(key) {
           shift: (t) => [d * (n.includes("brow") ? -3.56 : hero ? 4.85 : 1.17) * ease(0.17, 0.62, t), 0, 0],
         });
       }
+    }
+  }
+  // Shorten the stray points beside the eyes and leave the long diagonal alone.
+  if (swept) {
+    for (const p of s.h.parts) {
+      const n = p.name,
+        d = n.endsWith("-1") ? -1 : 1;
+      if (n.startsWith("soft drop"))
+        move(s.h, p, (v) => [d * 2.86 * ease(0.21, 0.52, v), 0, 6.8 * ease(0.25, 0.56, v)]);
+      if (n === "scissor bed") move(s.h, p, (v, x, y, z) => [0, 0, -11.4 * ease(41, 69, x) * ease(1602, 1532, y)]);
+      if (n === "scissor lap 7")
+        move(s.h, p, (v) => [10.46 * ease(0.2, 0.62, v), 4.8 * ease(0.16, 0.7, v), -8.66 * ease(0.14, 0.64, v)]);
+      if (n === "fore 2")
+        move(s.h, p, (v) => [-7.9 * ease(0.26, 0.65, v), 2 * ease(0.24, 0.8, v), -4.39 * ease(0.13, 0.52, v)]);
+      if (n === "fore 1" || n === "fore 0")
+        move(s.h, p, (v) => [-3.65 * ease(0.19, 0.66, v), 3.1 * ease(0.64, 0.94, v), -11.72 * ease(0.13, 0.55, v)]);
+      if (n === "fore 4") move(s.h, p, (v) => [4.8 * ease(0.49, 0.92, v), -1.6, 5.4 * ease(0.35, 0.73, v)]);
+      if (n === "fore 3")
+        move(s.h, p, (v) => [-3.8 * ease(0.41, 0.85, v), 7.43 * ease(0.62, 0.94, v), -4.27 * ease(0.18, 0.7, v)]);
+      if (n === "fore 6")
+        move(s.h, p, (v) => [-3.6 * ease(0.4, 0.91, v), 6.3 * ease(0.47, 0.96, v), 6.2 * ease(0.22, 0.76, v)]);
+      if (n === "fore 7") move(s.h, p, (v) => [8.44 * ease(0.39, 0.9, v), 0, -3.26 * ease(0.22, 0.77, v)]);
     }
   }
   return s.bake(

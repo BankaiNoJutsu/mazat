@@ -3,6 +3,7 @@ import { base, directed, rootParts, shadeBack, bank } from "./short.mjs";
 import { bound, muted } from "./asymmetric.mjs";
 import { strokeInk, wrapInk, band } from "./third.mjs";
 import { fringe } from "./shaggy.mjs";
+import { move } from "./sweep.mjs";
 import { ease, radial } from "../salon/comb.mjs";
 
 export function pair(s, p, { long = false, low = false, high = false, twist = 0 } = {}) {
@@ -217,6 +218,9 @@ export function pairs(key) {
         continue;
       }
       bank(s, p, i, { scallop: high ? 0.13 : 0.976, top: long || low, end: low ? -1.87 : 1.28 });
+      if (high && i === 4) {
+        move(s.h, s.h.data[n].el, (v) => [0, 0, -4.86 * ease(0.22, 0.63, v) * ease(1, 0.79, v)]);
+      }
     } else if (n.startsWith("silk fringe")) {
       const lead = [2, 5, 7].includes(i)
         ? directed(s, p, [0.74, i === 5 ? -2.78 : 1.41, 1.36], { point: 0.819, start: 0.558 })
@@ -311,6 +315,7 @@ export function pairs(key) {
       depth: 0.665,
       reach: twin ? 0.789 : 0.921,
       arcs: twin ? 1 : 2,
+      gather: high ? "half" : twin,
     },
     { floor: long ? 979 : low ? 1253 : 1360, chain: long ? { anchor: 1590, step: 131 } : undefined },
   );
