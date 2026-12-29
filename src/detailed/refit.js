@@ -1,4 +1,5 @@
 import { finishSkin } from "./compact.js";
+import { fitHeadpiece } from "../signature-head-fit.js";
 import { fitBody } from "./body.js";
 import { detailedSettings } from "./settings.js";
 import { install } from "./hair/bridge/install.js";
@@ -21,6 +22,7 @@ export function refitter(model, recipe, art, garments, lib, load, { hat, hood })
     const work = structuredClone(source);
     fitBody(work, p.detailed, art, garments, p.wear);
     await install(work, p, lib, load, { hat, hood });
+    if (p.headpiece && p.headpiece !== "none") fitHeadpiece(work, p);
     finishSkin(work, false);
     const { doc: d } = work;
     const geometry = {},

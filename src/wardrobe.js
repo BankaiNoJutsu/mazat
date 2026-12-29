@@ -1,4 +1,5 @@
 import names from "./wardrobe.json" with { type: "json" };
+import { wearEntries } from "./sides.js";
 
 // Assign by cut, not by the character wearing the item. The library also
 // has a few identical custom copies of the original painted base layers.
@@ -368,7 +369,7 @@ export function surfaces(row) {
     );
 }
 export function activeMaterials(p, catalog) {
-  return Object.values(p.wear || {}).flatMap((id) => {
+  return wearEntries(p).flatMap(([, id]) => {
     const row = catalog.find((r) => r.id === id);
     return row?.parts ? surfaces(row) : [];
   });

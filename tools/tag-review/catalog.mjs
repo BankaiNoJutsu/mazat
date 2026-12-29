@@ -14,11 +14,11 @@ const clothes = {
   Tops: "Tops", Bottoms: "Bottoms", Socks: "Socks", Shoes: "Shoes", InnerTop: "Undershirts",
   InnerBottom: "Base shorts", Outerwear: "Outerwear", AccessorySide: "Outerwear",
   AccessoryNeck: "Neck", AccessoryArm: "Arms", AccessoryBand: "Arms",
-  AccessoryShoulder: "Shoulders", AccessoryLeg: "Legs", AccessoryWaist: "Belts",
+  AccessoryShoulder: "Shoulders", AccessoryLeg: "Legs", AccessoryWaist: "Belts", AccessoryCharm: "Charms",
   AccessoryBack: "Packs", AccessoryRoll: "Packs", Onepiece: "Outfits",
 };
 const extras = {
-  hat: "Hats", optics: "Hats", comms: "Hats", eyewear: "Face gear",
+  hat: "Hats", headpiece: "Hair accessories", optics: "Hats", comms: "Hats", eyewear: "Face gear",
   covering: "Face gear", earrings: "Earrings", facialHair: "Facial hair", ears: "Animal ears",
 };
 

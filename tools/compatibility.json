@@ -470,7 +470,11 @@
       "AccessoryArm-Initial_1001",
       "AccessoryArm-Initial_1002",
       "AccessoryArm-Initial_1003",
+      "AccessoryArm-Kite",
+      "AccessoryArm-Orbit",
       "AccessoryArm-Pleated",
+      "AccessoryArm-Tempo",
+      "AccessoryArm-Velocity",
       "AccessoryArm-ac4c6954c7b2c675",
       "AccessoryArm-eb2f5fe6e61ea739"
     ],
@@ -493,12 +497,16 @@
       "AccessoryNeck-119",
       "AccessoryNeck-120",
       "AccessoryNeck-121",
+      "AccessoryNeck-Bass",
+      "AccessoryNeck-Compass",
       "AccessoryNeck-Gorget",
       "AccessoryNeck-Initial_010",
       "AccessoryNeck-Initial_020",
       "AccessoryNeck-Initial_030",
       "AccessoryNeck-Initial_040",
-      "AccessoryNeck-Tags"
+      "AccessoryNeck-Lanyard",
+      "AccessoryNeck-Tags",
+      "AccessoryNeck-Velvet"
     ],
     "Bottoms": [
       "Bottoms-001",
@@ -955,16 +963,26 @@
     "AccessoryWaist": [
       "AccessoryWaist-Battle",
       "AccessoryWaist-Duty",
+      "AccessoryWaist-Jacket",
+      "AccessoryWaist-Meridian",
+      "AccessoryWaist-Orbit",
+      "AccessoryWaist-Switchback",
+      "AccessoryWaist-Transit",
       "Bottoms-22a6cd27d7ab2c9b",
       "Bottoms-aba922ff2e5b4892",
       "Bottoms-d273f9f381ebe19d",
       "Bottoms-e36e41bb8563581c"
     ],
     "AccessoryLeg": [
+      "AccessoryLeg-Aster",
+      "AccessoryLeg-Drop",
       "AccessoryLeg-Knee",
-      "AccessoryLeg-Pleated"
+      "AccessoryLeg-Pleated",
+      "AccessoryLeg-Pulse",
+      "AccessoryLeg-Relay"
     ],
     "AccessoryShoulder": [
+      "AccessoryShoulder-Aegis",
       "AccessoryShoulder-Pauldrons"
     ],
     "AccessorySide": [
@@ -976,10 +994,17 @@
       "AccessoryBack-Rucksack"
     ],
     "AccessoryBand": [
-      "AccessoryBand-Band"
+      "AccessoryBand-Band",
+      "AccessoryBand-Beacon",
+      "AccessoryBand-Regent"
     ],
     "AccessoryRoll": [
       "AccessoryRoll-Mat"
+    ],
+    "AccessoryCharm": [
+      "AccessoryCharm-Fox",
+      "AccessoryCharm-Star",
+      "AccessoryCharm-Token"
     ]
   },
   "hats": [
@@ -1002,5 +1027,25 @@
     "sun",
     "watch",
     "witch"
+  ],
+  "headpiece": [
+    "crossedPins",
+    "headband",
+    "headphones",
+    "laceRibbons",
+    "orbitClip",
+    "ribbonBow",
+    "sunwing",
+    "workshopGoggles"
+  ],
+  "earrings": [
+    "constellation",
+    "cuff",
+    "heartDrop",
+    "hoop",
+    "large",
+    "prismDrop",
+    "stud",
+    "tassel"
   ]
 }

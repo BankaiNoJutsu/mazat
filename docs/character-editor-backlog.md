@@ -2,12 +2,10 @@
 
 These are ideas for future review, in the original priority order. The numbers refer to the initial comparison with the ZZZ reference models. They don't imply a release schedule.
 
-The current work covers **hair motion** from #4 and **makeup** from #5, including a custom skin color. The remaining parts of those recommendations are listed separately below. The scope here is new Mazat designs using our own library.
+The editor includes [asymmetric styling and signature accessories](accessories.md) from #1 and #2, **hair motion** from #4 and **makeup** from #5, including a custom skin color. The remaining parts of those recommendations are listed below. The scope here is new Mazat designs using our own library.
 
 | Rank | Recommendation | First useful experiment | Effort |
 | --- | --- | --- | --- |
-| 1 | Asymmetric styling | Offer Both, Left and Right on supported gloves, sleeves, stockings, thigh straps, knee pads, wrist pieces, shoulder pieces and earrings. Later allow a different item on each side. | Medium |
-| 2 | Signature accessories | Try headphones, hairpins, bows, ear cuffs, forehead goggles, chokers, waist charms, lanyards, decorative chains, pouches and a jacket tied at the waist. Give applicable pieces a few fitting positions, scale and mirror options. | Medium |
 | 3 | Expression editor | Mix eyes, brows and mouth with independent intensities. Add left and right mouth corners and lower lids. Save custom VRM expressions. Start with Smug, Sleepy, Playful, Determined, Suspicious and Deadpan. Check blinking and speech together. | Medium |
 | 4 | Accessory motion | Extend secondary motion to ribbon ends, earrings, jacket tails and hanging accessories. Keep hardware rigid and allow a stable fallback without physics. | High |
 | 5 | Iris details | Allow different left and right iris colors and independent catchlight designs. Check blinks, gaze changes and both eye shapes in close-up. | Low–medium |

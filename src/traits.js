@@ -1,3 +1,6 @@
+import { earringNames, headpieceNames } from "./signature-head-data.js";
+import { clearSides, validateSides } from "./sides.js";
+
 export const earDefaults = {
   primary: "#9f5530",
   secondary: "#f0a774",
@@ -49,6 +52,7 @@ export const faceGearColors = {
 export const coversMouth = (p) => ["half", "gas", "skull"].includes(p.covering);
 export const neckWrap = (p) => ["gaiter", "scarf"].includes(p.covering);
 export const traits = {
+  headpiece: headpieceNames,
   eyewear: {
     round: "Round wire glasses",
     acetate: "Keyhole glasses",
@@ -136,6 +140,7 @@ export const traits = {
     stud: "Gold studs",
     hoop: "Small gold hoops",
     large: "Large gold hoops",
+    ...earringNames,
   },
 };
 export const enabled = (v) => !!v && v !== "none";
@@ -153,8 +158,19 @@ export function fitFaceGear(p, key) {
   function clear(field) {
     delete p[field];
     delete p[field + "Colors"];
+    if (field === "headpiece") clearSides(p, field);
     if (field === "eyewear") delete p.eyewearSide;
   }
+  if (key === "headpiece" && enabled(p.headpiece)) {
+    clear("hat");
+    clear("optics");
+    delete p.opticsRaised;
+    if (p.comms === "headset") clear("comms");
+  }
+  if ((key === "hat" && enabled(p.hat)) || (key === "optics" && enabled(p.optics)) ||
+      (key === "comms" && p.comms === "headset") ||
+      (key === "AccessoryNeck" && p.wear?.AccessoryNeck === "AccessoryNeck-Bass" && p.headpiece === "headphones"))
+    clear("headpiece");
   if (key === "hat") {
     if (["flight", "riot"].includes(p.hat)) {
       clear("eyewear");
@@ -180,6 +196,10 @@ export function fitFaceGear(p, key) {
   }
 }
 export function validateTraits(p) {
+  validateSides(p, traits);
+  if (enabled(p.headpiece) && (enabled(p.hat) || enabled(p.optics) || p.comms === "headset" ||
+      (p.headpiece === "headphones" && p.wear?.AccessoryNeck === "AccessoryNeck-Bass")))
+    throw Error("Overlapping head accessories");
   if (p.eyewearSide !== undefined && !["left", "right"].includes(p.eyewearSide))
     throw Error("Invalid eyewear side");
   if (
@@ -213,6 +233,10 @@ export function validateTraits(p) {
   for (const field of [
     "earColors",
     "hatColors",
+    "headpieceColors",
+    "headpiecePairColors",
+    "earringsColors",
+    "earringsPairColors",
     "eyewearColors",
     "coveringColors",
   ]) {

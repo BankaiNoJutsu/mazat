@@ -1,8 +1,11 @@
 import { setPrint, printHats, printFile } from "./patterns.js";
 import { cinchSleeve, overPlate } from "./equipment.js";
+import { signatureBelt } from "./signature-gear-fit.js";
 import { bald, defaultScalp } from "./hair.js";
 import { accessories } from "./ornaments.js";
-import { enabled } from "./traits.js";
+import { enabled, fitFaceGear } from "./traits.js";
+import { canSeparate, clearSides, needsSideFit, opposite, setSideOption, setWornSide, wearEntries, wornSide } from "./sides.js";
+import { fitSide, sideMask } from "./side-fit.js";
 import { schoolBlazer, exposedArms } from "./shirt-fit.js";
 import { polish } from "./footwear.js";
 import {
@@ -34,6 +37,7 @@ export const clothes = {
   AccessoryBand: "Armbands",
   AccessoryArm: "Arms",
   AccessoryWaist: "Belts",
+  AccessoryCharm: "Charms",
   AccessoryLeg: "Legs",
   InnerTop: "Undershirts",
   InnerBottom: "Base shorts",
@@ -55,11 +59,12 @@ const carrier = (id) =>
   /^(InnerTop|Outerwear)-(Loaded|Plate)Carrier$/.test(id) ||
   lightCarrier(id) || id === "InnerTop-SoftArmor";
 
-export function selectPiece(p, slot, id, catalog = []) {
+export function selectPiece(p, slot, id, catalog = [], { other = false, side } = {}) {
   const hair = Object.hasOwn(styles, slot),
     group = hair ? "locks" : "wear";
   const set = (p[group] ??= {});
   const previous = { ...set };
+  const was = wearEntries(p);
   if (slot === "AllHair") {
     p.locks = { AllHair: id };
     if (id !== bald && set.Base) p.locks.Base = set.Base;
@@ -92,32 +97,41 @@ export function selectPiece(p, slot, id, catalog = []) {
   }
   if (slot === "AccessoryRoll" && id) set.AccessoryBack ??= "AccessoryBack-Assault";
   if (slot === "AccessoryBack" && !id) delete set.AccessoryRoll;
-  if (id) set[slot] = id;
+  if (other) {
+    const current = wornSide(p, slot);
+    setSideOption(p, "pairs", slot, id);
+    setWornSide(p, slot, current === "both" ? "left" : current);
+  } else if (id) set[slot] = id;
   else delete set[slot];
   if (!hair) {
+    if (!canSeparate(slot, set[slot])) clearSides(p, slot);
+    else if (side || set[slot] === p.pairs?.[slot]) setWornSide(p, slot, side ?? "both");
+    if (slot === "AccessoryNeck") fitFaceGear(p, slot);
     if (!Object.keys(set).length) p.outfit = "none";
+    const now = wearEntries(p);
     for (const key of Object.keys(p.patterns ?? {}))
-      if (key !== "hat" && !Object.values(set).includes(key)) setPrint(p, key, null);
+      if (key !== "hat" && !now.some(([, id]) => id === key)) setPrint(p, key, null);
     const retained = new Set(
       catalog
         .filter(
           (r) =>
             set[r.slot] === r.id ||
+            p.pairs?.[r.slot] === r.id ||
             (r.legacySlot && set[r.legacySlot] === r.id),
         )
         .flatMap(materialKeys),
     );
     // Keep edits on a retained part even if preceding slots change their material count.
     const ids = (slots) =>
-      Object.values(slots).flatMap(
-        (key) =>
+      slots.flatMap(
+        ([, key]) =>
           catalog
             .find((x) => x.id === key)
             ?.parts.map((_, i) => key + "-" + i) || [],
       );
     const oldFabric = { tints: p.tints, textures: p.textures };
-    const old = ids(previous),
-      updated = ids(set);
+    const old = ids(was),
+      updated = ids(now);
     const first = ["Tio", "Rimor"].includes(p.base) ? 16 : 23;
     for (const field of ["tints", "textures"]) {
       const next = Object.fromEntries(
@@ -145,8 +159,8 @@ export function selectPiece(p, slot, id, catalog = []) {
       }
     }
     for (const key of Object.keys(p.textureLayouts ?? {}))
-      if (!Object.values(set).includes(key)) delete p.textureLayouts[key];
-    if (id && id !== previous[slot]) {
+      if (!now.some(([, id]) => id === key)) delete p.textureLayouts[key];
+    if (id && !was.some(([, key]) => key === id)) {
       const row = catalog.find((r) => r.id === id);
       if (row?.previousLayout) (p.textureLayouts ??= {})[id] = 2;
       Object.assign(p.tints, defaultTints(row));
@@ -171,11 +185,11 @@ export async function pieces(model, p, rig, load, fabricMap, color) {
   if (carrier(p.wear?.InnerTop) && carrier(p.wear?.Outerwear))
     throw Error("Choose one armor layer.");
   const names = [
-    ...Object.entries(p.wear || {}),
+    ...wearEntries(p),
     ...(shaved ? [] : Object.entries(p.locks || {})),
   ];
   const separates = p.outfit === "none" || Object.keys(p.wear || {}).length > 0;
-  const adorn = [p.ears, p.facialHair, p.earrings, p.hat, p.comms, p.optics, p.eyewear, p.covering].some(enabled);
+  const adorn = [p.ears, p.facialHair, p.earrings, p.headpiece, p.hat, p.comms, p.optics, p.eyewear, p.covering].some(enabled);
   if (!names.length && !separates && !adorn && !shaved && (p.base === "import" || !color)) return {};
   if (p.base === "import")
     throw Error("Studio parts require a fitted starter.");
@@ -193,6 +207,11 @@ export async function pieces(model, p, rig, load, fabricMap, color) {
       !Object.hasOwn(x.parts ? p.wear : p.locks, slot)
     )
       throw Error("Unknown part: " + slot);
+    if (x.parts && needsSideFit(p, slot, id)) {
+      const side = wornSide(p, slot);
+      return { ...x, slot, side: p.wear[slot] === id ? side : opposite(side),
+        parts: x.parts.map(part => ({ ...part, [rig]: { ...part[rig] } })) };
+    }
     return x.slot === slot ? x : { ...x, slot };
   });
   if (p.locks?.AllHair && (p.locks.Front || p.locks.Back))
@@ -230,7 +249,8 @@ export async function pieces(model, p, rig, load, fabricMap, color) {
   const scalp = bounds(model, /_HairBack_/);
   const scale = scalp.max[0] / 0.0961;
   const shift = [0, scalp.max[1] - 1.658 * scale, scalp.min[2] + 0.139 * scale];
-  async function append(mesh, material, { file, n, count, coils, antenna }, hair = false, row) {
+  async function append(mesh, material, part, hair = false, row) {
+    let { file, n, count, coils, antenna } = part;
     const data = await get(file);
     const indexOffset = n * (hair ? 32 : 56);
     if (data.byteLength !== indexOffset + count * 2 || count % 3 !== 0)
@@ -328,7 +348,7 @@ export async function pieces(model, p, rig, load, fabricMap, color) {
       if (row.id === "AccessoryNeck-Tags" && carrier(p.wear.Outerwear))
         pos = overPlate(pos, unit);
       if (p.wear.AccessoryBand && ["Tops", "Outerwear", "Onepiece", "InnerTop"].includes(row.slot) && !carrier(row.id))
-        pos = cinchSleeve(pos, unit);
+        pos = cinchSleeve(pos, unit, p.pairs?.AccessoryBand ? "both" : wornSide(p, "AccessoryBand"));
       j = u(n * 32, 4 * n);
       w = f(40 * n, 4 * n);
       // The cropped and full-length trouser blocks have inward winding.
@@ -363,6 +383,10 @@ export async function pieces(model, p, rig, load, fabricMap, color) {
         w = w.slice();
         const shortTee = ["Tops-Baby", "Tops-Initial_1001", "Tops-Initial_1003"].includes(row.id);
         easeSleeve(pos, w, j, names, unit, n === 5035, shortTee);
+      }
+      if (row.side) {
+        const names = doc.skins[node("Body").skin].joints.map(k => doc.nodes[k].name);
+        ({ pos, normal, uv, index, j, w } = fitSide({ pos, normal, uv, index, j, w }, row, part, names));
       }
     }
     mesh.primitives.push({
@@ -493,7 +517,7 @@ export async function pieces(model, p, rig, load, fabricMap, color) {
           continue;
         }
         await append(body, i, part[rig], false, row);
-        if (["Tops", "Bottoms", "AccessoryWaist"].includes(row.slot))
+        if (["Tops", "Bottoms", "AccessoryWaist"].includes(row.slot) && !signatureBelt(row.id))
           waist.push({
             primitive: body.primitives.at(-1),
             outer: row.slot === "Tops",
@@ -672,6 +696,7 @@ export async function dress(
             data[i + 3] = 0;
           continue;
         }
+        if (limit && !limit((x + 0.5) / width, (y + 0.5) / height)) continue;
         const alpha = c === 4 ? a.data[j + 3] / 255 : 1;
         for (let k = 0; k < 3; k++)
           data[i + k] =
@@ -713,6 +738,7 @@ export async function dress(
         pixels(
           layerMap(row.id + ".layer", row.ribbed ?? (await fabricMap(file))),
         ),
+        false, sideMask(row.side),
       );
   if (rows.some((row) => row.lined)) {
     // The corset and belt panels are open at the front and back. Use the
@@ -746,9 +772,12 @@ export async function dress(
       // of the arm. Only the center island under the bodice needs a cut.
       const limit = exposedArms(row.id)
         ? (u, v) => u > 0.25 && u < 0.75 && (!contact || contact(u, v))
-        : row.slot === "Tops" && contact;
-      for (const file of row.mask)
+        : row.slot === "Tops" ? contact : sideMask(row.side);
+      for (const file of row.mask) {
+        const previous = masks.get(file);
         if (!masks.has(file) || !limit) masks.set(file, limit);
+        else if (previous) masks.set(file, (u, v) => previous(u, v) || limit(u, v));
+      }
     }
     for (const [file, limit] of masks)
       apply(pixels(await load("pieces/" + file)), true, limit);

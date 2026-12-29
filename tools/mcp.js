@@ -89,7 +89,7 @@ server.tool(
 );
 server.tool(
   "find_assets",
-  "Start here for a brief. Search several names at once for complete cuts, Anime face designs and makeup, eyewear, or fitted clothes. Pass terms like ['Long layers','Peach tea','hoodie'] or a tag like ['Cozy'] with slot Tops. Returns up to five choices per term with recipe fields and previews.",
+  "Start here for a brief. Search several names at once for complete cuts, Anime face designs and makeup, eyewear, hair accessories, earrings, charms or fitted clothes. Pass terms like ['Long layers','Peach tea','hoodie'] or a tag like ['Cozy'] with slot Tops. Returns up to five choices per term with recipe fields, side support and previews.",
   {
     terms: z.array(z.string().trim().min(1)).min(1),
     body: z.enum(["Female", "Male"]).optional(),

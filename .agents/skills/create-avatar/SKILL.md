@@ -62,6 +62,7 @@ Use `sculpt` for PS2 and for editing legacy `Sculpt` builds. Choose `sculpt.pres
 ### Fitted parts
 
 - A supplied `wear` replaces the selection. Include the desired `InnerTop`, `InnerBottom`, shoes and accessories. Use separates or `Onepiece`. The male ribbed tank uses `"InnerTop":"InnerTop-003"`, with `"InnerTop-003.layer":"#ffffff"` for white. Keep old bundled rig outfits only to preserve existing projects.
+- Use `sideKey` in an accessory result to set the wearer’s side in `sides`. For different items on the two sides, put the opposite ID under the same key in `pairs`. Keep `headpiece` and `earrings` at the top level. See [Rei's recipe](../../../examples/asymmetric.json) and the [accessory guide](../../../docs/accessories.md).
 - Use `preserveFullBody: true` if the user wants all skin under fitted clothes in the VRM. Check for clipping in motion with that setting.
 - A clothing search groups finishes of the same cut. For alternatives use the chosen `finishes[].id` in `wear` and that finish's `dyes[].key` in `tints`. See [Sora's recipe](../../../examples/wardrobe.json). Inspect panel boundaries on the result. Use `materials[].key` to recolor a whole surface. A `.layer` key controls a painted layer. Numeric VRM indices can move when the outfit changes.
 - For a full style, replace all of `locks`. Bald uses `{"locks":{"AllHair":"Bald"}}`. Modular hair is limited to Anime, Chibi and PS2. Search by slot such as `Front` or `Back` with `--pieces`. Legacy cuts move with the head. Check the neckline and scalp from multiple angles.

@@ -16,8 +16,9 @@ const angle = (x, z) => (Math.atan2(x, z) * columns) / (2 * Math.PI);
 const wrap = (x) => (x + columns) % columns;
 const clamp = (x, max) => Math.max(0, Math.min(x, max));
 const ring = (y) => (y - start) / step;
+export { project, columns, rows, centerZ, angle, ring, start, step };
 
-function coverage(png) {
+export function coverage(png) {
   const image = decode(png),
     { width, height } = image;
   const data = image.palette ? convertIndexedToRgb(image) : image.data;
@@ -32,8 +33,7 @@ function coverage(png) {
 
 // Rasterize only visible cloth. Many short garments are made by painting
 // transparent areas on a full-length coat or pair of trousers.
-function project(depth, { pos, uv, index, map }, scale, ankle = null, band = null) {
-  const visible = map ? coverage(map) : () => true;
+function project(depth, { pos, uv, index, map, visible = map ? coverage(map) : () => true }, scale, ankle = null, band = null) {
   const corners = [];
   for (let i = 0; i < pos.length / 3; i++) {
     const px = pos[i * 3] / scale,
@@ -41,7 +41,7 @@ function project(depth, { pos, uv, index, map }, scale, ankle = null, band = nul
       z = pos[i * 3 + 2] / scale - (band ? band.depth : ankle ? ankle.z : centerZ);
     corners.push({
       x: angle(x, z),
-      y: band ? (px - band.pivot + 0.04) / 0.004 : ankle
+      y: band ? (px * band.sign - band.pivot + 0.04) / 0.004 : ankle
         ? pos[i * 3 + 1] / (scale * ankle.step)
         : ring(pos[i * 3 + 1] / scale),
       r: Math.hypot(x, z),
@@ -93,7 +93,7 @@ export function fitArmband(model, maps, rig) {
     height: profile.height / 1000,
     depth: profile.depth / 1000,
   };
-  const depth = new Float32Array(columns * rows);
+  const depths = [new Float32Array(columns * rows), new Float32Array(columns * rows)];
   const pieces = [];
   for (const mesh of doc.meshes)
     for (const p of mesh.primitives) {
@@ -101,22 +101,27 @@ export function fitArmband(model, maps, rig) {
       const slot = mat.extras?.mazatFabric?.slot;
       if (slot === "AccessoryBand") pieces.push(p);
       const skin = /_Body_\d+_SKIN/.test(mat.name);
-      if (!skin && !["Tops", "Onepiece", "InnerTop", "Outerwear"].includes(slot))
+      if (!skin && mat.extras?.mazatFabric?.key !== "AccessoryArm-Velocity.0" &&
+          !["Tops", "Onepiece", "InnerTop", "Outerwear"].includes(slot))
         continue;
-      if (doc.accessors[p.attributes.POSITION].max[0] < scale * (band.pivot - 0.04))
-        continue;
-      project(depth, {
+      const bounds = doc.accessors[p.attributes.POSITION];
+      const surface = {
         pos: stream(model, p.attributes.POSITION),
         uv: stream(model, p.attributes.TEXCOORD_0),
         index: stream(model, p.indices),
-        map: skin ? null : maps.get(p.material),
-      }, scale, null, band);
+        visible: !skin && maps.has(p.material) ? coverage(maps.get(p.material)) : () => true,
+      };
+      for (let i = 0; i < 2; i++) {
+        if ((i ? -bounds.min[0] : bounds.max[0]) < scale * (band.pivot - 0.04)) continue;
+        project(depths[i], surface, scale, null, { ...band, sign: i ? -1 : 1 });
+      }
     }
   for (const p of pieces) {
     const a = p.attributes.POSITION;
     const pos = stream(model, a);
     for (let i = 0; i < pos.length; i += 3) {
-      const t = pos[i] / scale - band.pivot;
+      const t = Math.abs(pos[i]) / scale - band.pivot;
+      const depth = depths[pos[i] < 0 ? 1 : 0];
       const y = pos[i+1] / scale - band.height;
       const z = pos[i+2] / scale - band.depth;
       const row = (t + 0.04) / 0.004;

@@ -2,6 +2,7 @@ import { detailed, detailedRender } from "./detailed/settings.js";
 import { bald, normalizeHair } from "./hair.js";
 import { enabled } from "./traits.js";
 import { tuckHair } from "./hats.js";
+import { fitHeadpiece } from "./signature-head-fit.js";
 import { markings } from "./markings.js";
 import { fitShoes } from "./footwear.js";
 import { neckSeam } from "./chibi.js";
@@ -25,6 +26,8 @@ import { celFabric, solarFabric } from "./cel.js";
 import { assemble, shape, refineFace, fitBrows, stream } from "./fit.js";
 import { loadRig, preparedBase } from "./rig.js";
 import { fitArmband, fitCuffs, fitWaist } from "./layers.js";
+import { fitSignatureGear } from "./signature-gear-fit.js";
+import { fitLimbGear } from "./limb-fit.js";
 import { shirtContact } from "./shirt-fit.js";
 import { pieces, dress } from "./pieces.js";
 import { validate, findModel, naturalLip, skinFor } from "./catalog.js";
@@ -605,6 +608,7 @@ export async function compose(p, lib, load, beforeSculpt, beforeDetailed) {
         rig,
         skinKey,
         p.wear,
+        fitted.garments.map(row => [row.id, row.side]),
         layers.map((k) => p.tints[k]),
       ]);
       const overrides = layers.some((k) => p.textures[k]);
@@ -703,6 +707,17 @@ export async function compose(p, lib, load, beforeSculpt, beforeDetailed) {
   }
   if (!imported) refineFace(model);
   if (isDetailed) runtime.fitFace(model, p, p.detailed, art.eyes, changes, color);
+  // Both the drape weights and the body sculpt need the same rigid ranges.
+  // This is assembly data only. Exported vertices have ordinary skin weights.
+  for (const row of fitted.garments ?? []) {
+    row.parts.forEach((part, i) => {
+      const mounts = part[rig]?.mounts;
+      if (mounts) (model.mounts ??= {})[row.id + "." + i] = mounts;
+    });
+  }
+  // Measure the original skin envelope before contact masking trims the thighs.
+  if (!imported && (p.wear?.AccessoryArm || p.wear?.AccessoryLeg || p.wear?.AccessoryShoulder))
+    fitLimbGear(model, changes, rig);
   if (
     (!imported && p.wear?.Tops) ||
     (fitted.garments?.some((r) => r.shell) && p.wear?.Bottoms) ||
@@ -710,7 +725,9 @@ export async function compose(p, lib, load, beforeSculpt, beforeDetailed) {
   ) {
     fitWaist(model, changes, rig, fitted.waist, p.textures, { preserveFullBody: p.preserveFullBody, contact });
   }
-  if (p.wear?.AccessoryBand === "AccessoryBand-Band" && !imported)
+  if (!imported && (p.wear?.AccessoryWaist || p.wear?.AccessoryCharm || p.wear?.AccessoryNeck))
+    fitSignatureGear(model, changes, rig, p.wear, fitted.garments, p.sides?.AccessoryCharm);
+  if (p.wear?.AccessoryBand && !imported)
     fitArmband(model, changes, rig);
   if (p.wear?.Shoes && p.wear?.Bottoms && !imported)
     fitCuffs(model, changes, rig);
@@ -743,14 +760,6 @@ export async function compose(p, lib, load, beforeSculpt, beforeDetailed) {
       if (source) changes.set(i, mangaMap(source, doc.materials[i].name || ""));
     }
   }
-  // Both the drape weights and the body sculpt need the same rigid ranges.
-  // This is assembly data only. Exported vertices have ordinary skin weights.
-  for (const row of fitted.garments ?? []) {
-    row.parts.forEach((part, i) => {
-      const mounts = part[rig]?.mounts;
-      if (mounts) (model.mounts ??= {})[row.id + "." + i] = mounts;
-    });
-  }
   const weld = p.build === "Chibi" ? neckSeam(model) : null;
   if (usesSculpt(p.build)) {
     const shared = { ...p.values };
@@ -776,6 +785,7 @@ export async function compose(p, lib, load, beforeSculpt, beforeDetailed) {
   const { hat } = layer;
   if (!imported && (hat || p.comms === "headset") && !(isDetailed && doc.asset.extras?.mazatHair))
     tuckHair(model, hat ?? p.hat, p.comms, p.optics, p.opticsRaised);
+  if (!imported && enabled(p.headpiece)) fitHeadpiece(model, p);
   if (p.build === "Chibi") {
     chibi(model, p.values);
     weld?.();

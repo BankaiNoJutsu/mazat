@@ -16,6 +16,8 @@ for (const { slot, id, parts } of rows) {
   if (!ids.includes(id)) ids.push(id);
 }
 recorded.hats = [...new Set([...(recorded.hats ?? []), ...Object.keys(traits.hat)])].sort();
+for (const slot of ["headpiece", "earrings"])
+  recorded[slot] = [...new Set([...(recorded[slot] ?? []), ...Object.keys(traits[slot])])].sort();
 for (const id of Object.keys({ ...presets, ...visiblePresets }))
   if (!recorded.shaders.includes(id)) recorded.shaders.push(id);
 for (const ids of [...Object.values(recorded.wear), ...Object.values(recorded.locks), recorded.shaders])

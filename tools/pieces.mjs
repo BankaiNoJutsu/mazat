@@ -1,4 +1,6 @@
 import { prints, printCuts } from "../src/patterns.js";
+import { canSeparate, defaultSide } from "../src/sides.js";
+import { clothes } from "../src/pieces.js";
 import { bald, hairChoice, hairStyle } from "../src/hair.js";
 import {
   wardrobeCatalog,
@@ -37,18 +39,31 @@ export async function catalogRows() {
 
 export const normalize = text => text.toLowerCase().replace(/[-_\s]+/g, " ").trim();
 
+const accessoryNames = {
+  "AccessoryArm-Orbit": ["wristwatch", "wrist watch"],
+  "AccessoryArm-Velocity": ["detached sleeves", "arm sleeves"],
+  "AccessoryArm-Kite": ["detached sleeves", "flared sleeves"],
+  "AccessoryWaist-Jacket": ["tied jacket", "waist jacket", "jacket tied at waist", "jacket tied around waist"],
+  "AccessoryWaist-Transit": ["hip pouch", "waist pouch", "belt bag"],
+  "AccessoryWaist-Orbit": ["waist chain"],
+  "AccessoryCharm-Star": ["waist charm", "star charm"],
+  "AccessoryCharm-Token": ["waist charm", "key tag"],
+  "AccessoryCharm-Fox": ["waist charm"],
+};
+
 // Both agent searches share the editor's normalized slots, labels, finishes
 // and body filters, including pieces with legacy filenames.
 export function matchingRows(entries, { slot = "", body, query = "" }) {
   const needle = normalize(query);
+  const category = Object.entries(clothes).find(([, label]) => normalize(label) === normalize(slot))?.[0] ?? slot;
   const ranked = [];
   for (const x of entries) {
-    if (x.hidden || (slot && x.slot.toLowerCase() !== slot.toLowerCase()) || !fits(x, body)) continue;
+    if (x.hidden || (category && x.slot.toLowerCase() !== category.toLowerCase()) || !fits(x, body)) continue;
     const labels = x.parts
       ? [labelFor(x, body), garmentName(x)]
       : [hairStyle(x).label, hairStyle(x).group, x.label];
     const score = x.id.toLowerCase() === query.toLowerCase() ? 0
-      : labels.some(name => name && normalize(name).includes(needle)) ? 1
+      : labels.some(name => name && normalize(name).includes(needle)) || accessoryNames[x.id]?.includes(needle) ? 1
       : normalize(x.id).includes(needle) ? 2
       : x.parts && surfaces(x).some(m => normalize(m.label).includes(needle)) ? 3
       : null;
@@ -83,6 +98,7 @@ export async function listPieces({ slot = "", body, query = "", offset = 0, comp
         : x.parts
         ? {
             fit: fitFor(x),
+            ...(canSeparate(x.slot, x.id) && { sides: ["left", "right", "both"], defaultSide: defaultSide(x.id) }),
             defaultTints: defaultTints(x),
             materials: surfaces(x),
             dyes: dyeOptions(x),

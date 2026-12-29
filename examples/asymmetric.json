@@ -1,0 +1,37 @@
+{
+  "name": "Rei",
+  "body": "Female",
+  "build": "AnimeDetailed",
+  "shading": { "preset": "AAA Anime" },
+  "hair": "Black",
+  "browColor": "hair",
+  "eyeColor": "#30b8bc",
+  "detailed": {
+    "preset": "Athletic",
+    "eye": "feline",
+    "iris": "lagoon",
+    "brow": "level",
+    "mouth": "slant",
+    "hairMotion": "auto",
+    "tips": "Bluish Purple",
+    "reach": 0.29
+  },
+  "wear": {
+    "InnerTop": "InnerTop-005",
+    "InnerBottom": "InnerBottom-001",
+    "Tops": "Tops-115126bfcfd4b272",
+    "Bottoms": "Bottoms-97b6fb69a0bf238f",
+    "Shoes": "Shoes-007",
+    "AccessoryNeck": "AccessoryNeck-Compass",
+    "AccessoryWaist": "AccessoryWaist-Meridian",
+    "AccessoryCharm": "AccessoryCharm-Fox",
+    "AccessoryArm": "AccessoryArm-Orbit"
+  },
+  "headpiece": "sunwing",
+  "headpieceFit": { "position": "standard", "scale": 115 },
+  "earrings": "tassel",
+  "sides": { "AccessoryArm": "right", "headpiece": "left", "earrings": "right" },
+  "pairs": { "AccessoryArm": "AccessoryArm-Kite", "headpiece": "orbitClip", "earrings": "cuff" },
+  "earringsPairColors": { "primary": "#ffc56a" },
+  "tints": { "AccessoryArm-Orbit.0.tertiary": "#39e6da", "AccessoryArm-Kite.0.primary": "#fff3d5" }
+}

@@ -271,6 +271,21 @@ export function neckSeam(model) {
     for (const [a, b] of pairs) a.set(b);
   };
 }
+
+// Keep the watch face circular while the wristband follows Chibi's
+// shorter forearm. Use the scale across the wrist at the mount centre.
+function fitWatch(map, pos, mounts) {
+  for (const [a, b] of mounts) {
+    const pivot = [0, 0, 0];
+    for (let i = 3 * a; i < 3 * b; i++) pivot[i % 3] += pos[i] / (b - a);
+    const [x, y, z] = pivot;
+    const center = map.body(x, y, z);
+    const scale = (map.body(x, y, z + 0.01)[2] - center[2]) / 0.01;
+    for (let i = 3 * a; i < 3 * b; i++)
+      pos[i] = center[i % 3] + (pos[i] - pivot[i % 3]) * scale;
+  }
+}
+
 export function chibi(model, values) {
   const map = proportions(model, values),
     { doc } = model;
@@ -300,14 +315,17 @@ export function chibi(model, values) {
       const pos = stream(model, a),
         face =
           node.name === "Face" || !!doc.materials[p.material].extras?.beard;
+      const cut = doc.materials[p.material].extras?.mazatFabric?.key;
+      const watch = cut === "AccessoryArm-Orbit.0" && model.mounts?.[cut];
+      if (watch) fitWatch(map, pos, watch);
       // The hood and cape share a material. Only
       // its rigid head-bound strips should scale with the larger skull.
-      const cut = doc.materials[p.material].extras?.mazatFabric?.key;
       const hood = cut === "Outerwear-Rain.0" || cut === "Outerwear-Ghillie.0";
       const hoodJoints = hood && stream(model, p.attributes.JOINTS_0);
       const headJoint = hood && doc.skins[node.skin].joints.indexOf(doc.extensions.VRMC_vrm.humanoid.humanBones.head.node);
       const targets = (p.targets ?? []).map((t) => stream(model, t.POSITION));
       for (let i = 0; i < pos.length; i += 3) {
+        if (watch && watch.some(([a, b]) => i >= 3 * a && i < 3 * b)) continue;
         const x = pos[i],
           y = pos[i + 1],
           z = pos[i + 2],

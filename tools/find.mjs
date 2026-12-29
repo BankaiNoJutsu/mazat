@@ -2,6 +2,7 @@
 // actual fitted catalog. Only the fields in "set" belong to a character.
 import tags from "../src/asset-tags.json" with { type: "json" };
 import { traits } from "../src/traits.js";
+import { canSeparate, defaultSide } from "../src/sides.js";
 import { project } from "../src/catalog.js";
 import { designs, fullCuts } from "../src/detailed/settings.js";
 import { looks } from "../src/detailed/cosmetics.js";
@@ -14,8 +15,22 @@ const suffixes = new Map([
   ["hair", ["hair"]], ["hairstyle", ["hair"]], ["makeup", ["makeup"]],
   ["eyes", ["eye", "iris"]], ["irises", ["iris"]], ["iris", ["iris"]],
   ["glasses", ["eyewear"]], ["sunglasses", ["eyewear"]], ["eyewear", ["eyewear"]],
+  ["earrings", ["earrings"]], ["headpiece", ["headpiece"]],
   ["eyebrows", ["brow"]], ["brows", ["brow"]], ["mouth", ["mouth"]],
 ]);
+const aliases = {
+  crossedPins: ["hair pins", "hairpins", "hair clip", "hair clips", "bobby pins"],
+  orbitClip: ["hair clip", "hair clips", "hairclip", "hairclips", "barrette"],
+  ribbonBow: ["hair bow", "hair bows", "hair ribbon"],
+  laceRibbons: ["hair ribbons", "ribbon ties", "hair bows"],
+  sunwing: ["hair ornament", "hair pin"],
+  workshopGoggles: ["raised goggles", "pilot goggles"],
+  headphones: ["headset", "head phones"],
+  stud: ["stud earrings", "ear studs"], hoop: ["hoop earrings", "small hoops"],
+  large: ["hoop earrings", "large hoops"], cuff: ["ear cuff", "earcuffs"],
+  constellation: ["ear studs", "piercing"],
+};
+const sideInfo = (key, id) => canSeparate(key, id) ? { sideKey: key, defaultSide: defaultSide(id) } : {};
 
 // On a miss, try the item name in a phrase such as "navy hoodie" or
 // "long brown hair". Never relax tag intersections or guess the requested color.
@@ -66,14 +81,18 @@ export async function findAssets({ terms, body, slot = "" }) {
       rows.push({ kind: "makeup", id, label: name, set: { detailed: { makeup }, lip },
         preview: face && `detailed/makeup/${face}-looks-${id}.webp` });
   }
-  if (!slot || ["eyewear", "facegear"].includes(slot.toLowerCase())) {
-    for (const [eyewear, label] of Object.entries(traits.eyewear)) {
-      const id = "eyewear-" + eyewear;
-      rows.push({ kind: "eyewear", id, label, set: { eyewear }, preview: "pieces/" + id + ".webp" });
+  for (const [kind, slots] of Object.entries({
+    eyewear: ["eyewear", "facegear"], headpiece: ["headpiece", "headpieces", "hair accessories"], earrings: ["earrings"],
+  })) {
+    if (slot && !slots.includes(slot.toLowerCase())) continue;
+    for (const [value, label] of Object.entries(traits[kind])) {
+      const id = kind + "-" + value;
+      rows.push({ kind, id, label, set: { [kind]: value }, ...sideInfo(kind, value), preview: "pieces/" + id + ".webp" });
     }
   }
   const garment = x => ({
     label: labelFor(x, body), set: { wear: { [x.slot]: x.id } },
+    ...sideInfo(x.slot, x.id),
     primary: dyeOptions(x)[0]?.key,
     preview: previewPath(x.id, body),
   });
@@ -91,7 +110,9 @@ export async function findAssets({ terms, body, slot = "" }) {
     };
     const candidates = byTag ? clothes.filter(x => tagged(x.id)) : clothes;
     let choices = rows.filter(r => byTag ? tagged(r.id) : normalize(r.label).includes(term) || normalize(r.id) === term ||
-      (r.kind === "eyewear" && normalize(r.set.eyewear) === term));
+      (Object.hasOwn(traits, r.kind) && (normalize(r.set[r.kind]) === term ||
+        aliases[r.set[r.kind]]?.includes(term) || term === r.kind ||
+        (r.kind === "headpiece" && term === "hair accessories"))));
     choices.push(...matchingRows(candidates, { query: byTag ? "" : query, slot, body }).map(garment));
     let matched;
     if (!choices.length && !byTag && words.length > 1) {
@@ -101,7 +122,7 @@ export async function findAssets({ terms, body, slot = "" }) {
     const name = matched ?? term;
     choices.sort((a, b) =>
       Number(normalize(b.label) === name) - Number(normalize(a.label) === name) ||
-      (byTag ? Number(a.kind === "eyewear") - Number(b.kind === "eyewear") : 0));
+      (byTag ? Number(Object.hasOwn(traits, a.kind)) - Number(Object.hasOwn(traits, b.kind)) : 0));
     return {
       query, total: choices.length,
       choices: choices.slice(0, 5).map(({ id, kind, ...choice }) => choice),
@@ -111,6 +132,9 @@ export async function findAssets({ terms, body, slot = "" }) {
   });
   const wear = body && project(body === "Male" ? "Rimor" : "Yvette-Proto", true).wear;
   return {
+    ...(results.some(r => r.choices.some(c => c.sideKey)) && {
+      sides: "Use sides[sideKey] = left, right or both from the wearer's view. Set pairs[sideKey] to a different ID from the same slot for the opposite side.",
+    }),
     use: "Merge set fields by key. Include baseLayers in new wear and use primary as a tints key. Face designs and motion need AnimeDetailed. Keep hairMotion on auto to follow the cut. Previews are relative to public/library/. Narrow by slot for more matches.",
     ...(wear && { baseLayers: { InnerTop: wear.InnerTop, InnerBottom: wear.InnerBottom } }),
     results,

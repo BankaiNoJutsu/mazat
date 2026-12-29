@@ -187,8 +187,10 @@ test("app and lockfile versions agree", () => {
     "Bump the app with npm version so the lockfile agrees");
 });
 
-test("saved hats are still available", () => {
+test("saved hats, headpieces and earrings are still available", () => {
   assert.deepEqual(Object.keys(traits.hat).sort(), recorded.hats);
+  for (const slot of ["headpiece", "earrings"])
+    assert.deepEqual(Object.keys(traits[slot]).sort(), recorded[slot]);
 });
 
 test("every released item still resolves in its saved slot or has a migration", () => {

@@ -26,6 +26,7 @@ def package():
             "dist/index.html", "launch.py", "AGENTS.md", "tools/mcp.js",
             "tools/create.mjs", "tools/pieces.mjs", "tools/find.mjs",
             "examples/wardrobe.json", "examples/anime-detailed.json",
+            "examples/asymmetric.json", "docs/accessories.md",
             "docs/anime-detailed.md", "docs/tactical-gear.md",
         ):
             archive.getinfo(key)

@@ -1,4 +1,7 @@
-import { enabled, earDefaults, coversMouth } from "./traits.js";
+import { enabled, earDefaults, coversMouth, traits } from "./traits.js";
+import { traitSides } from "./sides.js";
+import { earringNames, earringColors } from "./signature-head-data.js";
+import { signatureHead } from "./signature-head.js";
 import { makeHat } from "./hats.js";
 import * as T from "three";
 import { encode } from "fast-png";
@@ -268,19 +271,28 @@ export function accessories({ doc, wig, accessor, textures, p, rig, color, scalp
     }
     flush(ear);
   }
-  if (enabled(p.earrings)) {
+  const kit = { scalp, surface, flush, material, p, male };
+  for (const item of traitSides(p, "headpiece"))
+    signatureHead(kit, "headpiece", item);
+  for (const item of traitSides(p, "earrings")) {
+    const { id, colors, side: chosen } = item;
+    if (Object.hasOwn(earringNames, id)) {
+      signatureHead(kit, "earrings", item);
+      continue;
+    }
+    const [main, shade, highlight] = ["primary", "secondary", "tertiary"].map((k, i) =>
+      rgb((colors?.[k] ?? earringColors[id][i]).slice(1)));
+    // Preserve existing engine material bindings for unedited legacy earrings.
+    const label = chosen === "both" && !p.earringsColors ? "Gold" : traits.earrings[id];
     const gold = material(
-      "Mazat · Gold",
+      "Mazat · " + label,
       0.00024,
       [0.68, 0.42, 0.25],
       (u, v) =>
-        sin((u + v) * 15) > 0.76
-          ? [255, 251, 193]
-          : sin(v * 9) < -0.24
-            ? [204, 119, 35]
-            : [255, 198, 79],
+        sin((u + v) * 15) > 0.76 ? highlight : sin(v * 9) < -0.24 ? shade : main,
     );
     for (const side of [-1, 1]) {
+      if (chosen === (side === 1 ? "right" : "left")) continue;
       const origin = V(
         side * (male ? 0.085 : 0.082),
         male ? 1.594 : 1.368,
@@ -303,8 +315,8 @@ export function accessories({ doc, wig, accessor, textures, p, rig, color, scalp
         true,
         true,
       );
-      if (p.earrings !== "stud") {
-        const radius = (p.earrings === "large" ? 0.018 : 0.009) * scale;
+      if (id !== "stud") {
+        const radius = (id === "large" ? 0.018 : 0.009) * scale;
         surface(
           36,
           10,

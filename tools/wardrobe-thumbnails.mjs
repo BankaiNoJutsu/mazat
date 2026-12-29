@@ -3,7 +3,8 @@
 import { chromium } from "playwright-core";
 import fs from "node:fs";
 import { createServer } from "vite";
-import { sculptStarter } from "../src/catalog.js";
+import { detailedStarter, sculptStarter } from "../src/catalog.js";
+import { canSeparate } from "../src/sides.js";
 import { traits } from "../src/traits.js";
 import { compose } from "../src/compose.js";
 import { selectPiece } from "../src/pieces.js";
@@ -67,6 +68,18 @@ try {
       ].includes(id);
       const pair = ["AccessoryShoulder", "AccessorySide"].includes(key);
       const belt = key === "AccessoryWaist";
+      const ear = key === "earrings";
+      const heroAngle = {
+        "AccessoryArm-Velocity": 1.32, "AccessoryArm-Tempo": 1.32,
+        "AccessoryArm-Orbit": 1.32, "AccessoryArm-Kite": 1.28,
+        "AccessoryBand-Regent": 1.32, "AccessoryBand-Beacon": 1.32,
+        "AccessoryLeg-Relay": .75, "AccessoryLeg-Drop": 1, "AccessoryLeg-Aster": .98,
+        "AccessoryLeg-Pulse": .38, "AccessoryWaist-Jacket": .29,
+        "AccessoryCharm-Fox": -.62, "AccessoryCharm-Star": -.62, "AccessoryCharm-Token": -.62,
+        "AccessoryNeck-Lanyard": .3, "AccessoryNeck-Bass": .59, "AccessoryNeck-Velvet": .22,
+        "AccessoryNeck-Compass": .16,
+        "headpiece-workshopGoggles": .45, "headpiece-headphones": .48, "headpiece-headband": .42,
+      }[id] ?? (ear ? .92 : key === "headpiece" ? .84 : undefined);
       const gltf = await loader.loadAsync("/model.vrm?id=" + id),
         v = gltf.userData.vrm;
       applyMazatStyle(v, gltf.parser.json);
@@ -76,7 +89,7 @@ try {
         const arm = v.humanoid.getNormalizedBoneNode(side + "UpperArm");
         arm.rotation.z = gloves
           ? 0
-          : (side === "left" ? -1 : 1) * (key === "AccessoryArm" ? 0.26 : 1.18);
+          : (side === "left" ? -1 : 1) * (key === "AccessoryArm" && heroAngle == null ? 0.26 : 1.18);
       }
       v.update(0);
       v.scene.updateMatrixWorld(true);
@@ -113,7 +126,7 @@ try {
         throw Error(
           id + ": no geometry " + gltf.parser.json.materials.map((m) => m.name),
         );
-      targets.push(...face);
+      if (!ear) targets.push(...face);
       if (layer) {
         const map = await new T.TextureLoader().loadAsync(layer);
         map.flipY = false;
@@ -125,7 +138,7 @@ try {
             side: T.DoubleSide,
           });
       }
-      const angle = portrait
+      const angle = heroAngle ?? (portrait
         ? key === "comms"
           ? 1.18
           : 0.53
@@ -149,8 +162,10 @@ try {
                         ? 0.32
                         : key.startsWith("Accessory") || key === "Outerwear"
                           ? 0.36
-                          : 0.08;
-      const tilt = portrait
+                          : 0.08);
+      const tilt = heroAngle != null
+        ? belt ? .33 : key === "AccessoryNeck" && id !== "AccessoryNeck-Lanyard" ? .28 : .08
+        : portrait
         ? 0.12
         : gloves
           ? 50
@@ -204,7 +219,8 @@ try {
         }
       }
       const size = box.getSize(pt),
-        w = Math.max(size.x, size.y) * (portrait ? 0.535 : 0.56),
+        w = ear ? Math.max(.048, Math.max(size.x, size.y) * .7) :
+          Math.max(size.x, size.y) * (portrait ? 0.535 : 0.56),
         center = box.getCenter(new T.Vector3());
       cam.left = center.x - w;
       cam.right = center.x + w;
@@ -291,13 +307,14 @@ try {
     const item = catalog.find((row) => row.id === id),
       label = traits[key]?.[style];
     if (!label && !item) throw Error(id);
-    const q = sculptStarter(
+    const ornament = key === "headpiece" || key === "earrings";
+    const q = ornament ? detailedStarter("Yvette-Proto") : sculptStarter(
       ["Tops-Baby", "Tops-Bardot"].includes(id)
         ? "Astrid"
         : "Rimor",
     );
-    const portrait = ["hat", "optics", "comms"].includes(key);
-    q.locks = { AllHair: portrait ? "AllHair-caesar" : "Bald" };
+    const portrait = ornament || ["hat", "optics", "comms"].includes(key);
+    if (!ornament || key === "earrings") q.locks = { AllHair: portrait ? "AllHair-caesar" : "Bald" };
     q.wear = portrait ? { Tops: "Tops-001" } : {};
     q.outfit = "none";
     q.tints = {};
@@ -306,12 +323,15 @@ try {
       q[key] = style;
       if (key === "optics") q.hat = "highcut";
     }
+    if (key === "earrings" || (["AccessoryBand","AccessoryArm","AccessoryLeg"].includes(key) &&
+        item?.zone && canSeparate(key,id) && !["AccessoryArm-Combat","AccessoryLeg-Knee"].includes(id)))
+      q.sides = { [key]: "left" };
     const layer =
       item && !item.parts.length
         ? "data:image/png;base64," +
           Buffer.from(load(lib.solar[item.layers[0]])).toString("base64")
         : null;
-    data = await compose(q, lib, load);
+    data = await compose(q, lib, async file => load(file));
     const tile = await page.evaluate((arg) => window.render(arg), {
       id,
       key,

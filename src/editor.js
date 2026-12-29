@@ -1,4 +1,5 @@
 import { libraryUrl } from "./library-url.js";
+import { wearKey } from "./sides.js";
 import { version as appVersion } from "../package.json" with { type: "json" };
 import { normalizeHair } from "./hair.js";
 import { normalizeOutfit, setFabricTexture, wardrobeCatalog } from "./wardrobe.js";
@@ -523,7 +524,7 @@ worker.onmessage = async ({ data: { ticket, bytes: result, error, source, refit,
     const nextParts = editableParts(editable.doc);
     await viewer.show(result, !loaded, () => ticket === sequence, editable, source);
     if (ticket !== sequence) return;
-    const wear = JSON.stringify(recipe.wear);
+    const wear = wearKey(recipe);
     const update =
       !loaded || parts.build !== recipe.build || parts.outfit !== recipe.outfit || parts.wear !== wear;
     parts = { ...nextParts, wear, build: recipe.build, outfit: recipe.outfit, cameraView: viewer.cameraView };
@@ -628,7 +629,7 @@ $("name").onblur = () => {
 function upload(i, index) {
   const targetSession = session,
     outfit = recipe.outfit,
-    wear = JSON.stringify(recipe.wear);
+    wear = wearKey(recipe);
   const input = document.createElement("input");
   input.type = "file";
   input.accept = "image/png";
@@ -641,7 +642,7 @@ function upload(i, index) {
       const png = await encoded(file);
       if (!png.startsWith("iVBORw0KGgo")) throw Error();
       if (!recipe || targetSession !== session || outfit !== recipe.outfit ||
-          wear !== JSON.stringify(recipe.wear))
+          wear !== wearKey(recipe))
         return;
       $("notice").hidden = true;
       change((q) => setFabricTexture(q, i, index, png, lib.pieces));
@@ -683,6 +684,10 @@ function openProject(p, id = crypto.randomUUID()) {
       "gearColor",
       "coveringChannel",
       "eyewearChannel",
+      "headpieceChannel",
+      "earringsChannel",
+      "opposite",
+      "companion",
       "detail",
     ])
       delete $("controls").dataset[key];

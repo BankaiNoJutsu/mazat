@@ -6,12 +6,13 @@ export function bandProfile(male) {
 }
 
 // Cinch loose sleeves under the band, preserving the opposite sleeve and torso.
-export function cinchSleeve(source, unit) {
+export function cinchSleeve(source, unit, side = "left") {
   const { pivot, radius, height, depth } = bandProfile(unit > 1);
   const scale = 0.001 * unit;
   const out = source.slice();
   for (let i = 0; i < out.length; i += 3) {
-    const t = source[i] / scale - pivot;
+    if (side !== "both" && (source[i] > 0) !== (side === "left")) continue;
+    const t = Math.abs(source[i]) / scale - pivot;
     const y = source[i + 1] / scale - height;
     const z = source[i + 2] / scale - depth;
     const r = Math.hypot(y, z);

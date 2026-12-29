@@ -4,6 +4,8 @@ import { cosmeticChoices, looks } from "../src/detailed/cosmetics.js";
 import { hairMotions } from "../src/detailed/settings.js";
 import hairstyles from "../src/hairstyles.json" with { type: "json" };
 import { fabrics } from "../src/wardrobe.js";
+import { headpieceNames, earringNames } from "../src/signature-head-data.js";
+import wardrobe from "../src/wardrobe.json" with { type: "json" };
 import { languages, resolveLanguage } from "../src/languages.js";
 import { readFile, readdir } from "node:fs/promises";
 import { test } from "node:test";
@@ -26,6 +28,13 @@ test("every supported translation has matching keys and placeholders", async () 
     }
     for (const key of [
       ...Object.keys(fabrics),
+      ...Object.values(headpieceNames),
+      ...Object.values(earringNames),
+      ...Object.entries(wardrobe)
+        .filter(([id]) => /^Accessory(Arm|Band|Shoulder|Leg|Waist|Charm|Neck)-[A-Za-z]+$/.test(id))
+        .map(([, [label]]) => label),
+      "Hair accessories", "Charms", "Wear on", "Edit side", "Placement",
+      "Accessory size", "Low", "Standard", "High", "Both", "Left", "Right",
       ...Object.values(hairstyles.AllHair).flatMap(Object.keys),
       "Settings",
       "Primary",

@@ -2,6 +2,8 @@ import { listPieces, pieceArgs } from "./pieces.mjs";
 import { findArgs, findAssets } from "./find.mjs";
 import { prints, printCuts, printHats } from "../src/patterns.js";
 import { traits } from "../src/traits.js";
+import { wearEntries } from "../src/sides.js";
+import { sidedHeadpieces } from "../src/signature-head-data.js";
 import {
   builds,
   physiques,
@@ -150,6 +152,16 @@ async function catalog() {
     skinTones: lib.skins.map((s, i) => [i + 1, s.color]),
     fantasySkinTones: fantasyTones.map(({ value, color }) => [value, color]),
     eyewearSide: ["left", "right"],
+    sides: {
+      values: ["left", "right", "both"],
+      slots: ["AccessoryArm", "AccessoryBand", "AccessoryShoulder", "AccessoryLeg", "AccessorySide", "AccessoryCharm", "Socks", "headpiece", "earrings"],
+      headpiece: sidedHeadpieces,
+      usage: "Use the wearer's side. See --pieces ID --details for side support. Keep tights with a shared waistband together.",
+    },
+    pairs: "Set an opposite item with the same slot key. Use a different ID. The first item defaults to left. Example: earrings = cuff, pairs.earrings = stud.",
+    headpieceColors: "Optional primary, secondary and tertiary #RRGGBB. Use headpiecePairColors for the other item.",
+    headpieceFit: { position: ["low", "standard", "high"], scale: "80–120 percent", usage: "Clips, pins, bows and ornaments only. Use headpiecePairFit for the opposite item." },
+    earringsColors: "Optional primary, secondary and tertiary #RRGGBB. Use earringsPairColors for the other item.",
     ...Object.fromEntries(Object.entries(traits).map(([k, v]) => [k, ["none", ...Object.keys(v)]])),
     toenails: "none or #RRGGBB",
     hair: hairColors(lib.hair).map((h) => h.label),
@@ -239,6 +251,7 @@ export async function renderCharacter(input) {
       !Object.hasOwn(traits, key) &&
       key !== "earColors" &&
       key !== "hatColors" &&
+      !["sides", "pairs", "headpieceColors", "headpiecePairColors", "headpieceFit", "headpiecePairFit", "earringsColors", "earringsPairColors"].includes(key) &&
       key !== "opticsRaised" &&
       key !== "eyewearColors" &&
       key !== "eyewearSide" &&
@@ -300,7 +313,7 @@ export async function renderCharacter(input) {
     const rows = wardrobeCatalog(
       JSON.parse(new TextDecoder().decode(await load("pieces/index.json"))),
     );
-    const selected = Object.values(recipe.wear).map((id) => rows.find((r) => r.id === id));
+    const selected = wearEntries(recipe).map(([, id]) => rows.find((r) => r.id === id));
     if (chooseDyes) recipe.tints = Object.assign({}, ...selected.map(defaultTints));
     if (chooseLayout)
       for (const row of selected)
