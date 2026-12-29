@@ -25,7 +25,9 @@ export function character(key, tone = "honey", male = catalog[key].male || false
     reach: dye.reach ?? 0.6,
     saturation: dye.saturation ?? 0,
   });
-  if (salonStudy && c.male) p.tints["InnerTop-003.layer"] = "#273147";
+  // Wardrobe probes can put any haircut on either rig. Only the male
+  // starter actually wears this tank.
+  if (salonStudy && male && c.male) p.tints["InnerTop-003.layer"] = "#273147";
   // Dye the base material of the two fixed probe rigs. Stock and
   // experimental renders share the same settings, including tips.
   if (salonStudy && (tone === "studio" || tone === "inlay")) {

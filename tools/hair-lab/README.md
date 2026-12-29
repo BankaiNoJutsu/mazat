@@ -2,6 +2,10 @@
 
 This is an internal hairstyle authoring tool. The editor, templates and public catalog have no dependency on it. Run the commands from the repository root.
 
+## Lab 11 · Mixed collection
+
+The [collection guide](collection/README.md) covers all 60 Anime cuts, their five alternate finishes, the phone review gallery and the export checks. Start there for new work. The four Lab 10 pilot cuts remain available for direct comparison.
+
 ## Lab 10 · Fitting complete hairstyles
 
 **Hime Cut**, **Wolf Cut**, **Curtain Part** and **Side Pony** use the same faces, lighting and cameras across editions. **Current** shows the editor export. **Auto** fits every new stroke. **Mixed** keeps those automatic fits on 135 locks and directs 52 prominent shapes. The 48 forehead locks include 20 directed shapes. The scalp foundation and ties have separate geometry.

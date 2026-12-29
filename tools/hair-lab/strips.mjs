@@ -8,7 +8,7 @@ import { execFileSync, spawn } from "node:child_process";
 import assert from "node:assert/strict";
 import { stage, save, folder } from "./render.mjs";
 const file = (ver, key, tone) => resolve(folder, "vrm", [ver, key, tone].join("-") + ".vrm");
-export async function renderStrips({ args, dir, keys, camera, editions }) {
+export async function renderStrips({ args, dir, keys, camera, editions, stills = true }) {
   const source = resolve(dir, "lanes"),
     dest = resolve(dir, "motion");
   const width = 608,
@@ -97,7 +97,7 @@ export async function renderStrips({ args, dir, keys, camera, editions }) {
         ...opts,
         ...names,
         "-filter_complex",
-        "hstack=inputs=3:shortest=1,format=yuv420p",
+        "hstack=inputs=" + lanes.length + ":shortest=1,format=yuv420p",
         "-an",
       ];
       const out = resolve(dest, key + ".mp4");
@@ -122,6 +122,7 @@ export async function renderStrips({ args, dir, keys, camera, editions }) {
         { windowsHide: true },
       );
       assert.ok(statSync(out).size < 24e6);
+      if(!stills) {console.log(key,"video",statSync(out).size);continue;}
       execFileSync(
         "ffmpeg",
         [

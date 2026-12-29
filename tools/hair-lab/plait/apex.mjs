@@ -46,6 +46,10 @@ export function roundCrown(model, part, position, normal) {
     normal[i + 1] = b / m;
     normal[i + 2] = c / m;
   }
-  assert.ok(hits && peak < 6.6, "Unexpected convergence at the part " + peak);
+  // Validate the convergence in the same neutral-head coordinates as
+  // capPoint. The original 6.6 mm threshold was measured on a head
+  // scaled to 0.89403. An identical part on a bigger rig was rejected.
+  const neutralPeak = peak / scale;
+  assert.ok(hits && neutralPeak < 6.6 / 0.89403, "Unexpected convergence at the part " + neutralPeak);
   return { hits, peak };
 }

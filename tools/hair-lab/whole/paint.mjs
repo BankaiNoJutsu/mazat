@@ -100,7 +100,7 @@ export function paint({ h, crown, shadows, recipe, meta }) {
       ink.trim = (u, v, y, b) => (trim?.(u, v, y, b) ?? 1) * (0.24 + 0.76 * ease(0.135, 0.57, v));
     }
   }
-  const guide = polish(h, recipe, () => {});
+  const guide = polish(h, recipe, meta.draw ?? (() => {}));
   // Over the back of the skull all raised roots turn into the same
   // volume. Keep light continuous across a surface ownership change.
   for (const p of guide.parts) {
@@ -111,7 +111,9 @@ export function paint({ h, crown, shadows, recipe, meta }) {
     for (let j = 0; j < length; j++)
       for (let i = start + j * stride; i < start + (j + 1) * stride; i += 3) {
         a.fromArray(h.pos, i);
-        const wrap = ease(33, -81, a.z) * ease(1491, 1575, a.y);
+        const wrap = meta.silk
+          ? Math.max(ease(33, -81, a.z) * ease(1491, 1575, a.y), ease(1564, 1635, a.y))
+          : ease(33, -81, a.z) * ease(1491, 1575, a.y);
         if (wrap < 0.001) continue;
         n.fromArray(guide.normal, i);
         const up = radial(a);
@@ -135,15 +137,24 @@ export function paint({ h, crown, shadows, recipe, meta }) {
       if (!lifted) {
         // Carry the part only as far as the root. A separated upper strand
         // owns its visible side, even when the cap is directly beneath it.
-        const occipital = ease(20, -72, z) * ease(1462, 1571, y);
+        // A lock that floats free of the foundation owns its lighting and
+        // its flow after the root. Stop the projected part there as well.
+        const rootShare = ink.raised ? ease(0.53, 0.13, v) : 1;
+        const occipital = ease(20, -72, z) * ease(1462, 1571, y) * rootShare;
         if (occipital > 0 && (!under || base)) {
           const shell = 0.005 + 0.165 * ease(1644, 1454, y) - 0.107 * bell(y - 1611, 77);
           d = mix(d, shell, 0.837 * occipital);
           out[1] *= 1 - 0.57 * occipital;
         }
-        if (chart && (base || (!under && !ink.low))) {
+        if (meta.silk) {
+          const root = ease(1570, 1631, y) * rootShare;
+          d = mix(d, 0.002 + 0.165 * ease(1644, 1454, y) - 0.108 * bell(y - 1611, 77), root);
+          out[1] *= 1 - 0.92 * root;
+        }
+        if (chart && (base || (!under && !ink.low) || (meta.silk && y > 1540))) {
           const mask = base ? 1 : mix(ease(ink.endPart ?? 0.51, 0.04, v), 1, occipital);
-          if (mask > 0) d += mask * chart(x, y, z);
+          const apply = meta.silk ? Math.max(mask, ease(1554, 1612, y)) : mask;
+          if (apply > 0) d += apply * rootShare * chart(x, y, z);
         }
         d -= 0.012 * top + (train ? 0.056 * wave + 0.012 : 0.014 * face);
       }

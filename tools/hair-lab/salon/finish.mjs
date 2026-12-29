@@ -174,6 +174,7 @@ export function polish(h, recipe, draw, tier = 1) {
         if (y > 1361) d += chart().sample(x, y, z) * (ink.chart ?? 1);
         if (role === "sheet" || role === "piece") broad = ease(1622, 1525, y);
         if (role === "lock") broad = ease(1646, 1573, y);
+        if (ink.pompadour) broad = max(broad, 0.89 * ease(0.09, 0.53, v));
         // The lining sometimes reaches the surface of a rounded part.
         // It should only darken the underside of the loose lengths.
         if (recipe.base === "study-03" && role === "liner") broad = ease(1594, 1480, y);

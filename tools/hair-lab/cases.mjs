@@ -1,9 +1,10 @@
 // All study inputs are kept outside the editor catalog. The stock cuts
 // supply physical fit / motion profiles for related lengths of hair.
 export const round = process.env.MAZAT_HAIR_STUDY || "01";
-if (!["01", "02", "03", "04"].includes(round)) throw Error("Unknown hair study " + round);
+if (!["01", "02", "03", "04", "05"].includes(round)) throw Error("Unknown hair study " + round);
 export const salonStudy = round !== "01";
 export const lockStudy = round === "03";
+const library = round === "05" ? await import("./collection/list.mjs") : null;
 export const labPath = salonStudy ? "exports/hair-lab-" + round : "exports/hair-lab";
 export const wholeStudy = round === "04";
 const earlierCatalog = lockStudy
@@ -93,7 +94,7 @@ const earlierCatalog = lockStudy
         bun: { title: "Coiled Bun", base: "AllHair-d8ef7bb1655122d1", source: "bun" },
         plaits: { title: "Loose Braids", base: "AllHair-238" },
       };
-export const catalog = wholeStudy
+export const catalog = library?.catalog ?? (wholeStudy
   ? {
       hime: {
         title: "Hime Cut",
@@ -133,8 +134,8 @@ export const catalog = wholeStudy
         plate: 1,
       },
     }
-  : earlierCatalog;
-export const accents = {
+  : earlierCatalog);
+export const accents = library?.accents ?? {
   hime: "Aqua",
   wolf: "Cool Red",
   curtain: "White",
@@ -146,7 +147,7 @@ export const accents = {
 };
 export const looks = {
   ...(salonStudy ? { studio: { name: "Studio", hair: "Cool Gray", saturation: 48 } } : {}),
-  ...(lockStudy || wholeStudy ? { inlay: { name: "Accent", hair: "Cool Gray", saturation: 48 } } : {}),
+  ...(lockStudy || wholeStudy || library ? { inlay: { name: "Accent", hair: "Cool Gray", saturation: 48 } } : {}),
   honey: { name: "Honey", hair: "Light Brown" },
   ink: { name: "Ink", hair: "Black" },
   pearl: { name: "Pearl", hair: "White" },

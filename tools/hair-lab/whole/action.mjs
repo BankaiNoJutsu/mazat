@@ -53,7 +53,7 @@ export function skin(key, v, t = "honey") {
 }
 const fov = Math.tan((Math.PI * 19) / 360);
 const vec = () => new Vector3();
-function aim(key, sample, head, scene) {
+function aim(key, sample, head, scene, camera) {
   const { i, hair } = sample,
     man = catalog[key].male;
   const { id, count, clip } = scene;
@@ -85,11 +85,18 @@ function aim(key, sample, head, scene) {
     step: i ? 1 / 30 : 0,
     file: "png",
   };
+  if (camera) {
+    const framing = id === "jump" ? camera.full : camera.head;
+    const target = new Vector3(0,framing[0],framing[1]).applyMatrix4(new Matrix4().fromArray(hair.a[head]));
+    view.centerX=target.x;
+    view.focus=[target.y,target.z,framing[2]];
+    if (id === "turn") view.az = 20 + 180 * (1 - Math.cos(2 * Math.PI * i / count));
+  }
   return view;
 }
 // Solve the minimum framing at the actual film aspect, including depth.
 // The long cut has both portrait shots and one head-to-ends shot.
-function extent(q, { az, pitch, centerX, focus: [y, z], scene }, key, ox) {
+function extent(q, { az, pitch, centerX, focus: [y, z], scene }, key, ox, camera) {
   const a = (az * Math.PI) / 180,
     b = (pitch * Math.PI) / 180;
   const c = Math.cos(a),
@@ -99,6 +106,7 @@ function extent(q, { az, pitch, centerX, focus: [y, z], scene }, key, ox) {
   let needed = 0;
   for (let k = 0; k < q.length; k += 3) {
     if (key === "hime" && scene.id !== "jump" && ox[k + 1] < 1.302) continue;
+    if(camera && scene.id !== "jump" && ox[k+1] < camera.head[0] - .396 * camera.head[2]) continue;
     const dx = q[k] * 0.001 - centerX,
       dy = q[k + 1] * 0.001 - y,
       dz = q[k + 2] * 0.001 - z;
@@ -156,16 +164,16 @@ function edgeQA(locks) {
   };
 }
 export const shotFile = (key) => resolve(dir, "shots-" + key + ".json");
-export async function track(run, key) {
+export async function track(run, key, { versions = editions, model: draft, camera, file = shotFile(key), onFrame } = {}) {
   const shots = [],
     stats = {},
     num = timeline().reduce((n, r) => n + r.count, 0);
-  const { h } = draw(key);
+  const { h } = draft ?? draw(key);
   const extra = Array(num).fill(0);
-  for (const v of editions) {
+  for (const v of versions) {
     const model = skin(key, v);
     const { head, pos, j, w } = model;
-    const check = editions[0] !== v ? edgeQA(h.strokes) : null;
+    const check = versions[0] !== v ? edgeQA(h.strokes) : null;
     let peak = 0;
     for (const scene of timeline()) {
       const { clip, count } = scene;
@@ -177,7 +185,7 @@ export async function track(run, key) {
       for (const sample of batch) {
         const { i, hair } = sample,
           t = scene.start + i;
-        const view = aim(key, sample, head, scene);
+        const view = aim(key, sample, head, scene, camera);
         if (!shots[t]) shots[t] = view;
         const fixed = shots[t];
         assert.ok(
@@ -191,7 +199,8 @@ export async function track(run, key) {
             .distanceTo(vec().fromArray(hair.points[n]).multiplyScalar(1000));
           assert.ok(err < 0.003, "Skinning disagrees with Three.js");
         }
-        extra[t] = Math.max(extra[t], extent(q, fixed, key, pos));
+        extra[t] = Math.max(extra[t], extent(q, fixed, key, pos, camera));
+        onFrame?.(v, t, q, fixed, model);
         const m = new Matrix4().fromArray(hair.a[head]);
         const a = vec(),
           b = vec();
@@ -222,7 +231,7 @@ export async function track(run, key) {
     assert.ok(span < 1.4, "Camera exceeded portrait range");
     for (let i = start; i < start + count; i++) shots[i].focus[2] = span;
   }
-  writeFileSync(shotFile(key), JSON.stringify({ shots, stats }));
+  writeFileSync(file, JSON.stringify({ shots, stats }));
 }
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
   const args = process.argv.slice(2);

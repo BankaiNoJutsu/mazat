@@ -10,7 +10,7 @@ const ramp = (t) => {
   t = Math.max(0, Math.min(t, 1));
   return t * t * (3 - 2 * t);
 };
-function rings(p, pos) {
+export function rings(p, pos) {
   const centers = [],
     distance = [0],
     v = new Vector3();
@@ -29,7 +29,7 @@ function rings(p, pos) {
 // For layered straight hair, align the bends by height across both the
 // outside panels and the lining. A uniform cubic B-spline is C2 at every
 // bone handoff and uses at most four weights even over the shoulders.
-function longBlend(y, chain) {
+export function longBlend(y, chain) {
   const d = (1495 - y) / 111;
   const u = Math.min(chain.length - 1, Math.max(0, d + 0.037 * Math.max(0, d - 1.7) ** 2));
   const k = Math.floor(u),
@@ -42,7 +42,7 @@ function longBlend(y, chain) {
   }
   return [...weights];
 }
-function setWeights(joints, weights, p, row, mix) {
+export function setWeights(joints, weights, p, row, mix) {
   assert.ok(mix.length <= 4 && Math.abs(mix.reduce((n, r) => n + r[1], 0) - 1) < 1e-6);
   for (const [idx, weight] of mix)
     assert.ok(weight >= 0 && (!weight || idx >= 0), p.name + " has an invalid influence");
@@ -54,7 +54,7 @@ function setWeights(joints, weights, p, row, mix) {
       weights[v * 4 + i] = pair?.[1] ?? 0;
     }
 }
-export function dress(key, rig, parts, pos) {
+export function dress(key, rig, parts, pos, automatic = true) {
   const { doc } = rig,
     attr = mesh(doc).attributes;
   const joints = stream(rig, attr.JOINTS_0),
@@ -69,19 +69,22 @@ export function dress(key, rig, parts, pos) {
   const front = bone("Front_0"),
     nape = bone("Nape_0");
   for (const p of parts) {
-    const zone = p.ink.region;
+    const zone = p.ink.tailCore ? "tail" : p.ink.region;
     if (!zone) continue;
     const { centers, along } = rings(p, pos);
     const prefix = centers[Math.round(p.n * 0.72)].x < 0 ? "R_" : "L_";
     const side = [bone(prefix + "Side_0"), bone(prefix + "Side_1")];
-    const tail = [bone(prefix + "Tail0_0"), bone(prefix + "Tail0_1")];
+    // When a pony crosses the centre line the entire tail must still
+    // use the central chain, regardless of the sign of the last ring.
+    const strand = bone(prefix + "Tail0_0") >= 0 ? prefix : "";
+    const tail = [bone(strand + "Tail0_0"), bone(strand + "Tail0_1")];
     for (const [i, t] of along.entries()) {
       let mix;
       if (key === "hime" && (zone === "back" || zone === "crest")) {
         mix = longBlend(centers[i].y, fall);
       } else if (zone === "tail") {
         const f = 0.81 * ramp(t / 0.8),
-          g = 0.45 * ramp((t - 0.31) / 0.69);
+          g = tail[1] < 0 ? 0 : 0.45 * ramp((t - 0.31) / 0.69);
         mix = [
           [head, 1 - f],
           [tail[0], f - g],
@@ -111,6 +114,8 @@ export function dress(key, rig, parts, pos) {
       setWeights(joints, weights, p, i, mix);
     }
   }
+  // Preserve the selected VRM drag and stiffness for explicit presets.
+  if (!automatic) return;
   // Keep secondary motion during small turns. At high accelerations the
   // default spatial rig can throw adjacent tips past one another.
   const springs = doc.extensions.VRMC_springBone.springs;

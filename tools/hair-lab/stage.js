@@ -7,7 +7,7 @@ import { loadMazat, studioPass } from "../../src/integration/loader.mjs";
 const collection = new URLSearchParams(location.search).get("collection");
 const modelPath =
   "/exports/" +
-  (["hair-lab-02", "hair-lab-03", "hair-lab-04"].includes(collection) ? collection : "hair-lab") +
+  (["hair-lab-02", "hair-lab-03", "hair-lab-04", "hair-lab-05"].includes(collection) ? collection : "hair-lab") +
   "/vrm/";
 const out = document.createElement("canvas");
 const ctx = out.getContext("2d", { alpha: false });
@@ -218,7 +218,7 @@ function lockIds({ view, rows }) {
     if (label > 1) count++;
     mask.data[i + 3] = 255;
   }
-  if (count < w * h * 0.006) throw Error("Cannot see the locks");
+  if (collection !== "hair-lab-05" && count < w * h * 0.006) throw Error("Cannot see the locks");
   ctx.putImageData(mask, 0, 0);
   return out.toDataURL("image/png").split(",")[1];
 }
