@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#131318" />
+    <meta name="robots" content="noindex,nofollow,noarchive" />
+    <title>Mazat · Hair Lab 10</title>
+    <link rel="icon" href="fawn.svg" type="image/svg+xml" />
+    <link rel="preload" href="inter.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="whole.css" />
+    <script src="data.js" defer></script>
+    <script src="review.js" defer></script>
+  </head>
+  <body>
+    <svg aria-hidden="true" width="0" height="0" style="position: absolute">
+      <defs>
+        <symbol id="arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></symbol>
+        <symbol id="zoom" viewBox="0 0 24 24">
+          <circle cx="10" cy="10" r="7.3" />
+          <path d="m16 16 5.7 5.7M10 6.8v6.4M6.8 10h6.4" />
+        </symbol>
+        <symbol id="x" viewBox="0 0 24 24"><path d="m5 5 14 14M19 5 5 19" /></symbol>
+        <symbol id="locate" viewBox="0 0 24 24">
+          <path d="M19.5 10c0 5.8-7.5 11.5-7.5 11.5S4.5 15.8 4.5 10a7.5 7.5 0 1 1 15 0Z" />
+          <circle cx="12" cy="10" r="2.65" />
+        </symbol>
+        <symbol id="slice" viewBox="0 0 24 24">
+          <path
+            d="M12 2v20M8 5H4a1 1 0 0 0-1 1v12a1 1 0 0 0 1 1h4m8-14h4a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1h-4"
+          />
+        </symbol>
+        <symbol id="layers" viewBox="0 0 24 24">
+          <path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5" />
+        </symbol>
+        <symbol id="send" viewBox="0 0 24 24"><path d="M6 9H4v12h16V9h-2M12 3v12M8 7l4-4 4 4" /></symbol>
+        <symbol id="mark" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10" /></symbol>
+        <symbol id="plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16" /></symbol>
+        <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="m7 4 12 8-12 8z" /></symbol>
+        <symbol id="pause" viewBox="0 0 24 24"><path stroke-width="4" d="M8 5v14M16 5v14" /></symbol>
+      </defs>
+    </svg>
+    <header>
+      <div>
+        <a href="./" class="brand"><img src="fawn.svg" alt="" width="32" height="32" />Mazat</a>
+        <h1>Hair Lab 10</h1>
+        <button id="open-review">
+          <svg><use href="#send" /></svg> Review <b id="count">0/4</b>
+        </button>
+      </div>
+    </header>
+    <main>
+      <nav aria-label="Hairstyles">
+        <h2 class="eyebrow">Four new cuts</h2>
+        <div id="styles"></div>
+        <a
+          class="previous"
+          href="https://hair-studio-09.mazat-study-b0464cbd2e864a.pages.dev/"
+          rel="noreferrer"
+          >Hair Lab 09 ↗</a
+        >
+      </nav>
+      <section class="viewer" aria-label="Comparison">
+        <div class="bar modes" id="modes" role="group" aria-label="View">
+          <button data-view="head">Head</button><button data-view="full">Full</button
+          ><button data-view="fringe">Forehead</button><button data-view="motion">Motion</button>
+        </div>
+        <div id="stage" class="stage">
+          <canvas width="896" height="1008" id="render" aria-label="Hairstyle preview"></canvas>
+          <label class="floating selector"
+            ><b id="angle-title">Front</b><svg><use href="#arrow" /></svg
+            ><select id="angle" aria-label="Camera angle"></select
+          ></label>
+          <button
+            class="floating"
+            id="pin"
+            title="Mark a point for feedback"
+            aria-label="Mark a point for feedback"
+            aria-pressed="false"
+          >
+            <svg><use href="#locate" /></svg>
+          </button>
+          <span id="pin-spot" hidden></span>
+          <div id="pin-instructions" hidden>Tap a detail to add a note</div>
+          <button class="floating zoom" id="zoom-in" aria-label="Enlarge">
+            <svg><use href="#zoom" /></svg>
+          </button>
+          <button id="prev" aria-label="Previous angle" class="previous-angle steer">
+            <svg><use href="#arrow" /></svg>
+          </button>
+          <button id="next" aria-label="Next angle" class="next-angle steer">
+            <svg><use href="#arrow" /></svg>
+          </button>
+          <div id="division" hidden>
+            <b></b><b></b><i></i
+            ><input type="range" min="0" max="100" value="50" aria-label="Compare views" />
+          </div>
+          <div id="map-help" hidden>Tap a colored lock to inspect it</div>
+          <button class="floating" id="focus-lock" hidden></button>
+          <div id="ref-credit" hidden></div>
+          <div id="ticker" hidden></div>
+          <div id="working" hidden>Loading…</div>
+          <button id="retry" hidden>Retry loading this view</button>
+        </div>
+        <div class="bar versions" id="versions" role="group" aria-label="Treatment">
+          <button data-version="stock">Current</button><button data-version="auto">Auto</button
+          ><button data-version="mixed">Mixed</button><button data-version="ref">Reference</button>
+        </div>
+        <div id="film" hidden>
+          <div id="controls">
+            <button id="play-film" aria-label="Play">
+              <svg><use href="#play" /></svg></button
+            ><input type="range" id="scrub" min="0" max="235" aria-label="Motion frame" value="0" /><select
+              aria-label="Playback speed"
+              id="speed"
+            >
+              <option value=".25">¼×</option>
+              <option value=".5">½×</option>
+              <option value="1" selected>1×</option>
+            </select>
+          </div>
+          <video id="video" playsinline muted preload="none" disablepictureinpicture></video>
+        </div>
+        <div class="tools">
+          <button id="split">
+            <svg><use href="#slice" /></svg> Compare
+          </button>
+          <button id="map">
+            <svg><use href="#layers" /></svg> Lock map
+          </button>
+          <button id="open-locks">
+            Inspect locks <svg><use href="#arrow" /></svg>
+          </button>
+        </div>
+        <p class="hint" id="hint" aria-live="polite"></p>
+        <div id="legend" hidden>
+          <span class="swatch sea">Automatic</span><span class="swatch sun">Directed</span
+          ><span class="swatch grey">Base &amp; ties</span>
+        </div>
+        <div id="palette" aria-label="Hair color">
+          <div id="tones"></div>
+          <span id="tone-label"></span>
+        </div>
+      </section>
+      <aside>
+        <div class="info">
+          <h2 id="style-title"></h2>
+          <p id="intent"></p>
+          <button id="summary" aria-label="Inspect all locks">
+            <span><strong id="total"></strong><span> shaped locks</span></span
+            ><svg><use href="#arrow" /></svg>
+            <span class="rail"><i id="auto-meter"></i></span>
+            <span class="swatch sea" id="auto-total"></span><span class="swatch sun" id="lead-total"></span>
+          </button>
+          <button class="link" id="brow"></button>
+          <details id="more">
+            <summary>How to compare</summary>
+            <p>
+              <b>Current</b> shows the hairstyle in the editor. <b>Auto</b> fits every lock in the new cut to
+              a smooth curve.
+            </p>
+            <p>
+              <b>Mixed</b> uses the same fit, with hand-set arcs and tips on selected locks. Both share the
+              same base design, triangle count, dye and lighting.
+            </p>
+            <p>
+              <b>Lock map</b> colors the fitted pieces. Tap a piece or use <b>Inspect locks</b> to see a
+              hidden layer. Choose <b>On head</b> to highlight a single lock from its clearest angle. The base
+              covers the scalp. The ties are separate accessories.
+            </p>
+            <p>
+              With <b>Compare</b> on, select <b>Mixed</b> to compare it with Current, <b>Auto</b> to compare
+              Auto with Mixed, or <b>Current</b> to compare Current with Auto.
+            </p>
+            <p>
+              Use the pin to mark a point. Each note saves the current view. Tap a note’s title to return to
+              it.
+            </p>
+            <p id="context"></p>
+            <p id="cost"></p>
+          </details>
+        </div>
+        <section id="vote">
+          <div class="lining">
+            <h2>Your pick</h2>
+            <button id="clear" class="link">Clear pick</button>
+          </div>
+          <div class="small-choices" id="picks" role="group" aria-label="Your pick">
+            <button data-vote="stock">Current</button><button data-vote="auto">Auto</button
+            ><button data-vote="mixed">Mixed</button><button data-vote="revise">Revise</button>
+          </div>
+          <div class="lining">
+            <button id="add-remark" class="link">
+              <svg><use href="#plus" /></svg> Add note for this view
+            </button>
+          </div>
+          <ul id="marks"></ul>
+          <div id="notice" hidden>
+            Local saving is unavailable. Copy or download your review before closing this page.
+          </div>
+          <button class="primary" id="go-on">
+            Next hairstyle <svg><use href="#arrow" /></svg>
+          </button>
+        </section>
+      </aside>
+    </main>
+    <dialog id="inspector" aria-labelledby="inspect-title">
+      <div class="dialog-box">
+        <div class="lining">
+          <h2 id="inspect-title">Inspect locks</h2>
+          <button class="dismiss" aria-label="Close inspector" data-close>
+            <svg><use href="#x" /></svg>
+          </button>
+        </div>
+        <div class="filters">
+          <select aria-label="Group" id="zone"></select
+          ><select aria-label="Lock" id="lock"></select>
+        </div>
+        <div class="stage inset" id="mini-stage">
+          <canvas id="detail" width="720" height="810"></canvas>
+          <span id="detail-badge"></span><span id="yaw"></span>
+          <button id="back-lock" aria-label="Rotate left" class="previous-angle steer">
+            <svg><use href="#arrow" /></svg>
+          </button>
+          <button id="forward-lock" aria-label="Rotate right" class="next-angle steer">
+            <svg><use href="#arrow" /></svg>
+          </button>
+        </div>
+        <div class="bar versions" id="treatments">
+          <button data-treatment="draft">Guide</button><button data-treatment="auto">Automatic</button
+          ><button data-treatment="mixed">Directed</button>
+        </div>
+        <p class="hint" id="detail-hint">Drag to turn · Hold for the guide</p>
+        <div class="lock-nav">
+          <button id="less" aria-label="Previous lock">
+            <svg><use href="#arrow" /></svg></button
+          ><button class="link" id="find-lock">On head ↗</button
+          ><button class="link" id="add-lock">
+            <svg><use href="#plus" /></svg> Add note</button
+          ><button id="more-locks" aria-label="Next lock">
+            <svg><use href="#arrow" /></svg>
+          </button>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="zoom-window" aria-label="Magnified view">
+      <div>
+        <canvas id="loupe" width="896" height="1008"></canvas>
+        <button class="dismiss" aria-label="Exit zoom" data-close>
+          <svg><use href="#x" /></svg>
+        </button>
+        <div id="zoom-controls">
+          <button id="minus" aria-label="Zoom out">−</button
+          ><input
+            type="range"
+            min="1"
+            max="4"
+            step=".01"
+            value="1.6"
+            id="zoom-level"
+            aria-label="Zoom level"
+          /><button id="plus-zoom" aria-label="Zoom in">+</button>
+        </div>
+      </div>
+    </dialog>
+    <dialog id="note" aria-labelledby="note-title">
+      <form class="dialog-box" id="note-form">
+        <div class="lining">
+          <h2 id="note-title">Add note</h2>
+          <button type="button" class="dismiss" aria-label="Cancel" data-close>
+            <svg><use href="#x" /></svg>
+          </button>
+        </div>
+        <p id="stamp"></p>
+        <textarea
+          id="entry"
+          rows="4"
+          maxlength="3000"
+          placeholder="What would you change here?"
+          aria-label="Feedback"
+          required
+        ></textarea>
+        <button type="submit" class="primary">Save note</button>
+      </form>
+    </dialog>
+    <dialog id="review" aria-labelledby="review-title">
+      <div class="dialog-box">
+        <div class="lining">
+          <h2 id="review-title">Your review</h2>
+          <button class="dismiss" aria-label="Close review" data-close>
+            <svg><use href="#x" /></svg>
+          </button>
+        </div>
+        <div id="receipt"></div>
+        <p id="storage">Saved on this device. Copy your notes here to send them in chat.</p>
+        <textarea id="plain" readonly hidden aria-label="Review text" rows="5"></textarea>
+        <div class="review-actions">
+          <button class="primary" id="copy">Copy review</button><button id="download">Download JSON</button>
+        </div>
+      </div>
+    </dialog>
+    <div id="toast" role="status" hidden></div>
+  </body>
+</html>

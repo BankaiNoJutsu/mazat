@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="robots" content="noindex,nofollow,noarchive" />
+    <meta name="theme-color" content="#141418" />
+    <title>Mazat · Hair Lab 09</title>
+    <link rel="icon" href="fawn.svg" />
+    <link rel="preload" href="inter.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="fair.css" />
+    <script defer src="keys.js"></script>
+    <script defer src="review.js"></script>
+  </head>
+  <body>
+    <svg aria-hidden="true" style="display: none">
+      <symbol id="arr" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7" /></symbol>
+      <symbol id="out" viewBox="0 0 24 24">
+        <path d="M4 14v5a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-5M12 15V3m-5 5 5-5 5 5" />
+      </symbol>
+      <symbol id="magnify" viewBox="0 0 24 24">
+        <path d="m16 16 5 5" />
+        <circle cx="10" cy="10" r="7.2" />
+        <path d="M7 10h6m-3-3v6" />
+      </symbol>
+      <symbol id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6" /></symbol>
+      <symbol id="mark" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="7.3" />
+        <path d="M12 2v5m0 10v5M2 12h5m10 0h5" />
+      </symbol>
+      <symbol id="go" viewBox="0 0 24 24"><path d="M6.5 4.5 19 12 6.5 19.5Z" fill="currentColor" /></symbol>
+      <symbol id="pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4" /></symbol>
+      <symbol id="edit" viewBox="0 0 24 24"><path d="m4 16 13-13 4 4L8 20l-5 1zm10-10 4 4" /></symbol>
+    </svg>
+    <header>
+      <div class="brand">
+        <img src="fawn.svg" height="26" width="26" alt="" />Mazat<span>Hair Lab 09</span>
+      </div>
+      <button id="export" aria-label="Export review">
+        <svg><use href="#out" /></svg> Review <span id="count">0/4</span>
+      </button>
+    </header>
+    <main>
+      <nav class="selector" id="cuts" aria-label="Hairstyle"></nav>
+      <div id="workspace">
+        <section id="board" aria-label="Comparison">
+          <div id="scope" class="row">
+            <div id="modes" class="rail" role="group" aria-label="View">
+              <button data-mode="close">Face</button><button data-mode="full">Full</button
+              ><button data-mode="detail">Locks</button><button data-mode="film">Motion</button>
+            </div>
+            <label id="color"
+              ><span></span
+              ><select id="tone" aria-label="Hair color"></select
+              ><svg><use href="#arr" /></svg
+            ></label>
+          </div>
+          <div id="photos">
+            <div class="pane" id="alternate">
+              <img draggable="false" alt="" /><canvas width="608" height="684" hidden></canvas
+              ><span class="tag"></span>
+            </div>
+            <div class="pane" id="main">
+              <img draggable="false" alt="" /><canvas width="608" height="684" hidden></canvas>
+              <span class="tag" id="current"></span>
+              <label id="orientation" class="tag"
+                ><select aria-label="Angle" id="angle"></select
+                ><svg><use href="#arr" /></svg
+              ></label>
+              <div class="tools">
+                <button id="pin" aria-label="Mark a point for feedback" title="Mark a point">
+                  <svg><use href="#mark" /></svg>
+                </button>
+                <button id="enlarge" title="Enlarge" aria-label="Enlarge">
+                  <svg><use href="#magnify" /></svg>
+                </button>
+              </div>
+              <button class="step" id="prev" aria-label="Previous view">
+                <svg class="reverse"><use href="#arr" /></svg>
+              </button>
+              <button class="step" id="next" aria-label="Next view">
+                <svg><use href="#arr" /></svg>
+              </button>
+              <span id="ring" hidden></span>
+              <span id="overlay" class="tag" hidden></span>
+              <span class="busy" role="status" hidden>Loading…</span>
+            </div>
+          </div>
+          <div id="versions" class="rail" role="group" aria-label="Version">
+            <button data-look="base">Lab 07</button><button data-look="smooth">Smooth</button
+            ><button data-look="shape">Shaped</button><button data-look="ref">Reference</button>
+          </div>
+          <div id="sections" class="rail" role="group" aria-label="Visible strands" hidden>
+            <button data-part="scene">In place</button><button data-part="group">Group</button
+            ><button data-part="solo">Single lock</button>
+          </div>
+          <div id="playback" hidden>
+            <div class="row transport">
+              <button id="play" aria-label="Play">
+                <svg><use href="#go" /></svg>
+              </button>
+              <input type="range" min="0" step="1" value="0" id="scrub" aria-label="Frame" />
+              <output for="scrub" id="frame"></output>
+              <select aria-label="Playback speed" id="speed">
+                <option value=".25">¼×</option>
+                <option value=".5" selected>½×</option>
+                <option value="1">1×</option>
+              </select>
+            </div>
+            <div id="clips" class="rail" aria-label="Motion" role="group"></div>
+          </div>
+          <div class="row actions">
+            <button id="hold">Hold for Lab 07</button>
+            <label id="paint" hidden><input type="checkbox" id="prior" />Original paint</label>
+            <span id="context"></span>
+          </div>
+        </section>
+        <aside>
+          <h1 id="title"></h1>
+          <p id="guide"></p>
+          <p id="caption"></p>
+          <a id="automatic" href="curves.html" target="_blank" rel="noopener"
+            >Compare automatic fits on sketches and haircuts ↗</a
+          >
+          <details id="guideMore">
+            <summary>What changed?</summary>
+            <p>
+              <strong>Smooth</strong> keeps the original path and softens abrupt bends along both edges. The
+              root and tip stay put.
+            </p>
+            <p>
+              <strong>Shaped</strong> sets the main arc, how the lock narrows, and where the smaller strand
+              peels away. Switch on <b>Original paint</b> to keep the new curves and bring back the old
+              shadows.
+            </p>
+            <p>
+              Use <b>Locks</b> to lift the main lock away from the group. <b>Motion</b> uses Honey across all
+              three versions. Pause to compare the same frame.
+            </p>
+            <p id="credit"></p>
+          </details>
+          <div id="feedback">
+            <h2>Your pick</h2>
+            <div id="votes" class="rail" role="group" aria-label="Preferred version">
+              <button data-vote="base">Lab 07</button><button data-vote="smooth">Smooth</button
+              ><button data-vote="shape">Shaped</button><button data-vote="revise">Revise</button>
+            </div>
+            <div class="noterow">
+              <label for="note" id="aim"></label><button id="unpin" hidden>Clear mark</button>
+            </div>
+            <textarea
+              id="note"
+              rows="3"
+              aria-label="Note about this view"
+              placeholder="What would you change?"
+            ></textarea>
+            <div class="row post">
+              <span id="saved" role="status"></span
+              ><button id="add">
+                <svg><use href="#edit" /></svg>Add note
+              </button>
+            </div>
+            <ul id="notes"></ul>
+            <button id="advance"></button>
+          </div>
+        </aside>
+      </div>
+    </main>
+    <footer>
+      Hair studies <span>·</span>
+      <a href="https://hair-studio-07.mazat-study-b0464cbd2e864a.pages.dev/">Lab 07</a> <span>·</span>
+      <a href="https://hair-studio-08.mazat-study-b0464cbd2e864a.pages.dev/">Lab 08</a>
+    </footer>
+    <dialog id="share">
+      <div class="row">
+        <h2>Hair Lab 09 · Review</h2>
+        <button id="dismiss" aria-label="Close">
+          <svg><use href="#close" /></svg>
+        </button>
+      </div>
+      <p>
+        Your choices, notes and marked views are saved on this device when storage is available. Copy or
+        download to share them.
+      </p>
+      <textarea id="summary" aria-label="Review text" rows="12" readonly></textarea>
+      <div class="row">
+        <button id="download">Download JSON</button><button id="copy">Copy review</button>
+      </div>
+      <output id="notice"></output>
+    </dialog>
+    <video
+      id="strip"
+      muted
+      playsinline
+      preload="none"
+      aria-hidden="true"
+      style="
+        width: 1px;
+        height: 1px;
+        position: fixed;
+        bottom: 0;
+        right: 0;
+        opacity: 0.01;
+        pointer-events: none;
+      "
+    ></video>
+  </body>
+</html>

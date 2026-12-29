@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.0 — Anime update
+
+- Upgraded Anime with new body and face options, makeup, AAA Anime shading and 60 restyled hairstyles with motion.
+- Added 12 eyewear designs and improved clothing fit, previews and custom texture exports.
+
 ## 1.3.0 — Asset tags and improved agent guidance
 
 - Added tags to hair and clothing assets to help agents create characters procedurally.

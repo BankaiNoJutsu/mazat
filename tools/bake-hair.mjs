@@ -1,14 +1,15 @@
-// Bake the approved Hair Studio guides into the runtime library. Run this
-// from the editor root with a separate feature/hair-studio-pilot checkout
-// (32e8821). The editor, tests and packaged build only need the baked files.
+// Bake the approved Hair Studio guides into the runtime library. Run
+// node tools/bake-hair.mjs . [style IDs...] from the editor root.
+// A separate studio checkout is optional. The editor only loads the bakes.
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { gzipSync } from "node:zlib";
 
-const [, , source, ...requested] = process.argv;
-if (!source) throw Error("Usage: node tools/bake-hair.mjs <studio-worktree> [style IDs...]");
+const [, , source = ".", ...requested] = process.argv;
+const check = requested[0] === "--check";
+if (check) requested.shift();
 process.env.MAZAT_HAIR_STUDY = "05";
 const fromStudio = (path) => import(pathToFileURL(resolve(source, path)));
 const { prepare } = await fromStudio("tools/hair-lab/collection/build.mjs");
@@ -165,6 +166,8 @@ for (const id of requested)
 for (const style of styles) {
   if (requested.length && !requested.includes(style.base)) continue;
   const bytes = bake(style);
-  writeFileSync("public/library/detailed/hair/" + style.base + ".bin", bytes);
+  const file = "public/library/detailed/hair/" + style.base + ".bin";
+  if (check) assert.ok(readFileSync(file).equals(bytes), "Changed hairstyle: " + style.base);
+  else writeFileSync(file, bytes);
   console.log(style.key, style.base, bytes.length);
 }
