@@ -23,10 +23,11 @@ def package():
             if archive.read(key) != path.read_bytes():
                 raise RuntimeError("Incorrect packaged asset " + key)
         for key in (
-            "dist/index.html", "launch.py", "AGENTS.md", "tools/mcp.js",
+            "dist/index.html", "launch.py", "START HERE.txt", "AGENTS.md", "tools/mcp.js",
             "tools/create.mjs", "tools/pieces.mjs", "tools/find.mjs",
+            "tools/qa-hair-motion.mjs", "src/integration/vrm/springs.mjs",
             "examples/wardrobe.json", "examples/anime-detailed.json",
-            "examples/asymmetric.json", "docs/accessories.md",
+            "examples/anime.json", "examples/asymmetric.json", "docs/accessories.md",
             "docs/anime-detailed.md", "docs/tactical-gear.md",
         ):
             archive.getinfo(key)

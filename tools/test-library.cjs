@@ -126,4 +126,39 @@ module.exports = async function testLibrary(page) {
   await page.click("#confirm-remove");
   await page.waitForSelector("#recent", {state:"hidden"});
   console.log("Hair, hats, wardrobe and brow edits, project reopen and export passed");
+
+  // Follow the public guide using the same labels that appear in the editor.
+  await page.locator("#gallery .card").first().click();
+  await ready();
+  await page.click('[data-tab="Hair"]');
+  assert.equal(await page.locator(".hair-rack button").count(), 61);
+  assert.equal(await page.locator(".hair-rack").getByRole("button",{name:"Bald"}).count(), 1);
+  assert.equal(await page.locator("#controls .slot-tabs button").count(), 0);
+  await page.click('[data-tab="Clothes"]');
+  const pick = async (label, area) => {
+    await page.locator(area).getByRole("button", {name:label, exact:true}).first().click();
+    await ready();
+  };
+  await pick("Hair Accessories", ".slot-tabs");
+  await pick("Satin bow", "#controls");
+  await pick("Left", ".gear-sides");
+  await page.locator("details.pair-picker summary").click();
+  await pick("Sunwing ornament", "details.pair-picker");
+  for (const side of ["Right","Left"]) {
+    await pick(side, ".eye-side");
+    await page.getByRole("slider", {name:"Accessory size"}).press("End");
+    await ready();
+  }
+  const [paired] = await Promise.all([page.waitForEvent("download"),page.click("#save")]);
+  const saved = JSON.parse(fs.readFileSync(await paired.path()));
+  const ember = require("../examples/anime.json");
+  for (const key of ["headpiece","sides","pairs","headpieceFit","headpiecePairFit"])
+    assert.deepEqual(saved[key], ember[key], key);
+  assert.deepEqual(saved.wear, initial.wear);
+  await exportModel("AnimeDetailed");
+  await page.click("#home");
+  await page.click("#saved .remove-recent");
+  await page.click("#confirm-remove");
+  await page.waitForSelector("#recent", {state:"hidden"});
+  console.log("Full Anime cuts and the mixed pair in the editing guide passed");
 };

@@ -84,8 +84,9 @@ for (const name of Object.keys(pack)) {
     assert.ok(readFileSync(name).equals(pack[name]), "Local editor differs from ZIP at " + name);
   assert.doesNotMatch(
     name,
-    /(^|\/)(\.\.|exports|library|public|node_modules)\/|\.(avatar\.json|vroid)$/i,
+    /(^|\/)(\.\.|exports|library|public|node_modules)\/|\.(avatar\.json|mazatitem)$/i,
   );
+  if (/\.vr[^/]*$/i.test(name)) assert.match(name, /^Samples\/[^/]+\.vrm$/);
   if (/\.(m?js|css|html)$/.test(name)) {
     const src = new TextDecoder().decode(pack[name]);
     assert.doesNotMatch(
@@ -140,7 +141,10 @@ for (const required of [
   "tools/create.mjs",
   "tools/qa-detailed.mjs",
   "tools/qa-hair-motion.mjs",
+  "src/integration/vrm/springs.mjs",
   "docs/anime-detailed.md",
+  "docs/accessories.md",
+  "docs/shirt-qa.md",
   "docs/tactical-gear.md",
   "src/detailed/runtime.js",
   "src/detailed/settings.js",
@@ -152,6 +156,8 @@ for (const required of [
   "tools/pieces.mjs",
   "tools/find.mjs",
   "examples/wardrobe.json",
+  "examples/asymmetric.json",
+  "examples/anime.json",
   "examples/anime-detailed.json",
   "docs/wardrobe-authoring.md",
   ".agents/skills/create-avatar/SKILL.md",
@@ -163,10 +169,7 @@ for (const required of [
   assert.ok(pack[required], required);
 
 // Keep the agent's next step available in the desktop ZIP, away from this checkout.
-for (const file of Object.keys(pack).filter(name =>
-  name === "AGENTS.md" || name.endsWith("/SKILL.md") ||
-  name === "docs/anime-detailed.md" || name === "docs/tactical-gear.md"
-)) {
+for (const file of Object.keys(pack).filter(name => name.endsWith(".md"))) {
   const guide = new TextDecoder().decode(pack[file]);
   for (const [, link] of guide.matchAll(/\]\(([^)#\s]+)/g)) {
     if (/^[a-z]+:/i.test(link)) continue;

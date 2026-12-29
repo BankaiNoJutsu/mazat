@@ -2,6 +2,8 @@ import { libraryUrl } from "../src/library-url.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { unzipSync } from "fflate";
 import { decode, encode } from "fast-png";
 import { animeSettings } from "../src/integration/loader.mjs";
 import recorded from "./compatibility.json" with { type: "json" };
@@ -28,6 +30,79 @@ const lib = json("index.json");
 const rows = wardrobeCatalog(json("pieces/index.json"));
 const pieces = new Map(rows.map(r => [r.id, r]));
 const record = " is new. Review it and run npm run compatibility:record.";
+
+test("source downloads preserve item IDs, archive references and raw resource links", () => {
+  const ids = new Set();
+  for (const { id, file, source, sha256 } of lib.items) {
+    assert(!ids.has(id), id);
+    ids.add(id);
+    assert.equal(source, id + ".mazatitem");
+    assert.equal(file, "items/" + source);
+    const bytes = load(file);
+    assert.equal(createHash("sha256").update(bytes).digest("hex"), sha256, file);
+    const contents = unzipSync(bytes);
+    const meta = JSON.parse(new TextDecoder().decode(contents["v1customitem/meta.json"]));
+    const group = contents["v1customitem/transferablegroups/" + meta.rootTransferableGroupId];
+    assert(group && Buffer.from(group).includes(meta.rootTransferableGroupResourceName), file);
+    assert(contents["thumbnails/thumbnail.png"]?.length, file);
+  }
+  for (const { category, source, file } of json("stock/index.json")) {
+    if (category !== "transferable" && category !== "transferablegroup") continue;
+    assert(source.startsWith("stock/asset/"), file);
+    assert(readFileSync("public/library/" + file).includes(source), file);
+  }
+});
+
+test("compact agent lookups match the installed starters, categories and tags", async () => {
+  const opt = await availableOptions(["templateIndex", "tags", "headpiecePairFit", "headpieceFit",
+    "eyewearColors", "headpiecePairColors", "earringsPairColors", "browColor", "eyeColor", "lip"]);
+  assert.deepEqual(opt.templateIndex.map(t => t.id), templates.map(t => t.id));
+  for (const t of opt.templateIndex) {
+    const p = fromTemplate(t.id);
+    assert.equal(t.build, p.build);
+    assert.equal(t.preset, p.build === "AnimeDetailed" ? p.detailed.preset : p.build === "PS2" ? p.sculpt.preset : undefined);
+    assert.equal(t.shading, { Chibi: "Simple", AnimeDetailed: "AAA Anime", PS2: "PS2" }[p.build]);
+    assert(!("wear" in t));
+    assert(load(t.preview).length > 0);
+  }
+  assert.deepEqual(opt.headpiecePairFit, opt.headpieceFit);
+  const guide = readFileSync("AGENTS.md", "utf8");
+  const documentedTags = guide.split("## Tags")[1].split("## ")[0].split("\n")
+    .filter(line => line.startsWith("- **")).flatMap(line => line.split(" — ")[1].split(", "));
+  assert.deepEqual(documentedTags.sort(), opt.tags);
+  for (const [slot, term, prop, value] of [
+    ["Styles", "Long layers", "locks", { AllHair: "AllHair-246" }],
+    ["Eye shape", "Base", "detailed", { eye: "base" }],
+    ["Eyebrows", "Base", "detailed", { brow: "base" }],
+    ["Iris style", "Opal", "detailed", { iris: "opal" }],
+    ["Mouth shape", "Soft smile", "detailed", { mouth: "smile" }],
+    ["Makeup", "Peach tea", "lip", "#df5a45"],
+    ["Hair Accessories", "Satin bow", "headpiece", "ribbonBow"],
+    ["Face Gear", "Chain monocle", "eyewear", "monocle"],
+  ]) {
+    const { results: [{ choices: [item] }] } = await findAssets({ slot, terms: [term] });
+    assert.deepEqual(item.set[prop], value);
+    if (value === "monocle") assert.match(item.eyewearSide, /left.*right/);
+  }
+});
+
+test("the guide's two accessory examples keep both sides and the shader on export", async () => {
+  for (const [file, first, other] of [
+    ["anime", "Satin bow", "Sunwing ornament"],
+    ["asymmetric", "Sunwing ornament", "Orbit barrette"],
+  ]) {
+    const example = JSON.parse(readFileSync("examples/" + file + ".json"));
+    const { recipe, bytes } = await renderCharacter(example);
+    assert.deepEqual(recipe.pairs, example.pairs);
+    assert.deepEqual(recipe.sides, example.sides);
+    assert.deepEqual(recipe.headpiecePairFit, example.headpiecePairFit);
+    if (example.template) assert.deepEqual(recipe.wear, fromTemplate(example.template).wear);
+    const { doc } = readAvatar(bytes);
+    for (const name of [first, other]) assert(doc.materials.some(m => m.name === "Mazat · " + name), name);
+    assert.equal(doc.asset.extras.mazatHybrid.name, "AAA Anime");
+    assert.equal(doc.extensions.VRMC_vrm.meta.name, example.name);
+  }
+});
 
 test("the agent wardrobe walkthrough resolves fitted pieces, previews and finish-specific keys", async () => {
   const example = JSON.parse(readFileSync("examples/wardrobe.json"));

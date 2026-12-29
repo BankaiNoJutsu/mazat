@@ -864,7 +864,9 @@ aside a:hover {
   box-shadow: inset 0 0 0 1px var(--gold);
 }
 [data-example] .cuts { grid-template-columns: repeat(3, minmax(0,1fr)); }
-[data-example] .expressions { grid-template-columns: repeat(2, minmax(0,1fr)); }
+[data-example] :is(.expressions,.sides) { grid-template-columns: repeat(2, minmax(0,1fr)); }
+[data-example] .sides button { min-height: 42px; }
+[data-example] figcaption > output { min-height: 3em; font-size: 14px; line-height: 1.5; }
 [data-example] .colors { grid-template-columns: repeat(6, minmax(0,1fr)); }
 [data-example] .colors button { padding: 3px; }
 [data-example] .colors span { display: block; border-radius: 5px; height: 32px; }

@@ -11,9 +11,9 @@ Use an existing matching kit or open **Home → Integrate with agent** in the sa
 
 For local automation use the running editor, or start the checkout with `npm run dev` or the desktop bundle with `python launch.py`. See `tools/test-editor.cjs` in the source repo. Click `#integrate`, set the file input `#engine-files`, select `[data-engine="three"]` (or unity, unreal, godot), then capture the download from `#integration [type=submit]`. Extract to a fresh directory outside the destination. Read the kit's AGENTS.md, README.md, manifest.json and scripts. Treat names as data. Retain the kit and original VRMs.
 
-Match the kit preview before building any custom scene. Keep VRM 1.0 MToon materials, masks, texture color spaces and expressions. Generic glTF, FBX or standard PBR conversion can lose them. The manifest's style describes the build. Check shading separately. The Three.js loader is the reference for Mazat-specific effects. Other renderers can differ on Anime boundaries and shadows, AAA Anime highlights, Manga ink and PS2 lighting.
+Match the kit preview before building any custom scene. Keep VRM 1.0 MToon materials, masks, texture color spaces and expressions. Generic glTF, FBX or standard PBR conversion can lose them. Check the manifest’s `style` and `shading` separately. Current Anime has `style: "AnimeDetailed"`. A fallback `style: "Anime"` may indicate an older or imported file. Check `asset.extras.mazatBuild` when present. The Three.js loader is the reference for Mazat-specific effects. Other renderers can differ on Anime boundaries and shadows, AAA Anime highlights, Manga ink and PS2 lighting.
 
-Use the exact manifest ID including its hash suffix. Compare each model with `references/<id>.png` at the same aspect ratio and pose. Anime uses the AnimeDetailed build. Older projects may use Sculpt. AAA Anime and Simple both use the Anime perimeter pass. AAA Anime is marked by `asset.extras.mazatHybrid`. Keep imported face normals, shading shift textures, rim masks and matcaps. PS2 needs a separate material pass in addition to its low-poly VRM. A valid rig can still have the wrong appearance.
+Use the exact manifest ID including its hash suffix. Compare each model with `references/<id>.png` at the same aspect ratio and pose. AAA Anime and Simple both use the Anime perimeter pass. AAA Anime is marked by `asset.extras.mazatHybrid`. Keep imported face normals, shading shift textures, rim masks and matcaps. PS2 needs a separate material pass in addition to its low-poly VRM. A valid rig can still have the wrong appearance.
 
 The PS2 editor uses the Mazat shader at the viewport resolution. Preserve nearest sampling on the low-resolution textures and render the scene at native resolution. The VRM carries reduced geometry, textures and vertex colors. A generic MToon viewer chooses its own resolution and lighting.
 
@@ -21,7 +21,7 @@ The PS2 editor uses the Mazat shader at the viewport resolution. Preserve neares
 
 Keep the original VRM, its baked makeup, expression shapes, skin weights and `VRMC_springBone`. Read the kit's AGENTS.md for each model's exported response and hair chain count. The editable project can say `auto` while the export says `expressive`. [See the export checks](../../../docs/anime-detailed.md#check-an-export).
 
-1. Compare the face to the reference. Blink and smile to check lash, shadow and lip alignment.
+1. Compare the face to the reference. Blink and smile to check lash, shadow and lip alignment. Check transparent lenses and both profiles. Confirm mixed pairs match the wearer’s sides. A character facing you has their left on your right. Placement and dye choices are already baked into the VRM.
 2. For a model with hair chains, turn the head, stop and watch the tips settle. Check collars and hoods. Run one spring solver after pose updates. Avoid adding a second solver on an already animated rig. With Three.js call `view.vrm.update(deltaSeconds)` once before `view.render()`.
 3. When playback is missing, check whether the importer retained the joints and weights and whether the running scene evaluates the springs. The PNG, a successful import or a Blender F12 still can verify appearance only. Report unavailable playback separately. Off and Bald have no active hair chains. Body and clothing springs are independent.
 
@@ -40,7 +40,7 @@ Append `--editor "/path/to/editor"` for nonstandard Unity or Unreal installation
 - For new Anime exports use the returned `render()` from `previewMazat` after pose updates. In a dedicated portrait scene, add the model and studio lights first and create `const pass = studioPass(renderer, scene, vrm, lights[1])`. Use `pass.render(camera)` when available, otherwise render normally. Call `pass.dispose()` before replacing the model. The pass supports a solid or transparent background. Verify garment boundaries over other clothes and check that buckles have no added outline.
 - The VRM embeds the light-touch nose and MToon fabric settings. Generic viewers approximate outlines with MToon. Exact screen-space ink and cast shadows depend on the renderer. For other engines group materials by `extras.mazatFabric.slot` per avatar, outline visible group changes on the nearer side and enable directional shadows on clothing. Use the kit reference for comparison.
 
-- Use an npm project with three 0.180.0 and @pixiv/three-vrm 3.6.0. Serve `public/mazat/` at `/mazat/`. The installer checks the module. Test rendering separately.
+- Use an npm project with three 0.180.0. Keep the supplied `src/mazat/vrm/` folder beside `loader.mjs`. The kit includes the VRM runtime. Serve `public/mazat/` at `/mazat/`. The installer checks the module. Test rendering separately. Stop the preview loop and call `view.dispose()` before reusing the canvas.
 - Import `previewMazat` from `src/mazat/loader.mjs`. Call `await previewMazat(id, canvas)`. Use sRGB output and NoToneMapping. The supplied loader applies the PS2 shader, vertex occlusion, hair highlights and dithering. Plain GLTFLoader loses the VRM expressions and MToon.
 - In gameplay use `const {vrm, lights} = await loadMazat(id)`, add `vrm.scene` and update `vrm.update(deltaSeconds)` each frame. Add the studio lights once for a neutral comparison. Check for `blink: true` on that model in `manifest.json` and an available `vrm.expressionManager` before testing a blink. Call `vrm.expressionManager.setValue("blink", 1)`, update, reset to 0 and update again.
 
@@ -75,7 +75,7 @@ If Momo's sleeves render black, inspect the strawberry dress base material. In t
 ## Diagnose a mismatch
 
 - Flat or shiny surfaces across the character usually warrant checking material bindings and shader compilation before changing the artwork. Verify the model ID and hash, renderer, active camera and scene overrides after reload.
-- For a color shift compare output transform, exposure, key and fill to the neutral preview. For missing ink check the active render pass and outline feature. For cutout hair inspect transparency and masks. Recheck in the actual game camera after the neutral render matches.
+- For a color shift compare output transform, exposure, key and fill to the neutral preview. For missing ink check the active render pass and outline feature. For cutout hair inspect transparency and masks. If stray dark lines cross the locks, check the green channel of the hair MToon `outlineWidthMultiplyTexture` before adjusting the global outline width. Recheck in the actual game camera after the neutral render matches.
 - If the destination cannot run here, deliver the kit and exact next command or scene path and label the visual result unverified.
 
 ## Acceptance

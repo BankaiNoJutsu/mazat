@@ -10,10 +10,10 @@ site/generated/
 __pycache__/
 .DS_Store
 Thumbs.db
-*.vrm
-*.vrma
-*.vroid*
-!/public/library/items/*.vroidcustomitem
+# Keep local character projects, animations and source imports private.
+*.vr*
+*.mazatitem
+!/public/library/items/*.mazatitem
 *.blend*
 !/public/library/stock/data/blendshapevalueset/*.blendshapevalueset
 *.avatar.json

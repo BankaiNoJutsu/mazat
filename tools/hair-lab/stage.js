@@ -1,7 +1,7 @@
 // The gallery only ships pixels. Render the actual saved VRM through the
 // standard Mazat kit here, with one light rig and one camera per angle pair.
 import * as T from "three";
-import { VRMUtils } from "@pixiv/three-vrm";
+import { disposeAvatar } from "../../src/integration/vrm/avatar.mjs";
 import { loadMazat, studioPass } from "../../src/integration/loader.mjs";
 
 const collection = new URLSearchParams(location.search).get("collection");
@@ -47,7 +47,7 @@ async function load({ id, width, height, ss = 2 }) {
   if (state) {
     state.pass.dispose();
     scene.clear();
-    VRMUtils.deepDispose(state.vrm.scene);
+    disposeAvatar(state.vrm.scene);
   }
   renderer.setSize(width * ss, height * ss, false);
   out.width = width;

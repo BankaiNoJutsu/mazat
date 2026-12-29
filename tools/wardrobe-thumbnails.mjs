@@ -46,13 +46,13 @@ try {
       { GLTFLoader } = await import(
         "/node_modules/three/examples/jsm/loaders/GLTFLoader.js"
       ),
-      { VRMLoaderPlugin, VRMUtils } = await import(
-        "/node_modules/@pixiv/three-vrm/lib/three-vrm.module.js"
+      { MazatPlugin, disposeAvatar } = await import(
+        "/src/integration/vrm/avatar.mjs"
       ),
       { studioLights, applyMazatStyle } = await import(
         "/src/integration/loader.mjs"
       );
-    const loader = new GLTFLoader().register((p) => new VRMLoaderPlugin(p));
+    const loader = new GLTFLoader().register((p) => new MazatPlugin(p));
     const r = new T.WebGLRenderer({
       antialias: true,
       preserveDrawingBuffer: true,
@@ -297,7 +297,7 @@ try {
       if (!pixels.some((a, i) => i % 4 === 3 && a > 120))
         throw Error("Empty tile " + id);
       const out = canvas.toDataURL("image/webp", 0.97).split(",")[1];
-      VRMUtils.deepDispose(v.scene);
+      disposeAvatar(v.scene);
       return out;
     };
   });

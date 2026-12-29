@@ -23,6 +23,8 @@ import { packAvatar } from "./avatar.js";
 import { bounds, syncBounds, stream } from "./fit.js";
 import { decode, convertIndexedToRgb, encode } from "fast-png";
 
+// Companion slots are independent pieces grouped under one editor tab.
+export const companions = { AccessoryArm: "AccessoryBand", Outerwear: "AccessorySide", AccessoryWaist: "AccessoryCharm" };
 export const clothes = {
   Tops: "Tops",
   Bottoms: "Bottoms",

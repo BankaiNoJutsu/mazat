@@ -75,6 +75,24 @@ const fs=require("node:fs");
     await page.setViewportSize({width:390,height:844});
     await page.waitForSelector("#doc h1");
     await page.screenshot({path:"exports/mobile-guide.png"});
+    assert.match(await page.innerText("#doc"), /--list templateIndex/);
+    assert.match(await page.innerText("#doc"), /examples\/asymmetric\.json/);
+    await page.goto(root+"docs/edit/");
+    const gear = page.locator('#doc [data-example="gear"]');
+    await gear.scrollIntoViewIfNeeded();
+    const photos = new Set();
+    for (const label of ["Mixed","Left","Both","Right"]) {
+      await gear.getByRole("button",{name:label,exact:true}).click();
+      assert.equal(await gear.locator('[aria-pressed="true"]').textContent(), label);
+      const img = gear.locator(".example-render");
+      await img.evaluate(i=>i.decode());
+      assert.equal(await img.getAttribute("alt"), await gear.locator("output").textContent());
+      photos.add(await img.getAttribute("src"));
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      if (label==="Mixed") await gear.screenshot({path:"exports/mobile-accessories.png"});
+    }
+    assert.equal(photos.size,4);
+    console.log("Mobile guide matches the four accessory renders");
     await page.goto(root);
     await page.waitForSelector(".scene-picker button");
     await page.screenshot({path:"exports/mobile.png"});

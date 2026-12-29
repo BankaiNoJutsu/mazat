@@ -1,6 +1,6 @@
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { VRMLoaderPlugin } from "@pixiv/three-vrm";
+import { MazatPlugin, disposeAvatar } from "./vrm/avatar.mjs";
 
 // Keep this rig separate from existing world lights when matching the editor.
 export function studioLights({
@@ -21,7 +21,7 @@ export function studioLights({
 export async function loadMazat(id, base = "/mazat/") {
   const url = base + encodeURIComponent(id);
   const loader = new GLTFLoader().register(
-    (parser) => new VRMLoaderPlugin(parser),
+    (parser) => new MazatPlugin(parser),
   );
   const [gltf, settings] = await Promise.all([
     loader.loadAsync(url + ".vrm"),
@@ -52,53 +52,17 @@ export async function previewMazat(id, canvas, base = "/mazat/") {
   renderer.setSize(768, 896, false);
   const pass = studioPass(renderer, scene, vrm, lights[1]);
   const render = () => pass ? pass.render(camera) : renderer.render(scene, camera);
+  function dispose() {
+    pass?.dispose();
+    disposeAvatar(vrm.scene);
+    // A new preview on this canvas inherits the same WebGL context.
+    renderer.resetState();
+    renderer.dispose();
+  }
   render();
-  return { vrm, scene, camera, renderer, render, pass };
+  return { vrm, scene, camera, renderer, render, pass, dispose };
 }
 
-// Extend the MToon lighting pass so skinning, alpha, facial expressions and
-// the outline pass use the same geometry as the standard VRM renderer.
-const threeTones = `
-  float w = max(0.022, 1.0-shadingToonyFactor);
-  float dark = smoothstep(-0.24-w, -0.24+w, shading);
-  float sun = smoothstep(0.13-w, 0.13+w, shading);
-  shading = 0.42*dark + 0.58*sun;
-`;
-const hairLustre = `
-#if NUM_DIR_LIGHTS > 0 && !defined(OUTLINE)
-  vec3 L = directionalLights[0].direction;
-  float lit = smoothstep(0.25,0.48,dot(normal,L));
-  float strand = dot(normal,normalize(viewDir+L));
-  float band = smoothstep(0.90,0.965,strand)*(1.-smoothstep(.035,.078,abs(normal.y-.48)));
-  col += vec3(.088,.057,.041)*band*lit*clamp(1.0-shadeColorFactor.g,0.,1.)*min(1.,length(directionalLights[0].color));
-#endif
-`;
-// Adapted from the Marigold desert portrait. Use paper-white glints on
-// dark strands, a hard light break and solid ink on the outline pass.
-const ink = `
-  float value=dot(col,vec3(.30,.59,.11));
-  #if defined(OUTLINE)
-    value=.002;
-  #else
-
-    #if NUM_DIR_LIGHTS > 0
-      float facing=abs(dot(normal,viewDir));
-      float side=dot(normal,directionalLights[0].direction);
-      float strength=clamp(1.-shadeColorFactor.r,0.,1.);
-      float power=clamp(length(directionalLights[0].color),0.,1.);
-      #ifdef MAZAT_HAIR
-        float glint=1.-smoothstep(.011,.028,abs(normal.y-.57));
-        float silhouette=1.-smoothstep(.008,.023,abs(facing-.28));
-        float accent=max(glint*smoothstep(.32,.45,facing),silhouette*step(.06,normal.y));
-        value=mix(value,.96,accent*smoothstep(.33,.51,side)*strength*power);
-      #endif
-      #ifdef MAZAT_CLOTH
-        value*=1.-strength*.95*(1.-smoothstep(-.32,-.27,side+shadingShiftFactor));
-      #endif
-    #endif
-  #endif
-  col=vec3(clamp(value,0.,1.));
-`;
 export function applyMazatStyle(vrm, doc) {
   // A folded pose can move the face and hair entirely outside their bind
   // bounds. Three caches those bounds on skinned meshes across poses.
@@ -128,37 +92,9 @@ export function applyMazatStyle(vrm, doc) {
     const cloth = /_CLOTH|shirt|jacket|pants|dress|boots|shoes|fabric/i.test(
       m.name,
     );
-    const compile = m.onBeforeCompile,
-      key = m.customProgramCacheKey;
-    m.customProgramCacheKey = () =>
-      key() + "-mazat-" + preset + "-" + hair + "-" + cloth;
-    m.onBeforeCompile = (shader, renderer) => {
-      compile.call(m, shader, renderer);
-      let fs = shader.fragmentShader;
-      if (preset === "Hoyo") {
-        fs = fs.replace(
-          "shading = linearstep( -1.0 + shadingToonyFactor, 1.0 - shadingToonyFactor, shading );",
-          threeTones,
-        );
-        if (hair)
-          fs = fs.replace(
-            "col += rimMix * rim;",
-            "col += rimMix * rim;" + hairLustre,
-          );
-      } else {
-        fs =
-          (hair
-            ? "#define MAZAT_HAIR\n"
-            : cloth
-              ? "#define MAZAT_CLOTH\n"
-              : "") +
-          fs.replace(
-            "col += totalEmissiveRadiance;",
-            "col += totalEmissiveRadiance;" + ink,
-          );
-      }
-      shader.fragmentShader = fs;
-    };
+    m.defines[preset === "Hoyo" ? "MAZAT_HOYO" : "MAZAT_MANGA"] = 1;
+    if (hair) m.defines.MAZAT_HAIR = 1;
+    else if (cloth) m.defines.MAZAT_CLOTH = 1;
     m.needsUpdate = true;
   }
 }
@@ -279,7 +215,7 @@ export function studioPass(renderer, scene, vrm, sun) {
         Object.assign(m, { onBeforeCompile, customProgramCacheKey, shadowSide, visible });
         m.needsUpdate = true;
       });
-      // three-vrm appends " (Outline)" to the paired hull material name.
+      // A paired outline shares the fill material’s garment ID.
       const garment = m.isOutline ? id : slots.get(m.name) || 0;
       if (garment && m.isOutline) {
         m.visible = false;
@@ -296,8 +232,7 @@ export function studioPass(renderer, scene, vrm, sun) {
         s.fragmentShader = "layout(location=1) out highp vec4 mazatLayer;uniform float mazatId,mazatCast;\n" +
           s.fragmentShader.replace(/void\s+main\s*\([^)]*\)\s*\{/, "$&\nmazatLayer=vec4(mazatId,0.,0.,1.);\n");
         if (garment && m.isMToonMaterial)
-          s.fragmentShader = s.fragmentShader.replace("col += totalEmissiveRadiance;", `
-            col += totalEmissiveRadiance;
+          s.fragmentShader = s.fragmentShader.replace("// mazat:garment-shadow", `
             #if NUM_DIR_LIGHTS == 1 && defined(USE_SHADOWMAP)
               col *= mix(vec3(1.),vec3(.62,.645,.71),mazatCast*(1.-smoothstep(.22,.74,shadow)));
             #endif
@@ -363,7 +298,7 @@ export function studioPass(renderer, scene, vrm, sun) {
   };
 }
 
-// This module also ships standalone in the Three.js integration kit.
+// The kit ships this module together with its vrm/ helpers.
 function applyPS2(vrm) {
   const keyLight = { value: new T.Vector3() },
     power = { value: 1 };

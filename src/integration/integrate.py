@@ -234,7 +234,7 @@ def three():
     require((root / "package.json").exists(), "Select an npm project")
     npm = shutil.which("npm")
     require(npm, "Install Node and npm first")
-    requirements = {"three": "0.180.0", "@pixiv/three-vrm": "3.6.0"}
+    requirements = {"three": "0.180.0"}
     manifest = json.loads((root / "package.json").read_text())
     missing = []
     for name, version in requirements.items():
@@ -248,6 +248,9 @@ def three():
     if missing:
         run([npm, "install", "--ignore-scripts", "--save-exact", "--no-fund", "--no-audit", *missing], "npm.log")
     put_models(root / "public/mazat")
+    for name in ("avatar", "expressions", "material", "pose", "springs"):
+        helper = Path("vrm") / (name + ".mjs")
+        add_file(root / "src/mazat" / helper, (kit / helper).read_bytes())
     add_file(root / "src/mazat/loader.mjs", (kit / "loader.mjs").read_bytes())
     for model in models:
         add_file(root / "public/mazat" / (model["id"] + ".json"), json.dumps(model, indent=2).encode())

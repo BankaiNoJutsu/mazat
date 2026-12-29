@@ -1,5 +1,7 @@
 # Shirt fit review
 
+The gallery below uses **Anime Classic** (`Sculpt`). The pose scanner supports Classic, PS2 and Chibi. To assess today’s Anime (`AnimeDetailed`), open both current starters in the editor, check shoulders, armpits, waist and hems in idle and moving poses, then repeat on the exported VRM. Check **Preserve full body** separately. [Anime fit tests](anime-detailed.md#asset-and-fit-checks) measure hair and garment contact. They do not certify shirt clearance.
+
 ## Front and back gallery
 
 In the source checkout, double-click **Review Shirts.cmd** on Windows or run

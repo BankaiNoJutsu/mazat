@@ -1,5 +1,5 @@
 import { listPieces, pieceArgs } from "./pieces.mjs";
-import { findArgs, findAssets } from "./find.mjs";
+import { findArgs, findAssets, tagNames } from "./find.mjs";
 import { prints, printCuts, printHats } from "../src/patterns.js";
 import { traits } from "../src/traits.js";
 import { wearEntries } from "../src/sides.js";
@@ -13,7 +13,7 @@ import {
 } from "../src/physiques.js";
 import { hairStyle, hairColors, normalizeHair } from "../src/hair.js";
 import { defaultTints, normalizeOutfit, wardrobeCatalog, fabrics } from "../src/wardrobe.js";
-import { visiblePresets as presets, ranges, shadowColors, exportShader, shadingFor } from "../src/shading.js";
+import { visiblePresets as presets, ranges, shadowColors, exportShader, shaderName, shadingFor } from "../src/shading.js";
 import { readFile, writeFile, mkdir, mkdtemp, rm } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -79,8 +79,27 @@ async function catalog() {
     tone,
     hair: color,
   }));
+  const templateRows = templates.map(({ id, name, recipe }) => ({
+    id,
+    name,
+    body: cast.find((x) => x.id === recipe.base).body,
+    preview: "templates/" + id + "-full.webp",
+    ...fromTemplate(id),
+  }));
+  const placement = {
+    position: ["low", "standard", "high"],
+    scale: "Integer 80–120 percent",
+    usage: "For pins, clips, bows, ribbons and ornaments only. Use headpiecePairFit for the opposite item.",
+  };
+  const colors = "Optional primary, secondary and tertiary #RRGGBB.";
   return {
     builds,
+    tags: tagNames,
+    templateIndex: templateRows.map(({ id, body, build, shading, detailed: face, sculpt, preview }) => ({
+      id, body, build, preview,
+      ...(build === detailed ? { preset: face.preset } : build === "PS2" ? { preset: sculpt.preset } : {}),
+      shading: build === "PS2" ? "PS2" : shaderName(shading.preset),
+    })),
     detailed: {
       usage:
         "Anime uses build AnimeDetailed with AAA Anime shading by default. See examples/anime-detailed.json. Put preset, absolute values, eye, iris, brow and mouth IDs inside detailed. Pick one styles entry. Use locks.AllHair for AllHair- IDs or Bald. For rig IDs set style and empty locks. Use the normal hair palette and detailed.tips. detailed.saturation runs from Natural at 0 to Classic at 100. Set detailed.skinColor to #RRGGBB. Keep detailed.hairMotion on auto to follow the cut. Copying styles[].hairMotion selects a fixed strength. detailed.motion controls female body springs separately.",
@@ -122,13 +141,7 @@ async function catalog() {
         ]),
       ),
     },
-    templates: templates.map(({ id, name, recipe }) => ({
-      id,
-      name,
-      body: cast.find((x) => x.id === recipe.base).body,
-      preview: "templates/" + id + "-full.webp",
-      ...fromTemplate(id),
-    })),
+    templates: templateRows,
     rigs,
     fabrics,
     patterns: {
@@ -141,7 +154,7 @@ async function catalog() {
     preserveFullBody:
       "Optional boolean for fitted characters. Set true to keep all skin beneath clothes in the VRM. This can expose clipping in motion.",
     fittedParts:
-      "Search with node tools/create.mjs --pieces [query] [--slot Tops] [--body Female] or MCP list_pieces. Use --pieces ID --details before choosing materials. wear maps slots to fitted IDs, locks maps hair IDs. Use locks.AllHair = Bald by itself to remove hair. Scalp color follows hair automatically. Select a finish ID in wear, then use that finish's dyes[].key for Primary/Secondary/Tertiary hex tints or PNG textures. materials[].key edits a whole surface. Omit unwanted slots. Use outfit none for no clothes.",
+      "Start with --find or find_assets. Merge selected set fields by slot. A new wear replaces the whole outfit. For clothing finishes and dye keys use --pieces ID --details or list_pieces. Use that finish's dyes[].key in tints or textures. materials[].key edits a whole surface. Keep textureLayouts and existing artwork when editing. Anime hair uses a complete cut or Bald. For mixed pairs and placement see examples/asymmetric.json.",
     shading: {
       presets,
       ranges,
@@ -151,17 +164,30 @@ async function catalog() {
     },
     skinTones: lib.skins.map((s, i) => [i + 1, s.color]),
     fantasySkinTones: fantasyTones.map(({ value, color }) => [value, color]),
+    eyeColor: "Optional #RRGGBB. Clear to an empty string for the selected iris palette.",
+    browColor: 'Use "hair" to follow the hairstyle, #RRGGBB to override, or an empty string for the source color.',
+    lip: "Optional top-level #RRGGBB. Use the matching lip when applying a makeup look.",
+    tints: "Map a fitted dye or surface key to #RRGGBB. Use --pieces ID --details for the equipped finish.",
+    textures: "Map a fitted key or inspected inputVrm material index to a UV-matched base64 PNG without a data URL prefix.",
+    textureLayouts: "Keep existing markers on edits. Omit on new briefs to use current panels.",
     eyewearSide: ["left", "right"],
+    eyewearColors: colors + " Secondary tints the lenses. Use eyewearSide for patch, medical or monocle.",
+    coveringColors: colors,
+    hatColors: colors,
+    earColors: colors,
     sides: {
       values: ["left", "right", "both"],
       slots: ["AccessoryArm", "AccessoryBand", "AccessoryShoulder", "AccessoryLeg", "AccessorySide", "AccessoryCharm", "Socks", "headpiece", "earrings"],
       headpiece: sidedHeadpieces,
-      usage: "Use the wearer's side. See --pieces ID --details for side support. Keep tights with a shared waistband together.",
+      usage: "Use the wearer's side. Check sideKey from --find or sides from --pieces ID --details. Keep tights with a shared waistband together.",
     },
     pairs: "Set an opposite item with the same slot key. Use a different ID. The first item defaults to left. Example: earrings = cuff, pairs.earrings = stud.",
-    headpieceColors: "Optional primary, secondary and tertiary #RRGGBB. Use headpiecePairColors for the other item.",
-    headpieceFit: { position: ["low", "standard", "high"], scale: "80–120 percent", usage: "Clips, pins, bows and ornaments only. Use headpiecePairFit for the opposite item." },
-    earringsColors: "Optional primary, secondary and tertiary #RRGGBB. Use earringsPairColors for the other item.",
+    headpieceColors: colors + " Use headpiecePairColors for the other item.",
+    headpiecePairColors: colors,
+    headpieceFit: placement,
+    headpiecePairFit: placement,
+    earringsColors: colors + " Use earringsPairColors for the other item.",
+    earringsPairColors: colors,
     ...Object.fromEntries(Object.entries(traits).map(([k, v]) => [k, ["none", ...Object.keys(v)]])),
     toenails: "none or #RRGGBB",
     hair: hairColors(lib.hair).map((h) => h.label),
@@ -169,7 +195,7 @@ async function catalog() {
     irises,
     features,
     usage:
-      "To edit your own model, supply inputVrm with a VRM 1.0 file path instead of a starter. Set template to a template id and override individual fields. Set body to Female or Male for a plain starter. Plain starters default to AnimeDetailed (Anime) with AAA Anime shading. Templates keep their authored build. Use AnimeDetailed for makeup, detailed face designs and full cuts with motion. Use --find or MCP find_assets for compact matches. Set build to PS2 for faceted geometry and retro lighting. Set build to Chibi for compact proportions and mobile VRM export. All share the wardrobe. Use rig IDs for base and style (hair mesh). Choose clothing with wear and list_pieces. Use Onepiece for a dress or costume. Use a tone number from skinTones or fantasySkinTones, hair label, browColor (#RRGGBB or hair to follow hair color), eyeColor and lip hex and values from -100 to 100. For legacy controls use an iris name and brow number. tints maps material keys to hex. Use hat for headwear and hatColors to override primary, secondary and tertiary colors as #RRGGBB. Use optics with ach, highcut, covered or maritime. Set opticsRaised to true to stow. Choose comms for headset, earpiece or none. Use eyewear and covering separately, with optional eyewearColors and coveringColors as for hats. Set eyewearSide to left or right for patch, medical or monocle. Stow optics with eyewear or gas mask. Set paintStrength from 0 to 100 for camo or grime. With ears, earColors accepts primary (fur), secondary (inner ear) and tertiary (tuft) as #RRGGBB.",
+      "To edit your own model, supply inputVrm with a VRM 1.0 file path instead of a starter. Set template to a template id and override individual fields. Set body to Female or Male for a plain starter. Plain starters default to AnimeDetailed (Anime) with AAA Anime shading. Templates keep their authored build. Use AnimeDetailed for makeup, detailed face designs and full cuts with motion. Use --list templateIndex for starters, --list tags for the vocabulary and --find or MCP find_assets for compact matches. For mixed pairs keep the primary item under wear or the relevant trait and put only the opposite ID in pairs. See examples/asymmetric.json. Set build to PS2 for faceted geometry and retro lighting. Set build to Chibi for compact proportions and mobile VRM export. All share the wardrobe. Use rig IDs for base and style (hair mesh). Choose clothing with wear and list_pieces. Use Onepiece for a dress or costume. Use a tone number from skinTones or fantasySkinTones, hair label, browColor (#RRGGBB or hair to follow hair color), eyeColor and lip hex and values from -100 to 100. For legacy controls use an iris name and brow number. tints maps material keys to hex. Use hat for headwear and hatColors to override primary, secondary and tertiary colors as #RRGGBB. Use optics with ach, highcut, covered or maritime. Set opticsRaised to true to stow. Choose comms for headset, earpiece or none. Use eyewear and covering separately, with optional eyewearColors and coveringColors as for hats. Set eyewearSide to left or right for patch, medical or monocle. Stow optics with eyewear or gas mask. Set paintStrength from 0 to 100 for camo or grime. With ears, earColors accepts primary (fur), secondary (inner ear) and tertiary (tuft) as #RRGGBB.",
   };
 }
 export async function renderCharacter(input) {
@@ -374,10 +400,12 @@ if (
     const [file, stem] = process.argv.slice(2);
     const usage = [
       'node tools/create.mjs --find "Long layers" "Peach tea" hoodie --body Female',
-      "node tools/create.mjs --list [fields...]   e.g. --list hair detailed.designs.iris",
+      "node tools/create.mjs --list [fields...]   e.g. --list templateIndex or --list hair detailed.designs.iris",
+      'node tools/create.mjs --find "Fox charm" --slot Belts',
+      "node tools/create.mjs --list sides pairs headpieceFit   or --list tags",
       "node tools/create.mjs --pieces [query] [--slot Tops] [--body Male|Female] [--offset 24] [--details]",
       "node tools/create.mjs recipe.json [output-name]",
-      "See AGENTS.md, examples/anime-detailed.json and examples/wardrobe.json. Use --pieces ID --details for alternate finishes and dye keys.",
+      "See AGENTS.md and examples/anime-detailed.json, examples/wardrobe.json or examples/asymmetric.json. Use --pieces ID --details for clothing finishes and dye keys.",
     ].join("\n");
     if (!file) throw Error(usage);
     if (file === "--help") {

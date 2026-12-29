@@ -1,21 +1,43 @@
 // Small, read-only suggestions for a brief. Keep IDs and dye keys tied to the
 // actual fitted catalog. Only the fields in "set" belong to a character.
 import tags from "../src/asset-tags.json" with { type: "json" };
-import { traits } from "../src/traits.js";
+import { neckWrap, singleEyewear, traits } from "../src/traits.js";
 import { canSeparate, defaultSide } from "../src/sides.js";
 import { project } from "../src/catalog.js";
+import { clothes as tabNames, companions } from "../src/pieces.js";
 import { designs, fullCuts } from "../src/detailed/settings.js";
 import { looks } from "../src/detailed/cosmetics.js";
 import { dyeOptions } from "../src/wardrobe.js";
 import { catalogRows, labelFor, matchingRows, normalize, pieceArgs, previewPath } from "./pieces.mjs";
 
-const vocabulary = new Set(Object.values(tags).flat().map(normalize));
+export const tagNames = [...new Set(Object.values(tags).flat())].sort();
+const vocabulary = new Set(tagNames.map(normalize));
 
+// The editor groups some independent recipe fields under the same tab.
+// Search the tab label to include companion items, or target a subcategory.
+const traitTabs = {
+  eyewear: ["facegear", "face gear"],
+  headpiece: ["headpieces", "hair accessories"],
+  hat: ["hats"],
+  optics: ["hats"],
+  comms: ["hats"],
+  facialHair: ["facial hair"],
+  facePaint: ["face paint"],
+};
+function tabsFor(kind, value) {
+  if (kind === "covering") return neckWrap({ covering: value }) ? ["neck"] : ["facegear", "face gear", "face coverings"];
+  return traitTabs[kind] ?? [];
+}
+
+const designTabs = {
+  eye: ["eye shape", "eyes"], iris: ["iris style", "irises", "eyes"],
+  brow: ["eyebrows", "brows"], mouth: ["mouth shape"],
+};
 const suffixes = new Map([
   ["hair", ["hair"]], ["hairstyle", ["hair"]], ["makeup", ["makeup"]],
   ["eyes", ["eye", "iris"]], ["irises", ["iris"]], ["iris", ["iris"]],
   ["glasses", ["eyewear"]], ["sunglasses", ["eyewear"]], ["eyewear", ["eyewear"]],
-  ["earrings", ["earrings"]], ["headpiece", ["headpiece"]],
+  ["ears", ["ears"]], ["earrings", ["earrings"]], ["headpiece", ["headpiece"]],
   ["eyebrows", ["brow"]], ["brows", ["brow"]], ["mouth", ["mouth"]],
 ]);
 const aliases = {
@@ -62,32 +84,41 @@ export async function findAssets({ terms, body, slot = "" }) {
   if (!terms.length || terms.some(t => !normalize(t)))
     throw Error('Give one or more names or tags, e.g. --find "Peach tea" "Long layers" jeans --body Female');
   const clothes = (await catalogRows()).filter(x => x.parts);
+  const category = normalize(slot);
+  const parent = Object.keys(companions).find(k => normalize(tabNames[k]) === category);
+  const slots = parent ? [parent, companions[parent]] : [slot];
   const hair = [...fullCuts.values()].filter(c => !c.alt);
   const face = body?.[0];
   const rows = [];
-  if (!slot || slot.toLowerCase() === "allhair") {
+  if (!slot || ["allhair", "hair", "styles"].includes(category)) {
     for (const { id, label, motion } of hair) {
       const set = id.startsWith("AllHair-") ? { locks: { AllHair: id } } : { style: id, locks: {} };
       rows.push({ kind: "hair", id, label, set, autoMotion: motion, preview: "detailed/hair/" + id + ".webp" });
     }
     rows.push({ kind: "hair", id: "Bald", label: "Bald", set: { locks: { AllHair: "Bald" } } });
   }
-  if (!slot) {
-    for (const [key, variants] of Object.entries(designs))
-      for (const { id, name } of variants)
-        rows.push({ kind: key, id, label: name, set: { detailed: { [key]: id } },
-          preview: face && `detailed/face/${face}-${key}-${id}.webp` });
+  for (const [key, variants] of Object.entries(designs)) {
+    if (slot && !["face", "features", key, ...designTabs[key]].includes(category)) continue;
+    for (const { id, name } of variants)
+      rows.push({ kind: key, id, label: name, set: { detailed: { [key]: id } },
+        preview: face && `detailed/face/${face}-${key}-${id}.webp` });
+    if (slot && !variants.some(x => x.id === "base"))
+      rows.push({ kind: key, id: "base", label: "Base", set: { detailed: { [key]: "base" } } });
+  }
+  if (!slot || ["face", "makeup", "looks"].includes(category)) {
     for (const [id, { name, makeup, lip }] of Object.entries(looks))
       rows.push({ kind: "makeup", id, label: name, set: { detailed: { makeup }, lip },
         preview: face && `detailed/makeup/${face}-looks-${id}.webp` });
   }
-  for (const [kind, slots] of Object.entries({
-    eyewear: ["eyewear", "facegear"], headpiece: ["headpiece", "headpieces", "hair accessories"], earrings: ["earrings"],
-  })) {
-    if (slot && !slots.includes(slot.toLowerCase())) continue;
-    for (const [value, label] of Object.entries(traits[kind])) {
+  for (const [kind, variants] of Object.entries(traits)) {
+    for (const [value, label] of Object.entries(variants)) {
+      const faceTab = category === "face" && ["facialHair", "facePaint", "ears"].includes(kind);
+      if (slot && !faceTab && category !== normalize(kind) && !tabsFor(kind, value).includes(category)) continue;
       const id = kind + "-" + value;
-      rows.push({ kind, id, label, set: { [kind]: value }, ...sideInfo(kind, value), preview: "pieces/" + id + ".webp" });
+      rows.push({ kind, id, label, set: { [kind]: value }, ...sideInfo(kind, value),
+        ...(kind === "eyewear" && singleEyewear(value) && { eyewearSide: "Wearer's left (default) or right." }),
+        ...(kind === "optics" && { requires: "A mounted helmet (ach, highcut, covered or maritime). Set opticsRaised to true with eyewear." }),
+        preview: "pieces/" + id + ".webp" });
     }
   }
   const garment = x => ({
@@ -96,6 +127,8 @@ export async function findAssets({ terms, body, slot = "" }) {
     primary: dyeOptions(x)[0]?.key,
     preview: previewPath(x.id, body),
   });
+  const wardrobe = (entries, query) =>
+    slots.flatMap(key => matchingRows(entries, { slot: key, query, body }).map(garment));
   let byName;
   const results = terms.map(query => {
     const term = normalize(query)
@@ -112,30 +145,32 @@ export async function findAssets({ terms, body, slot = "" }) {
     let choices = rows.filter(r => byTag ? tagged(r.id) : normalize(r.label).includes(term) || normalize(r.id) === term ||
       (Object.hasOwn(traits, r.kind) && (normalize(r.set[r.kind]) === term ||
         aliases[r.set[r.kind]]?.includes(term) || term === r.kind ||
-        (r.kind === "headpiece" && term === "hair accessories"))));
-    choices.push(...matchingRows(candidates, { query: byTag ? "" : query, slot, body }).map(garment));
+        tabsFor(r.kind, r.set[r.kind]).includes(term))));
+    choices.push(...wardrobe(candidates, byTag ? "" : query));
     let matched;
     if (!choices.length && !byTag && words.length > 1) {
-      byName ??= matchingRows(clothes, { slot, body }).map(garment);
+      byName ??= wardrobe(clothes, "");
       ({ choices, matched } = closestName(words, rows, byName));
     }
     const name = matched ?? term;
     choices.sort((a, b) =>
       Number(normalize(b.label) === name) - Number(normalize(a.label) === name) ||
-      (byTag ? Number(Object.hasOwn(traits, a.kind)) - Number(Object.hasOwn(traits, b.kind)) : 0));
+      // Prefer fitted clothes for a broad tag or an ambiguous name like
+      // "watch" (chronograph vs. knit watch cap). Exact titles still win.
+      Number(Object.hasOwn(traits, a.kind)) - Number(Object.hasOwn(traits, b.kind)));
     return {
       query, total: choices.length,
       choices: choices.slice(0, 5).map(({ id, kind, ...choice }) => choice),
       ...(matched && { matched, hint: "Partial name match. Check the preview and set colors separately." }),
-      ...(!choices.length && { hint: "Try a shorter name, another slot, or --list for separate controls such as hat." }),
+      ...(!choices.length && { hint: "Try a shorter name or another slot. Use --list for exact control values." }),
     };
   });
   const wear = body && project(body === "Male" ? "Rimor" : "Yvette-Proto", true).wear;
   return {
     ...(results.some(r => r.choices.some(c => c.sideKey)) && {
-      sides: "Use sides[sideKey] = left, right or both from the wearer's view. Set pairs[sideKey] to a different ID from the same slot for the opposite side.",
+      sides: "Use sides[sideKey] = left, right or both from the wearer's view. For a mixed pair, put just the opposite ID in pairs[sideKey] and keep the first item in place. Choose left or right for the first item.",
     }),
-    use: "Merge set fields by key. Include baseLayers in new wear and use primary as a tints key. Face designs and motion need AnimeDetailed. Keep hairMotion on auto to follow the cut. Previews are relative to public/library/. Narrow by slot for more matches.",
+    use: "Merge chosen set fields by key. Supplying wear replaces the outfit. Include baseLayers in new outfits. Use primary as a tints key. For AnimeDetailed keep detailed.hairMotion on auto to follow the cut. Previews are under public/library/. Narrow by slot for more matches.",
     ...(wear && { baseLayers: { InnerTop: wear.InnerTop, InnerBottom: wear.InnerBottom } }),
     results,
   };

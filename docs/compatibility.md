@@ -2,13 +2,20 @@
 
 For a new import start with the [current kit workflow](../.agents/skills/import-mazat/SKILL.md). The measurements below use the earlier Anime Classic model and predate the updated garment outlines and AAA Anime shading. Use the matching kit PNG to check current results in your target renderer.
 
-## Style checks on 17 December 2026
+## Check a current character
+
+- The browser, desktop editor and Three.js kit share Mazat's loader for self-contained VRM 1.0 characters. The kit installs Three.js r180 and copies the loader with its `vrm/` folder. Start with `previewMazat` for reference lighting or `loadMazat` in your own scene. Existing integrations keep their installed loader until you update them.
+- Read `style` and `shading` separately in `manifest.json`. Current Anime uses `AnimeDetailed`. Its default shader is AAA Anime. Use the project or kit for the exact choice. The older test labels below describe those historical builds.
+- Check the current 768 × 896 reference, garment perimeters, hair outline masks and eye accessories with the character facing forward. Check the wearer’s left and right from both sides. Keep the fitted items in the supplied mesh.
+- For [Anime hair motion](anime-detailed.md#check-an-export), compare the kit’s chain count with the exported VRM, then pose the head and watch it settle. The kit PNG is a still. [Accessory settings](accessories.md) and the Auto choice stay editable in the project.
+
+## Historical style checks on 17 December 2026
 
 Read the [agent import skill](../.agents/skills/import-mazat/SKILL.md) for the commands and troubleshooting steps. The Windows check used Akane (Anime), Momo (Chibi) and Nox (PS2). The exported VRMs had identical SHA-256 hashes across the three game kits. Blender read the same files from the Three.js kit. All twelve cases produced a portrait. The comparison used each exported model's Mazat reference in its rest pose. Only Three.js was evaluated for pixel equality.
 
 | Tested configuration | Anime · Akane | Chibi · Momo | PS2 · Nox |
 | --- | --- | --- | --- |
-| Three.js 0.180.0 + three-vrm 3.6.0 | Exact PNG pixel match, blink passed | Exact match, blink passed | Exact match at 216 × 252, blink passed |
+| Three.js 0.180.0 (earlier loader) | Exact PNG pixel match, blink passed | Exact match, blink passed | Exact match at 216 × 252, blink passed |
 | Blender 4.3.2 EEVEE + VRM format 3.4.2 | 16 MToon materials, slightly lighter contours | 17 MToon materials, white sleeves restored by helper | 21 source materials, editable faceted nodes, softer edges |
 | Unity 6000.3.12f1 URP 17.3.0 + UniVRM 0.131.5 | Humanoid, 16/16 MToon slots | Humanoid, 17/17 MToon slots, finer hair lines | Humanoid, 21/21 source slots, generated PS2 materials, grainier hair highlights |
 | Unreal 5.5.4 D3D12 + VRM4U v1.2026.12.11 | Studio rig reopened, dress embroidery intact | Studio rig reopened, thicker dark hair accents | Studio rig reopened, faceted lighting and cool rim, different hair glints |
@@ -17,7 +24,7 @@ Read the [agent import skill](../.agents/skills/import-mazat/SKILL.md) for the c
 - Blender used Standard color management. All three .blend files reopened and rendered with no missing external image files. Each armature had 222 bones. On the strawberry dress the helper clears the unused solid-black 8 × 8 MatCap on the base dress layer only. Clearing every placeholder or changing the outline pass failed to fix the black sleeves.
 - Unity's first cold import reported a null Shader. The kit's forced synchronous reimport resolved all three. Check the final per-ID log results and reopen the saved scene. For PS2 retain scene material overrides. Existing scenes are preserved on reinstall.
 - Unreal's original VRM4U mesh retains its post-process animation blueprint. The Studio mesh shares its skeleton. For PS2 the custom material uses a fixed portrait-space light and does not respond to game lights.
-- Scope covers one template per style in Windows editor or browser renders. The blink test ran in Three.js only. Player builds, other platforms, animation retargeting, moving cameras, custom expressions and the separate Hoyo and Manga shading presets need their own checks.
+- Scope covers one template per style in Windows editor or browser renders. The blink test ran in Three.js only. Player builds, other platforms, animation retargeting, moving cameras, custom expressions and other shaders need their own checks.
 
 ## Integrate with agent
 
@@ -32,8 +39,8 @@ Original project.godot and .uproject configurations are backed up beside the kit
 | Godot 4.6.x Forward+ | `res://Mazat/<id>.vrm` | Run `<id>_Preview.tscn` with F6. |
 | Unreal 5.5 Windows D3D12 | `/Game/Mazat/<id>/Studio/SK_Studio` | Open the model folder’s MazatPreview map and pilot the CameraActor. |
 | Unity 6 URP | `Assets/Mazat/<id>.vrm` | Open the adjacent `<id>_Mazat.unity` scene. |
-| Blender 4.3.2 | `<output>/<id>.blend` | Run the optional blender_preview.py command in any current kit README. No integrate.py step needed. |
-| Three.js r180 npm | `public/mazat` and `src/mazat/loader.mjs` | Serve public at the site root. Call `await previewMazat(id, canvas)`. Use `loadMazat` and `vrm.update(deltaSeconds)` in gameplay. |
+| Blender 4.3.2 | `<output>/<id>.blend` | Run `blender_preview.py` from the kit, skip `integrate.py` and check garment ink with F12 and Compositing enabled. |
+| Three.js r180 npm | `public/mazat`, `src/mazat/loader.mjs` and `src/mazat/vrm/` | Serve public at the site root. Call `const view = await previewMazat(id, canvas)`. After posing, call `view.vrm.update(deltaSeconds)` and `view.render()`. Call `view.dispose()` before reusing a preview canvas. For custom scenes see `studioPass` in the kit. |
 
 ## Matching the Mazat reference
 
@@ -53,7 +60,7 @@ Tested locally on Windows with an RTX 4090 on 16 December 2026. Each engine load
 
 | Target and importer | Result across the four fixtures | What to check |
 | --- | --- | --- |
-| Three.js r180 + [three-vrm 3.6.0](https://github.com/pixiv/three-vrm) | Pass. All 25 skinned material bindings on Akane and 23 on Chibi used MToon, including 9 and 8 outline bindings. Head lookup and an actual blink worked. | Register VRMLoaderPlugin. Plain GLTFLoader drew the same Anime mesh but produced zero MToon bindings, zero outline passes and no VRM expression manager. |
+| Three.js r180 (earlier loader) | Pass. All 25 skinned material bindings on Akane and 23 on Chibi used MToon, including 9 and 8 outline bindings. Head lookup and an actual blink worked. | Use the supplied kit loader. Plain GLTFLoader drew the same Anime mesh but produced zero MToon bindings, zero outline passes and no VRM expression manager. |
 | Unity 6000.3.12f1 + URP 17.3.0 + [UniVRM 0.131.5](https://github.com/vrm-c/UniVRM/releases/tag/v0.131.5) | Pass. Humanoid Animator, 57 blend shapes and supported VRM10/Universal Render Pipeline/MToon10 shaders on 16 of 16 active slots for Akane and 15 of 15 for Chibi. | Use the VRM 1.0 package. The first batch camera readback had a cyan cast. A warm-up render before readback resolved it. Inspect hair lines at game resolution. Check that the MToon outline pass is enabled. |
 | Godot 4.6.3 Forward+ Vulkan + [godot-vrm e15199f](https://github.com/V-Sekai/godot-vrm/tree/e15199f) | Pass with stock add-ons and the Mazat companion. Three mesh instances, one skeleton, 57 blend shapes, 16 of 16 and 15 of 15 MToon surfaces. | Keep the companion enabled for reimport. Hair linework is particularly visible on Chibi. |
 | Unreal 5.5.4 D3D12 + [VRM4U v1.2026.12.11](https://github.com/ruyo/VRM4U/releases/tag/v1.2026.12.11) | Pass using the editor importer, including save and reopen. Skeletal meshes, skeletons, 29 material instances and 49 textures for Akane, 15 and 19 for Chibi. Lit parents included opaque, translucent and two-sided variants. | Explicitly select **MToon Lit**. Auto selected **MToon Unlit**. Fix capture gamma before grading. The post-process animation blueprint stayed attached. |

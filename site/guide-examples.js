@@ -33,6 +33,16 @@ const examples = {
       colors: ["#dd515d", "#f1ba45", "#17656d", "#3c6ce2", "#8564df", "#f5f4ec"],
     }],
   },
+  gear: {
+    path: "Clothes → Hair Accessories",
+    groups: [{ label: "Satin bow", type: "sides", options: ["Both", "Left", "Right", "Mixed"], initial: 3 }],
+    captions: {
+      Both: "Matching bows on both sides.",
+      Left: "Bow on Mika’s left, to your right.",
+      Right: "Bow on Mika’s right, to your left.",
+      Mixed: "Bow on Mika’s left and Sunwing ornament on her right.",
+    },
+  },
   face: {
     path: "Motion",
     groups: [{ label: "Expression", type: "expressions", options: ["Neutral", "Blink", "Happy", "Surprised", "Aa"] }],
@@ -58,7 +68,7 @@ function option(group, label, index) {
 export function mountExamples(article) {
   for (const figure of article.querySelectorAll("[data-example]")) {
     const id = figure.dataset.example;
-    const { path, groups } = examples[id];
+    const { path, groups, captions } = examples[id];
     const values = groups.map(group => group.options[group.initial ?? 0]);
     const preview = document.createElement("img");
     preview.loading = "lazy";
@@ -67,10 +77,12 @@ export function mountExamples(article) {
     panel.innerHTML = `<strong>${path}</strong>`;
     figure.append(preview, panel);
 
+    const note = captions && document.createElement("output");
     function update() {
       const key = id === "hair" ? cuts[values[0]] + "-" + values[1] : values[0];
       preview.src = renderUrl(id + "-" + key);
-      preview.alt = path + " preview, " + values.join(", ");
+      preview.alt = captions?.[values[0]] ?? path + " preview, " + values.join(", ");
+      if (note) note.textContent = preview.alt;
     }
     groups.forEach((group, i) => {
       const row = document.createElement("fieldset");
@@ -94,6 +106,7 @@ export function mountExamples(article) {
       };
       panel.append(row);
     });
+    if (note) panel.append(note);
     update();
   }
 }

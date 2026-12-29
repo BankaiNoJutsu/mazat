@@ -9,7 +9,7 @@ import { stream } from "../src/fit.js";
 import { selectPiece } from "../src/pieces.js";
 import { fitSide } from "../src/side-fit.js";
 import { canSeparate, setWornSide, traitSides, wornSide } from "../src/sides.js";
-import { fitFaceGear, validateTraits } from "../src/traits.js";
+import { fitFaceGear, neckWrap, traits, validateTraits } from "../src/traits.js";
 import { wardrobeCatalog } from "../src/wardrobe.js";
 import { availableOptions } from "./create.mjs";
 import { findAssets } from "./find.mjs";
@@ -44,6 +44,13 @@ test("common accessory phrases resolve under the same categories shown in Clothe
   for (const [slot, term, label] of [
     ["Hair accessories", "hair clips", "Crossed enamel pins"],
     ["Belts", "tied jacket", "Tied track jacket"],
+    ["Belts", "fox charm", "Fox charm"],
+    ["Arms", "armband", "Armband"],
+    ["Outerwear", "Side armor", "Side armor panels"],
+    ["Neck", "scarf", "Shemagh scarf"],
+    ["Hats", "beanie", "Cuffed beanie"],
+    ["Hats", "dual", "Dual-tube night vision"],
+    ["Face Gear", "gas mask", "Gas mask"],
     ["Arms", "wristwatch", "Chronograph watch"],
     ["Charms", "star charm", "Star keychain"],
     ["Earrings", "stud earrings", "Gold studs"],
@@ -51,6 +58,24 @@ test("common accessory phrases resolve under the same categories shown in Clothe
     const { results: [result] } = await findAssets({ terms: [term], slot });
     assert.equal(result.choices[0]?.label, label);
   }
+});
+
+test("every named trait resolves in its editor tab with its own field, ID and preview", async () => {
+  const tab = { headpiece:"Hair Accessories", earrings:"Earrings", eyewear:"Face Gear",
+    hat:"Hats", optics:"Hats", comms:"Hats", ears:"Ears", facialHair:"Facial hair", facePaint:"Face paint" };
+  for (const [kind, variants] of Object.entries(traits)) {
+    for (const [id, name] of Object.entries(variants)) {
+      const slot = kind === "covering" ? (neckWrap({ covering:id }) ? "Neck" : "Face Gear") : tab[kind];
+      assert(slot, kind);
+      const { results: [{ choices: [item] }] } = await findAssets({ terms:[name], slot });
+      assert.deepEqual(item?.set, { [kind]:id }, slot + " / " + name);
+      assert(library(item.preview).length);
+    }
+  }
+  for (const [slot, name] of [["Face Gear","Shemagh scarf"], ["Neck","Gas mask"], ["Charms","Duty belt"]])
+    assert.equal((await findAssets({slot, terms:[name]})).results[0].total, 0);
+  const { results: [watch] } = await findAssets({terms:["watch"]});
+  assert.equal(watch.choices[0].set.wear.AccessoryArm, "AccessoryArm-Orbit");
 });
 
 test("side validation excludes joined garments, duplicate or incompatible items and invalid fits", () => {

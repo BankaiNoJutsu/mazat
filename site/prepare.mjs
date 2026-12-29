@@ -1,4 +1,5 @@
 import { build } from "vite";
+import pkg from "../package.json" with { type: "json" };
 import { dirname } from "node:path";
 import { zipSync, strToU8 } from "fflate";
 import {
@@ -82,6 +83,7 @@ for (const path of [
   "tools/qa-shirts.mjs",
   "tools/qa-detailed.mjs",
   "tools/qa-hair-motion.mjs",
+  "src/integration/vrm/springs.mjs",
   "docs/anime-detailed.md",
   "docs/accessories.md",
   "docs/tactical-gear.md",
@@ -155,7 +157,6 @@ for (const path of [
   zip[path] = new Uint8Array(read(path));
 const licenses = [
   "three",
-  "@pixiv/three-vrm",
   "lucide",
   "fflate",
   "iobuffer",
@@ -185,19 +186,24 @@ const notices =
 write(out + "notices.txt", notices);
 zip["NOTICES.txt"] = strToU8(notices);
 zip["examples/sol.json"] = strToU8(JSON.stringify(solRecipe, null, 2));
-zip["START HERE.txt"] = strToU8(`Mazat · desktop preview
+zip["START HERE.txt"] = strToU8(`Mazat ${pkg.version} · desktop
 Extract the entire archive. Install Python 3.10+ if needed.
 Windows — double-click Start Studio.cmd or run python launch.py in this folder.
 macOS — open Terminal here and run python3 launch.py
 Use a browser with WebGL 2. The server listens only on your computer.
 Choose New character for Chibi, Anime or PS2, or start with a template.
-Choose Open character to load a project, a VRM or a robot from Samples.
+Use Save for an editable .avatar.json and Export VRM for the rigged character.
+Use Open character with the project to change clothing, paired items and hair motion.
+Importing a VRM or robot from Samples gives you material and shading controls.
 Keep public/library with the editor. It contains the complete character and asset catalogs.
 
 For agents, start with AGENTS.md. Install Node 22.12+ and run npm ci --omit=dev.
+List the 12 templates with node tools/create.mjs --list templateIndex
 Search several names at once with node tools/create.mjs --find hoodie jeans sneakers --body Female
 Try node tools/create.mjs examples/wardrobe.json sora to export a dressed character.
-For makeup and automatic hair motion, try node tools/create.mjs examples/anime-detailed.json lina.
+For makeup and hair motion run node tools/create.mjs examples/anime-detailed.json lina
+For different left and right accessories run node tools/create.mjs examples/asymmetric.json rei
+See docs/accessories.md and docs/anime-detailed.md for the corresponding controls.
 For engine delivery choose Integrate with agent and read the kit's AGENTS.md.
 The agent tools use the local files under src, tools and .agents. This archive includes
 the built visual editor. The website and editor build sources are separate.
@@ -226,7 +232,7 @@ write(
   ),
 );
 write(out + "studio-base.zip", zipSync(zip, { level: 6 }));
-// Keep the separate factory download collection on GitHub, pinned
+// Keep the separate raw resource collection on GitHub, pinned
 // to the same revision. Local builds use the full tree.
 const sha = process.env.MAZAT_PAGES_SHA;
 if (sha) {

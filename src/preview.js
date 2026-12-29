@@ -6,7 +6,7 @@ import { still } from "./motion.js";
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
+import { MazatPlugin, disposeAvatar } from "./integration/vrm/avatar.mjs";
 
 export function preview(canvas) {
   const renderer = new T.WebGLRenderer({
@@ -23,7 +23,7 @@ export function preview(canvas) {
   controls.enableDamping = true;
   controls.autoRotateSpeed = 1.8;
   const loader = new GLTFLoader().register(
-    (parser) => new VRMLoaderPlugin(parser),
+    (parser) => new MazatPlugin(parser),
   );
   const light = new T.DirectionalLight(0xfffaf4, 1.85);
   const sky = new T.HemisphereLight(0xffffff, 0xe4e2f0, 1.35);
@@ -166,7 +166,7 @@ export function preview(canvas) {
       reshape = refit = undefined;
       motion.setModel(null);
       scene.remove(model.scene);
-      VRMUtils.deepDispose(model.scene);
+      disposeAvatar(model.scene);
       model = null;
     }
   }
@@ -204,7 +204,7 @@ export function preview(canvas) {
       const ticket = ++revision;
       const gltf = await loader.parseAsync(bytes.buffer, "");
       if (ticket !== revision || !isCurrent()) {
-        VRMUtils.deepDispose(gltf.scene);
+        disposeAvatar(gltf.scene);
         return;
       }
       if (!gltf.userData.vrm)

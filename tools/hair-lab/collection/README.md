@@ -4,7 +4,7 @@ These 60 styles ship in Anime. The studio renders drafts in a separate export se
 
 ## Review a cut
 
-Open the batch name to jump to **To review**, **Updated** or **Revisions**. The original four pilot cuts start approved. Each alternate finish on Braided Bun, Coiled Bun and Twisted Bun has its own review record. A changed render keeps the earlier notes and marks the cut **Updated** until it is reviewed again.
+Open the batch name to jump to **To review**, **Updated** or **Revisions**. The original four pilot cuts start approved. Each style has a single current ID. Older bun variants resolve to their current cut in the editor. A changed render keeps the earlier notes and marks the cut **Updated** until it is reviewed again.
 
 - Compare **Editor** with **Mixed** at the same angle and color. For cuts with a **Previous** tab, hold Mixed to see the earlier pass or use the split button. Selecting Editor or Previous sets the baseline for the split. **Reference** uses separate stills with their own framing. **Motion** compares both VRMs in Honey through the same four actions.
 - Open **Changes** to browse only the cuts revised since the archived gallery. Each opens at its suggested review angle. **Next change** skips decisions made on the current version. A link ending in `&pass=1` stays in this sequence. Earlier notes stay labeled after a new decision.
@@ -14,7 +14,7 @@ Open the batch name to jump to **To review**, **Updated** or **Revisions**. The 
 
 ## Change a recipe
 
-1. Find the key in [list.mjs](list.mjs). Its base is the editor's stable hair ID. `b0` holds the four pilot cuts and `b1` through `b14` group the other 56 by family. Selecting a batch includes its alternate finishes.
+1. Find the key in [list.mjs](list.mjs). Its base is the editor's stable hair ID. `b0` holds the four pilot cuts and `b1` through `b14` group the other 56 by family. Review the primary cut once per style.
 2. Follow `design()` in [build.mjs](build.mjs) to the family recipe. Use [studio.mjs](studio.mjs) to trace an existing guide, draw a lock in millimeters or preserve the three rails of an angled panel. Reserve surfaces for liners, plaits, ties and other structures with their own topology.
 3. Give each stroke a unique name. Start with the automatic fit. Use a `lead` profile for the silhouettes that define the style, including at least one fringe. Check the crown, both temples, back, underside and forehead. When a lower strand shows through, adjust its depth and taper under the upper strand.
 4. For gathered hair, use `fastening()` in [sweep.mjs](sweep.mjs) to aim the painted crown strokes at the actual tie. Inspect the top and rear with a light dye. Above a single knot the strokes converge at the tie. For twin ties, keep the part clear and sweep out toward each band. The nape has its own shading.
@@ -57,4 +57,4 @@ python -m http.server 8091 --bind 127.0.0.1 --directory exports/hair-lab-05/site
 - `overlap` flags possible visual gaps in the lock masks. Inspect them before editing, since an opening in a braid can be intentional.
 - `frames` and `motion` accept `--reuse` for unchanged inputs. Rebuild without it after changing render code. `pack` requires full batches and rejects stale inputs and unexpected files. Use a fresh output directory when reducing the batch set. Only `site/` is intended for a preview. Keep all VRMs, rig measurements, source models and reference meshes private.
 - To compare with a previous pass, archive the rendered Lab 11 `site/` outside the current output folder. Set `$env:MAZAT_HAIR_PRIOR = "D:/path/to/archive/site"` before running `pack`. The archived asset IDs and camera views must match. [previous.mjs](previous.mjs) includes only the changed cuts' earlier Mixed stills and lets you choose a starting angle for each. Motion keeps the Editor comparison. Use a fresh output folder when removing or switching an archive to avoid stale files.
-- `qa-web` serves the local bundle automatically. Set `LAB_REVIEW_URL` to check an existing preview instead. It tests touch layouts, comparisons, pins, previous revisions, note transfer, alternate finishes and playback.
+- `qa-web` serves the local bundle automatically. Set `LAB_REVIEW_URL` to check an existing preview instead. It tests touch layouts, comparisons, pins, previous revisions, note transfer and playback.

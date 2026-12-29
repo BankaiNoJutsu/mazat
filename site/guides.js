@@ -12,35 +12,36 @@ export const guides = {
     "Introduction",
     `<p>Mazat is a free editor for rigged, anime style 3D characters. It’s built for quick prototypes in game and media productions. Pick a template or start from scratch. Change the look, then try the exported VRM model in a 3D scene.</p>
  <h3>What Mazat is best for</h3>
- <p>This tool enables creators to get to higher fidelity levels in their prototypes quicker. Mazat provides a character builder for popular game visual styles. Mazat users can also <a href="https://github.com/maravillalabs/mazat">fork the project</a> and use it as a harness for making their own style of characters and their own custom assets. This allows creators to save time and tokens in their creative projects. The tool is also built with <a href="#docs/agents">agents</a> in mind, so if one needs characters made on the fly, agents can do it well.</p>
+ <p>Choose <b>Chibi</b> for mobile games and cartoon proportions, <b>Anime</b> for detailed faces, hair and shading or <b>PS2</b> for a retro 3D look. Start from one of 12 templates, combine fitted pieces and check the silhouette in motion. An <a href="#docs/agents">agent</a> can use the same library to make variations from your saved project.</p>
  <h3>When to use another tool</h3>
- <p>For photorealistic humans, we recommend <a href="https://www.metahuman.com/">Epic’s MetaHuman</a>. For sculpting, rigging or building a new accessory from scratch, use a modeling tool such as <a href="#docs/blender">Blender</a>. Bring the finished character back into Mazat as a VRM. You can also use more popular 3D creation tools such as <a href="https://www.tripo3d.ai/">Tripo</a> for accessories.</p>`,
+ <p>For photorealistic humans, we recommend <a href="https://www.metahuman.com/">Epic’s MetaHuman</a>. For custom sculpting or rigging, export a copy to <a href="#docs/blender">Blender</a>. Keep the original Mazat project for wardrobe and body changes. To add reusable pieces to the library, <a href="https://github.com/maravillalabs/mazat/blob/main/docs/wardrobe-authoring.md">follow the authoring guide</a>.</p>`,
   ],
   start: [
     "Getting started",
-    `<p><a href="./studio/">Launch the editor in your browser</a> with WebGL 2. Choose a template or select <b>New character</b> to choose a style and body. You can also import a self-contained VRM 1.0. Your edits stay on this device. Save a project file to move between browsers.</p><p>Generate an integration kit directly in the browser. For offline use and local agent tools, download Mazat for Windows or macOS. The desktop launcher requires Python 3.10 or newer. Our recommendation is to try the app in browser first to see if you like it, and then download locally if you like it. It will run faster locally.</p>
+    `<p><a href="./studio/">Launch the editor in your browser</a> with WebGL 2. Choose a template or select <b>New character</b> to choose a style and body. You can also import a self-contained VRM 1.0. Your edits stay on this device. Save a project file to move between browsers.</p><p>Generate an integration kit directly in the browser. For offline use and local agent tools, download Mazat for Windows or macOS. The desktop launcher requires Python 3.10 or newer. Local <a href="#docs/agents">agent tools</a> use Node.js 22.12 or newer.</p>
  <button class="btn gold" data-get>Download Mazat</button>
  <h3>1. Start the desktop editor</h3><p>Extract the ZIP into a writable folder. On Windows, double-click <b>Start Studio.cmd</b>. On macOS, open Terminal in the extracted folder and run</p>${code("python3 launch.py")}
  <p>Keep the terminal open while you work. If a browser tab doesn’t open, visit <a href="http://127.0.0.1:46127/" target="_blank" rel="noopener">127.0.0.1:46127</a>. Press Ctrl+C in the terminal to stop the local server.</p>
- <h3>2. Open a character</h3><p>Select Mika under <b>Templates</b>. Try a new cut in <b>Hair</b> or switch tops in <b>Clothes</b>. To use a saved project or a VRM, choose <b>Open character</b>.</p>
+ <h3>2. Open a character</h3><p>Select Mika under <b>Templates</b>. Try a new cut in <b>Hair</b> or switch tops in <b>Clothes</b>. Use <b>Open character</b> with your <code>.avatar.json</code> to resume editing. An exported VRM reopens as a model with limited controls.</p>
  <h3>3. Save your first change</h3><p>Choose <b>Shading → AAA Anime</b> and adjust the outline. Save an editable project, then select <b>Export VRM</b>. You can try the exported model in Canopy Walk using the file button.</p><button data-play class="btn">Play demo</button>`,
   ],
-edit: [
+  edit: [
     "Editing a model",
     `<p>Try the highlighted controls below to see each change. In Mazat, drag the preview to orbit and choose <b>Face</b>, <b>Torso</b> or <b>Full body</b> to frame the area you’re editing.</p>
     <p class="guide-note">Start from a template or new character to use the complete wardrobe, hairstyles and body controls. With an imported VRM, start with <b>Shading</b> and <b>Clothes → Material</b>. Available edits depend on the model.</p>
 
     <h3>Customize the face</h3>
-    <p>In <b>Anime</b>, choose <b>Face → Features</b> to mix eye shapes, irises, brows and mouths. Select <b>Base</b> under Eye shape for the original eyes. Try a look in <b>Makeup</b>, then adjust its lashes, eyeshadow and lip color.</p>
+    <p>In <b>Anime</b>, choose <b>Face → Features</b> to mix eye shapes, irises, brows and mouths. Select <b>Base</b> under Eye shape for the original eyes. Choose an iris before tinting it, since changing the design restores its palette. Use <b>Match hair</b> to keep brows in sync. Start with a look in <b>Face → Makeup</b>, then adjust the lashes, eyeshadow, cheeks or lips.</p>
     <h3>Change the hair</h3>
-    <p>Open <b>Hair → Styles</b> and pick a cut. Choose a <b>Hair color</b> tile separately. Try the same color on two cuts, then turn the head to check the fringe and ears.</p>
+    <p>In Anime, open <b>Hair → Styles</b> and choose one of 60 complete cuts or <b>Bald</b>. Pick a <b>Hair color</b>, then try the same shade on two cuts. Turn the head to check the fringe and ears.</p>
     <figure data-example="hair"></figure>
-    <p>For a custom cut, combine <b>Front</b> and <b>Back</b> pieces. Use <b>Length</b> and <b>Volume</b> to adjust the fit.</p>
+    <p>Move <b>Color strength</b> from Natural toward Classic for more saturation. Try <b>Dyed tips</b> and adjust <b>Color reach</b>. Leave <b>Hair motion</b> on Auto to match the cut or choose a fixed strength. Try a turn and stop in <b>Motion</b>.</p>
+    <p>Chibi, PS2 and saved Anime Classic projects also support modular hair. To keep a Classic character intact, save a separate copy before changing the body style.</p>
 
     <h3>Choose a body type</h3>
     <p>In <b>Body → Style</b>, pick <b>Anime</b> for full-size proportions, <b>Chibi</b> for a compact silhouette or <b>PS2</b> for a retro look. For Anime and PS2, choose a <b>Physique</b> before adjusting the sliders. Changing the preset resets those adjustments.</p>
     <figure data-example="body"></figure>
-    <p>Use <b>Shoulders &amp; arms</b>, <b>Torso</b> and <b>Lower body</b> to refine the shape. Check sleeves and waistbands from the side.</p>
+    <p>In Anime, open <b>Blend presets</b> to mix two shapes, then refine individual sliders. Check sleeves and waistbands from the side. The female Anime body has a separate <b>Secondary motion</b> switch.</p>
 
     <h3>Compare shader styles</h3>
     <p>Open <b>Shading</b> and switch presets under the same light. Watch the shadow under the bangs, the highlights on the hair and the line around the jaw.</p>
@@ -51,15 +52,20 @@ edit: [
     <h3>Dress and recolor</h3>
     <p>Under <b>Clothes</b>, choose <b>Tops</b> and <b>Bottoms</b> separately, or use <b>Outfits</b> for a one-piece look. The first tile, <b>None</b>, clears that slot.</p>
     <figure data-example="cloth"></figure>
-    <p>Pick a material or dye area, then choose a <b>Fabric color</b>. Choose <b>All</b> when available to recolor the whole garment. For an imported VRM, select a material by name and check which part changes.</p>
+    <p>A count on a tile indicates alternate finishes. Choose a finish, then a material or dye area and a <b>Fabric color</b>. Use <b>All</b> where available to tint the entire garment. For your own artwork, choose <b>Apply PNG texture</b> on a panel. Use <b>Restore original texture</b> to remove it. For an imported VRM, select a material by name and check which part changes.</p>
 
-    <h3>Make a new accessory</h3>
-    <p>Open a copy of your VRM in Blender with the <a href="https://vrm-addon-for-blender.info/en-us/">VRM Add-on</a>. To add glasses, fit the frames to the face, parent them to the head bone and check the fit as the head turns. Export a self-contained VRM 1.0 with the frames included, then reopen it in Mazat.</p>`,
+    <h3>Mix accessories</h3>
+    <p>In <b>Clothes → Hair Accessories</b>, choose <b>Satin bow</b>. Under <b>Wear on</b>, choose <b>Left</b>. In a front view, the character’s left is on your right.</p>
+    <figure data-example="gear"></figure>
+    <p>To recreate the mixed pair, expand the <b>Right</b> row and choose <b>Sunwing ornament</b>. Use <b>Edit side</b> to adjust each color and placement. Here both items use Standard placement and 120% size. Choosing <b>Both</b> replaces the second item with a matching bow.</p>
+    <p>Look for <b>Wear on</b> on earrings, gloves, socks and other paired pieces. For different garments on each side, choose the side under <b>Material</b> before recoloring. Find charms under <b>Belts</b>, armbands under <b>Arms</b> and side armor under <b>Outerwear</b>.</p>
+    <p>For glasses, open <b>Clothes → Face Gear → Eyewear</b>. Eyepatches and the chain monocle have an <b>Eye side</b> control. Some gear shares space. For example, putting on a hat removes a hair accessory.</p>`,
   ],
   export: [
     "Exporting a model",
     `<p>Choose <b>Save</b> to keep an editable <code>.avatar.json</code> project. Select <b>Export VRM</b> to download a rigged <code>.vrm</code> character with its textures, materials and supported facial expressions.</p>
-    <p>The motion library, automatic blinks and expression timing are editor previews. Create that timing in your game or animation timeline.</p>
+    <p>By default Mazat hides covered skin on fitted characters to reduce clipping. If your game removes clothing, turn on <b>Body → VRM export → Preserve full body</b> and check several poses. This changes the preview and the export.</p>
+    <p>Anime hair motion exports as VRM spring bones at the chosen strength. The editable project remembers Auto when you change cuts. Use a spring-aware loader in your game. The motion library, automatic blinks and expression timing are editor previews. Create that timing in your game or animation timeline.</p>
 
     <h3>Animate the face</h3>
     <p>In <b>Motion → Expression</b>, try a blink, a smile and a speech sound. Choose <b>Face</b> for a close-up. The list comes from the loaded character. The sample robots have no face expressions.</p>
@@ -121,20 +127,20 @@ Report before and after counts, file sizes, output paths, comparison renders and
   agents: [
     "Working with agents",
     `<h3>Describe your character</h3>
- <p>Choose <b>Build with an agent</b> on the editor home screen. Paste the instructions into a coding agent that can open your local Mazat folder. Add a description or reference photo. Mention what matters to you and where you’ll use the character. Let your agent choose the rest.</p>
- ${code("Make an athletic anime courier with long brown hair that sways when she runs, peach makeup, a navy hoodie, jeans and sneakers. I want to edit her later and use her in Three.js.")}
+ <p>Choose <b>Build with agent</b> on the editor home screen. Paste the instructions into a coding agent that can open your local Mazat folder. Add a description or reference photo. Mention what matters to you and where you’ll use the character. Let your agent choose the rest.</p>
+ ${code("Make an athletic Anime courier with long brown hair, peach makeup, a navy hoodie, jeans and sneakers. Give her a watch on her right wrist and a bell sleeve on her left. Keep her editable for later and prepare her for Three.js.")}
  <h3>Change one thing</h3>
  <p>Keep the editable <code>.avatar.json</code> alongside the exported <code>.vrm</code>. Give your agent the project file when you want to make a change.</p>
  ${code("Use my saved project. Change only the hoodie fabric to red, keep the trim and everything else the same, and export a new copy.")}
  <h3>Run a local example</h3>
- <p>For local agent tools, install Node.js 22.12+ and run these commands in the extracted desktop folder. The visual editor itself does not need Node. The first lookup searches for several assets at once. The last command exports Lina with makeup and hair motion.</p>
- ${code('npm ci --omit=dev\nnode tools/create.mjs --find "Long layers" "Peach tea" hoodie --body Female\nnode tools/create.mjs examples/anime-detailed.json lina')}
- <p>Find both files under <code>exports/</code>. Open the project in Mazat to keep editing. For <a href="#docs/engines">engine integration</a>, compare a render with the kit reference and test movement in the destination.</p>
+ <p>For local agent tools, install Node.js 22.12+ and run these commands in the extracted desktop folder. The visual editor itself does not need Node. The first lookup lists all 12 starters. The next search finds fitted items. The last two commands export the mixed pair from the <a href="#docs/edit">editing guide</a> and Rei with mismatched accessories.</p>
+ ${code('npm ci --omit=dev\nnode tools/create.mjs --list templateIndex\nnode tools/create.mjs --find "watch" "bell sleeves" --body Female\nnode tools/create.mjs examples/anime.json ember\nnode tools/create.mjs examples/asymmetric.json rei')}
+ <p>Each export writes a project and a VRM to a fresh folder under <code>exports/</code>. Open the project in Mazat to keep editing. For <a href="#docs/engines">engine integration</a>, compare a render with the kit reference and test movement in the destination.</p>
  <h3>Connect over MCP</h3><p>In a trusted MCP client, configure a local stdio server with command <code>node</code> and the absolute path to <code>tools/mcp.js</code> as its argument. Start with <code>AGENTS.md</code> and <code>find_assets</code>. For extra options use <code>avatar_options</code> or <code>list_pieces</code>. Export with <code>create_avatar</code>. For an existing VRM use <code>inspect_avatar</code> first. Review file access and data sharing before using private models.</p>`,
   ],
   engines: [
     "Engine integrations",
-    `<p>On the home screen choose <b>Integrate with agent</b>. Select your engine, add VRMs or recent characters, then choose <b>Get integration kit</b>. Read the included <code>AGENTS.md</code> and compare your first render with the matching PNG in <code>references/</code>. For <a href="#docs/blender">Blender</a> use the Three.js kit and skip the game installer.</p>
+    `<p>On the home screen choose <b>Integrate with agent</b>. Select your engine, add VRMs or recent characters, then choose <b>Get integration kit</b>. Use the final VRM and regenerate the kit after changes. Read the included <code>AGENTS.md</code> and compare your first render with the matching PNG in <code>references/</code>. Check outlines, eyewear and the sides of asymmetric gear. Test blinking and hair motion separately. For <a href="#docs/blender">Blender</a> use the Three.js kit and skip the game installer.</p>
  <h3>Install in a test project</h3><p>Back up the project and close the engine editor. Extract the ZIP outside the project. Paste the copied instructions into a coding agent with project access, or run the installer from the extracted kit with Python 3.10+.</p>
  ${code('python integrate.py "/absolute/path/to/project"')}<p>Use <code>python3</code> on macOS. Installation can download dependencies and change project settings. Keep the kit and check the log for changes if installation stops.</p>
  <h3>Check the preview</h3><p>Select your target for scene paths and shader setup. These are <b>integration kits</b>. The tested configurations cover Windows editor or browser previews. Test builds, physics, animation retargeting and target hardware separately.</p>
@@ -161,13 +167,13 @@ Report before and after counts, file sizes, output paths, comparison renders and
     "Three.js",
     integrate +
       `<h3>Three.js r180 · npm</h3><p>Serve your project’s <code>public/</code> from the site root. The kit installs models in <code>public/mazat/</code> and the helper in <code>src/mazat/loader.mjs</code>.</p>
- ${code('import { previewMazat } from "./mazat/loader.mjs"\nconst view = await previewMazat(id, canvas)')}<p>Supply the model ID from the kit manifest and a canvas element. In an animation loop call <code>view.vrm.update(deltaSeconds)</code> then <code>view.render()</code> to retain the Anime clothing pass. For gameplay use <code>loadMazat</code> and update the VRM with elapsed seconds each frame. The playable example uses its own controller and animation.</p><button class="btn" data-play>Play Canopy Walk</button>`,
+ ${code('import { previewMazat } from "./mazat/loader.mjs"\nconst view = await previewMazat(id, canvas)')}<p>Supply the model ID from the kit manifest and a canvas element. In an animation loop apply the pose, call <code>view.vrm.update(deltaSeconds)</code> once and then <code>view.render()</code>. Pass the time since the previous frame in seconds. For custom scenes <code>loadMazat</code> loads the model. Follow the kit’s <code>studioPass</code> example to retain Anime garment outlines and shadows. The playable example uses its own controller and animation.</p><button class="btn" data-play>Play Canopy Walk</button>`,
   ],
   blender: [
     "Blender",
     `<p>Get a <a href="#docs/engines">Three.js integration kit</a> with your character and extract it. Enable the <a href="https://vrm-addon-for-blender.info/en/">VRM Add-on for Blender</a>. Skip the game installer. Run the Blender command in the kit’s <code>AGENTS.md</code> from the extracted folder, choosing a new output directory.</p>
     <h3>Check the character</h3>
-    <p><code>blender_preview.py</code> prepares an editable scene with camera, lighting and materials, including the faceted PS2 look. Compare its EEVEE render with the matching kit PNG. Check face, sleeves and outlines. Test the armature in Pose Mode.</p>
+    <p><code>blender_preview.py</code> prepares an editable scene with camera, lighting and materials, including the faceted PS2 look. Compare its EEVEE render with the matching kit PNG. For Anime garment outlines, use Blender 4.3.2 with Compositing enabled and render with F12. Material Preview skips this pass. Check face, sleeves and outlines. Test the armature in Pose Mode.</p>
     <p>For a plain rig import use <b>File → Import → VRM</b>. This skips the prepared lighting and PS2 materials.</p>
     <p>Check <a href="https://github.com/maravillalabs/mazat/blob/main/docs/compatibility.md">tested versions and rendering differences</a> before production.</p>`,
   ],

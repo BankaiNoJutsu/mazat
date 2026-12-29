@@ -21,13 +21,13 @@
   },
   ".": {
     "files": 1,
-    "bytes": 101489,
-    "sha256": "35e8fa64c3ad79b8b0cad0a8f3aceb12c9bd160771d3e15257bc46b0af702ae1"
+    "bytes": 99989,
+    "sha256": "bddc44493d2b62c78522c610b95d0267c19e64651a6c6be38c53295f4bfa316f"
   },
   "items": {
     "files": 125,
-    "bytes": 163333141,
-    "sha256": "a6e9f0262aff67a7ea491916255fe4d9a629cbb401c678f436dd2a2b1f7dde16"
+    "bytes": 163332996,
+    "sha256": "107baa031cf1a2d27fe083b1c27eb0ca80eae39fa08abeafe87b5221c4635406"
   },
   "materials": {
     "files": 14,
@@ -41,8 +41,8 @@
   },
   "motion": {
     "files": 136,
-    "bytes": 11264249,
-    "sha256": "75ce70eb55db5db86e66502e97c99a3998dee34648d061fd6af5702c552c596d"
+    "bytes": 11264236,
+    "sha256": "2f4fe9bd6524902ce1aea77339736cbdf387ca00082fc2ccdb24599d69229f5e"
   },
   "patterns": {
     "files": 58,
@@ -67,7 +67,7 @@
   "stock": {
     "files": 7942,
     "bytes": 845481846,
-    "sha256": "d05cb8bad5de56461e6fdf7237a45bb3fb17c9aabf972283f46f9f7dfc30af30"
+    "sha256": "ca056626c4c33712c1d662430f62e7b68aed637043af0c1797a3e7c02cf08f1e"
   },
   "templates": {
     "files": 36,

@@ -1,11 +1,11 @@
 import * as T from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
+import { MazatPlugin, disposeAvatar } from "../../src/integration/vrm/avatar.mjs";
 import { studioLights, applyMazatStyle, studioPass, animeSettings } from "../../src/integration/loader.mjs";
 
 const renderer = new T.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setSize(768, 896);
-const loader = new GLTFLoader().register(parser => new VRMLoaderPlugin(parser));
+const loader = new GLTFLoader().register(parser => new MazatPlugin(parser));
 
 window.capture = async ({ body, id, slot }) => {
   const gltf = await loader.loadAsync("/model.vrm");
@@ -50,7 +50,7 @@ window.capture = async ({ body, id, slot }) => {
     return shots;
   } finally {
     pass?.dispose();
-    VRMUtils.deepDispose(vrm.scene);
+    disposeAvatar(vrm.scene);
     renderer.renderLists.dispose();
   }
 };

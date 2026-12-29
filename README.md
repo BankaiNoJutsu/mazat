@@ -13,21 +13,21 @@ https://github.com/user-attachments/assets/0e4baf39-dd09-4fde-a6f9-b5fcadf5feb3
 ## Try it in two minutes
 
 1. Open the editor in a browser. Start from a template or choose **New character** and pick a style and body.
-2. Try a hairstyle, change the outfit, then select a fabric color and compare lighting in the viewport.
+2. On [Anime](docs/anime-detailed.md), choose a full hairstyle, try a makeup look and see how the hair moves. Open **Clothes → Hair Accessories** to put [a different ornament on each side](docs/accessories.md).
 3. Use **Save** to keep an editable `.avatar.json` project. Choose **Export VRM** to take a rigged character into your engine.
 4. Open [Canopy Walk](https://mazat.maravilla.fun/#play) (DEMO) and choose **+ VRM** to try your export in a 3D scene.
 
-The website, ZIP and repository share the same templates, rigs, wardrobe, hair, textures, motion previews and downloadable resources. Recent characters stay in your browser. **Open character** also accepts saved projects and self-contained VRM 1.0 files. Imported controls depend on the rig and materials. Projects can embed a copy of your model, so check the file before sharing it.
+Recent characters stay in your browser. Use **Open character** with the saved project to keep your editable layers, dyes and motion settings. A self-contained VRM 1.0 reopens with controls limited by its rig and materials. Projects can embed a copy of your model, so check the file before sharing it.
 
 ## Run the desktop download
 
-For a faster development experience, it's recommended to download the desktop app if you find yourself liking the browser editor.
+Use the desktop package for offline editing or local agent tools.
 
 Extract the [ZIP](https://github.com/maravillalabs/mazat/releases/latest/download/Mazat.zip) first. Install Python 3.10 or later. On Windows double-click **Start Studio.cmd**. On macOS run `python3 launch.py` from the extracted folder. Keep `public/library` with the editor. The optional command-line robot samples are in `Samples/`. The local server listens on your computer only.
 
 ## Work with an agent
 
-In Mazat, choose **Build with an agent**. Paste the instructions into a coding agent with access to your local Mazat folder. Describe the character, what you want to keep and where you'll use it. A short brief is enough.
+On the editor home screen, choose **Build with agent**. Paste the instructions into a coding agent with access to your local Mazat folder. Describe the character, what you want to keep and where you'll use it. A short brief is enough.
 
 > Make me an athletic anime courier for Three.js. Give her long brown hair that moves when she runs, soft peach makeup, a navy hoodie, jeans and sneakers. I want to keep editing her later.
 
@@ -35,7 +35,15 @@ For changes, give the agent the saved `.avatar.json` project.
 
 > Change only the hoodie fabric to red. Keep the trim and everything else the same. Export a new copy.
 
-For local agent tools, install Node.js 22.12 or newer and run `npm ci` in a checkout or `npm ci --omit=dev` in the desktop download. Start with [AGENTS.md](AGENTS.md). Try `node tools/create.mjs --find "Long layers" "Peach tea" hoodie --body Female` to search, or `node tools/create.mjs examples/anime-detailed.json lina` to export [an editable example](examples/anime-detailed.json) and VRM.
+For local agent tools, install Node.js 22.12 or newer and run `npm ci` in a checkout or `npm ci --omit=dev` in the desktop download. Start with [AGENTS.md](AGENTS.md). List the templates, search the installed library or export [Rei](examples/asymmetric.json) with a different accessory on each wrist.
+
+```sh
+node tools/create.mjs --list templateIndex
+node tools/create.mjs --find "Long layers" "Peach tea" hoodie --body Female
+node tools/create.mjs examples/asymmetric.json rei
+```
+
+Use **Integrate with agent** on the home screen to package your final VRM with a reference render and engine setup instructions.
 
 For MCP, run `node` with the absolute path to `tools/mcp.js` as its argument. See [creation](.agents/skills/create-avatar/SKILL.md), [VRM edits](.agents/skills/edit-avatar-item/SKILL.md) or [engine handoff](.agents/skills/import-mazat/SKILL.md) for the relevant steps.
 

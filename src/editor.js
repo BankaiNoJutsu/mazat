@@ -328,14 +328,15 @@ async function instructions() {
       ? "Edit my self-contained VRM 1.0 in Mazat. Inspect its materials first. Preserve the source and shading unless I request changes. Use an inputVrm recipe."
       : "Build an editable character in Mazat from my description or references. For revisions start from my saved .avatar.json and preserve untouched choices.",
     webSamples
-      ? "Use a local Mazat checkout. If needed, clone https://github.com/maravillalabs/mazat.git and run npm ci."
-      : "Project directory: " + root,
+      ? "Use a matching local Mazat folder. If needed, clone https://github.com/maravillalabs/mazat.git and run npm ci."
+      : "Project directory: " + root + ". In a desktop ZIP install missing agent dependencies with npm ci --omit=dev.",
     "Start with AGENTS.md in that folder. Use node tools/create.mjs or the Mazat MCP tools.",
     ...(imported
       ? ["Follow .agents/skills/edit-avatar-item/SKILL.md."]
       : [
-          "Use the fitted library. Search several names at once with --find or find_assets and check the previews. Use --pieces ID --details or list_pieces for alternate finishes. See examples/wardrobe.json. Only author new clothing if requested, as reusable Mazat library items.",
+          "Use fitted assets. List starters with --list templateIndex. Search names together with --find and --body or find_assets. Check previews. Use --pieces ID --details or list_pieces for finishes and dyes. See examples/wardrobe.json. Only author library items on request.",
           "Anime uses build AnimeDetailed, AAA Anime shading and a complete cut. See examples/anime-detailed.json. Keep detailed.hairMotion on auto unless requested or already set.",
+          "Merge chosen set fields. A new wear replaces the outfit. For different items on each side use the wearer’s left and right in sides and put only the opposite ID in pairs. See examples/asymmetric.json.",
         ]),
     "Save a new .avatar.json and .vrm under exports. Check both and return their paths. For an engine, follow .agents/skills/import-mazat/SKILL.md. Verify the chosen shader against the kit PNG and test motion separately. Say what remains unverified.",
   ].join("\n");

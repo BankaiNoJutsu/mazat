@@ -4,7 +4,7 @@ Use this when changing [AGENTS.md](../AGENTS.md), the editor’s copied instruct
 
 ## Run a fresh session
 
-Start with an empty conversation on a smaller model. Point the coding agent at an isolated Mazat folder. Use fictional inputs and a disposable Three.js project. Try the editor’s **Build with an agent** instructions once, then try a separate session starting directly from the repo. Test either the CLI or MCP at a time. Keep expected answers out of the prompt.
+Start with an empty conversation on a smaller model. Point the coding agent at an isolated Mazat folder. Use fictional inputs and a disposable Three.js project. Try the editor’s **Build with agent** instructions once, then try a separate session starting directly from the repo. Test either the CLI or MCP at a time. Keep expected answers out of the prompt.
 
 ### 1. A new character
 
@@ -27,6 +27,12 @@ Use a saved Anime character with a library cut, colored tips, Manga shading and 
 > Change just the hairstyle to Loose waves. Keep all my other choices.
 
 Check that the saved project uses `style: "Ella"` and empty `locks`. The body is identified by `base`. The tips, reach, shading and fixed motion should survive. Repeat on Auto to check the strength follows the new cut.
+
+### 4. Mixed accessories
+
+> Start from Mika. Put a satin bow on her left and a Sunwing ornament on her right. Set the bow to 120% and the ornament to 90%. Keep her clothes and hair. Give me an editable copy and the exported model.
+
+Check `headpiece: "ribbonBow"`, `sides.headpiece: "left"`, `pairs.headpiece: "sunwing"` and scales in `headpieceFit` and `headpiecePairFit`. The bow appears on the viewer’s right from the front. Test changing just the right ornament’s color and check `headpiecePairColors`. A reversed but equivalent primary and opposite assignment is valid. Check both files for preserved clothes, hairstyle and placement. Repeat with a watch on the right and a bell sleeve on the left. The second fitted ID belongs in `pairs.AccessoryArm`.
 
 ## Compare versions
 

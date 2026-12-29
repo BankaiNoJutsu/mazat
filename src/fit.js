@@ -328,7 +328,7 @@ export function shape(model, values) {
     iris = bounds(model, /_EyeIris_/);
   if (!skull || !iris)
     throw Error(
-      "Shape editing requires separate VRoid face and iris materials.",
+      "Shape editing requires separate face and iris materials.",
     );
   const v = (key) => (values[key] || 0) / 100;
   const eyeY = (iris.min[1] + iris.max[1]) / 2,

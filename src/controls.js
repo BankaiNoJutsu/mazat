@@ -32,7 +32,7 @@ import {
   fabrics,
 } from "./wardrobe.js";
 import { shadingFor, presets, shaderChoices, ranges, shadowColors } from "./shading.js";
-import { selectPiece, clothes, styles } from "./pieces.js";
+import { selectPiece, clothes, companions, styles } from "./pieces.js";
 import {
   cast,
   features,
@@ -528,7 +528,6 @@ export function panel(root, tab, p, lib, parts, change, upload) {
     root.append(label);
   }
   // These are independent saved layers even when browsed under one tab.
-  const companions = { AccessoryArm: "AccessoryBand", Outerwear: "AccessorySide", AccessoryWaist: "AccessoryCharm" };
   function rack(hair) {
     const tabs = hair ? styles : { ...clothes, Hats: "Hats", Headpieces: "Hair accessories", FaceGear: "Face gear", Earrings: "Earrings" },
       field = hair ? "locks" : "wear",

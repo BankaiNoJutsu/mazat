@@ -1,3 +1,4 @@
+import pkg from "../package.json" with { type: "json" };
 import { listPieces } from "./pieces.mjs";
 import { findAssets } from "./find.mjs";
 import {
@@ -18,7 +19,7 @@ import { offsetSurface } from "../src/geometry.js";
 
 import { availableOptions, createCharacter } from "./create.mjs";
 const root = fileURLToPath(new URL("../", import.meta.url));
-const server = new McpServer({ name: "anime-avatar-api", version: "0.1.0" });
+const server = new McpServer({ name: "anime-avatar-api", title: "Mazat", version: pkg.version });
 const reply = (value, compact = false) => ({
   content: [{ type: "text", text: JSON.stringify(value, null, compact ? 0 : 2) }],
 });
@@ -45,7 +46,7 @@ async function save(name, data) {
 }
 server.tool(
   "list_items",
-  "Source files only. For character recipes start with find_assets. Native Studio files are not fitted wear IDs.",
+  "Browse .mazatitem source archives. For fitted IDs to use in a character recipe, start with find_assets.",
   { query: z.string().default("") },
   async ({ query }) => {
     const { items } = JSON.parse(
@@ -89,7 +90,7 @@ server.tool(
 );
 server.tool(
   "find_assets",
-  "Start here for a brief. Search several names at once for complete cuts, Anime face designs and makeup, eyewear, hair accessories, earrings, charms or fitted clothes. Pass terms like ['Long layers','Peach tea','hoodie'] or a tag like ['Cozy'] with slot Tops. Returns up to five choices per term with recipe fields, side support and previews.",
+  "Start here for a brief. Search several names at once for complete cuts, Anime face designs, makeup, ears, facial hair, hats, optics, eyewear, hair accessories or fitted clothes. Editor tabs like Belts include their companion slots. Pass terms like ['Long layers','Peach tea','hoodie'] or a tag like ['Cozy'] with slot Tops. Merge the chosen set fields. For a mixed pair, use sides[sideKey] for the wearer’s side and pairs[sideKey] for the opposite ID.",
   {
     terms: z.array(z.string().trim().min(1)).min(1),
     body: z.enum(["Female", "Male"]).optional(),
@@ -160,13 +161,13 @@ server.tool(
 );
 server.tool(
   "avatar_options",
-  "Look up exact options. Request fields like ['hair','detailed.designs.iris','detailed.makeup.looks.peach']. Omit fields only for the full catalog.",
+  "Look up exact options. Use ['templateIndex'] for starters, ['hair','detailed.designs.iris'] for colors and faces, or ['sides','pairs','headpieceFit'] for accessories. Omit fields only for the full catalog.",
   { fields: z.array(z.string()).optional() },
   async ({ fields }) => reply(await availableOptions(fields), !!fields?.length),
 );
 server.tool(
   "create_avatar",
-  "Export a new editable .avatar.json and VRM from a recipe or saved project. For Anime see examples/anime-detailed.json. Use fitted assets. Retain untouched fields on edits. Verify engine playback separately using the kit.",
+  "Export a new editable .avatar.json and VRM from a recipe or saved project. Default build AnimeDetailed. See examples/anime-detailed.json or examples/asymmetric.json. A new wear replaces the outfit. Retain untouched fields on edits. Verify engine playback separately using the kit.",
   {
     recipe: z.record(z.string(), z.unknown()),
     stem: z

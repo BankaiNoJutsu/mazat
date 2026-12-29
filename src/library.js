@@ -35,8 +35,7 @@ export function libraryBrowser(library, bytes) {
         );
       } catch {
         if (revision === listRevision) {
-          $("count").textContent =
-            "Import a local Studio data bundle to browse factory resources.";
+          $("count").textContent = t("Could not load the raw resource catalog.");
           $("items").replaceChildren();
           $("more").hidden = true;
         }
@@ -57,7 +56,7 @@ export function libraryBrowser(library, bytes) {
       t(
         factory
           ? "Select a resource to download its source data."
-          : "Select an item to download it for Studio.",
+          : "Select an item to download its source archive.",
       );
     $("more").hidden = matches.length <= limit;
     for (const item of matches.slice(0, limit)) {
@@ -69,7 +68,7 @@ export function libraryBrowser(library, bytes) {
         const id = item.id.slice(0, 8);
         const name = /^[A-Za-z0-9 -]+$/.test(item.label) ? item.label : "Item";
         const stem = name.endsWith(" - " + id) ? name : name + " - " + id;
-        link.download = stem + ".vroidcustomitem";
+        link.download = stem + ".mazatitem";
       }
       if (item.thumbnail) {
         const img = document.createElement("img");

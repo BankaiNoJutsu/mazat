@@ -2,7 +2,7 @@
 // editor. No display, texture decode, captured data or saved characters.
 import { readFileSync } from "node:fs";
 import { Bone, Euler, Group, Matrix4 } from "three";
-import { VRMSpringBoneLoaderPlugin } from "@pixiv/three-vrm";
+import { springRig } from "../src/integration/vrm/springs.mjs";
 import { compose } from "../src/compose.js";
 import { detailedStarter } from "../src/catalog.js";
 import { readAvatar } from "../src/avatar.js";
@@ -21,7 +21,7 @@ const cuts = [...fullCuts.values()];
 
 // Transform just the armature. The loader resolves actual VRMC_springBone
 // joints, centers, collider groups and all local offsets in the document.
-async function rig(doc) {
+function rig(doc) {
   const world = new Group();
   const bones = doc.nodes.map((node) => {
     const b = new Bone();
@@ -34,10 +34,7 @@ async function rig(doc) {
   doc.nodes.forEach((node, i) => node.children?.forEach((id) => bones[i].add(bones[id])));
   for (const i of doc.scenes[doc.scene ?? 0].nodes) world.add(bones[i]);
   world.updateMatrixWorld(true);
-  const parser = { json: doc, getDependencies: async () => bones };
-  const gltf = { parser, userData: {} };
-  await new VRMSpringBoneLoaderPlugin(parser).afterRoot(gltf);
-  const vrm = gltf.userData.vrmSpringBoneManager;
+  const vrm = springRig(doc, bones);
   const humanoid = (id) => bones[doc.extensions.VRMC_vrm.humanoid.humanBones[id].node];
   const head = humanoid("head"), hips = humanoid("hips"), chest = humanoid("chest");
   const a = head.quaternion.clone(), b = chest.quaternion.clone(), c = hips.position.clone();
@@ -58,7 +55,7 @@ async function rig(doc) {
 }
 
 async function measure(doc, { skin, hairBind, skinIndex, skinWeight, position }, previous, fps) {
-  const { bones, tick } = await rig(doc);
+  const { bones, tick } = rig(doc);
   const entries = skin.joints.map((i) => bones[i]);
   const mapping = entries.map((b) => {
     while (b.name.startsWith("Mazat_Hair_")) b = b.parent;

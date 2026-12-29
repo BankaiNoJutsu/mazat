@@ -33,8 +33,18 @@ module.exports = async function testEditor(page, root) {
   await page.waitForSelector("#try-sample");
   await page.click("#agent:enabled");
   const brief = await page.locator("#brief").inputValue();
-  for (const cue of ["AGENTS.md", "find_assets", "--find", "list_pieces", "--pieces", "examples/wardrobe.json", "examples/anime-detailed.json", "detailed.hairMotion", "import-mazat/SKILL.md"])
+  for (const cue of ["AGENTS.md", "find_assets", "--find", "list_pieces", "--pieces", "examples/wardrobe.json", "examples/anime-detailed.json", "examples/asymmetric.json", "templateIndex", "detailed.hairMotion", "import-mazat/SKILL.md"])
     assert(brief.includes(cue), "Missing agent guidance: " + cue);
+  await page.click("#open-library");
+  const archive = await download("#items a[download]");
+  const item = JSON.parse(fs.readFileSync("public/library/index.json", "utf8")).items[0];
+  assert(archive.name.endsWith(".mazatitem"));
+  assert.equal(createHash("sha256").update(archive.buffer).digest("hex"), item.sha256);
+  await page.selectOption("#collection", "stock");
+  await page.waitForSelector('#items a[download$=".transferable"]');
+  await page.fill("#filter", "stock/asset/Clothing/Bottoms/");
+  assert((await page.locator('#items a[download$=".transferable"]').count()) > 0);
+  await page.click("#library #close");
   await page.keyboard.press("Escape");
   for (const name of ["bad.vrm", "bad.avatar.json"]) {
     await page.setInputFiles("#file", {name, buffer: Buffer.from("invalid"), mimeType:"application/octet-stream"});
@@ -144,6 +154,14 @@ module.exports = async function testEditor(page, root) {
     assert.equal(manifest.models.length, 1);
     const {id, sha256} = manifest.models[0];
     assert(files[script] && files["README.md"] && files["integrate.py"]);
+    if (engine === "three") {
+      const loader = new TextDecoder().decode(files["loader.mjs"]);
+      assert(loader.includes("./vrm/avatar.mjs"));
+      for (const name of ["avatar", "expressions", "material", "pose", "springs"]) {
+        const path = "vrm/" + name + ".mjs";
+        assert(files[path]?.length > 0, "Missing runtime module " + path);
+      }
+    }
     const instructions = new TextDecoder().decode(files["AGENTS.md"]);
     assert(instructions.includes("references/" + id + ".png"));
     assert(instructions.includes("blender_preview.py -- " + id));
@@ -153,6 +171,7 @@ module.exports = async function testEditor(page, root) {
     }[engine]));
     assert(instructions.includes(manifest.models[0].shading + " shading"));
     assert(instructions.includes("blink set to true in manifest.json"));
+    assert(instructions.includes("wearer's left"));
     assert(files["references/" + id + ".png"].length > 1000);
     assert(exported.buffer.equals(files["models/" + id + ".vrm"]));
     assert.equal(sha256, createHash("sha256").update(exported.buffer).digest("hex"));

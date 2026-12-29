@@ -1,4 +1,9 @@
 {
-  "inputVrm": "character.vrm",
-  "name": "Ember"
+  "template": "mika",
+  "name": "Ember",
+  "headpiece": "ribbonBow",
+  "sides": { "headpiece": "left" },
+  "pairs": { "headpiece": "sunwing" },
+  "headpieceFit": { "scale": 120 },
+  "headpiecePairFit": { "scale": 120 }
 }

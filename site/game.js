@@ -7,7 +7,7 @@ import { details } from "./park/botanical.js";
 import { fixtures } from "./park/fixtures.js";
 import { composite } from "./park/paint.js";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
-import { VRMLoaderPlugin, VRMUtils } from "@pixiv/three-vrm";
+import { MazatPlugin, disposeAvatar } from "../src/integration/vrm/avatar.mjs";
 import { readAvatar } from "../src/avatar.js";
 import "./game.css";
 import { applyMazatStyle } from "../src/integration/loader.mjs";
@@ -129,7 +129,7 @@ export function start(stage) {
     return url;
   });
   const loader = new GLTFLoader(loading).register(
-    (parser) => new VRMLoaderPlugin(parser),
+    (parser) => new MazatPlugin(parser),
   );
   const keys = new Set();
   let vrm,
@@ -182,7 +182,7 @@ export function start(stage) {
   resize();
   function release(model) {
     player.remove(model.scene);
-    VRMUtils.deepDispose(model.scene);
+    disposeAvatar(model.scene);
   }
   async function select(i, file) {
     const ticket = ++stale;
