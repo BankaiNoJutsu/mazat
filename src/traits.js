@@ -24,7 +24,20 @@ export const hatDefaults = {
   riot: { primary: "#303746", secondary: "#191d26", tertiary: "#9aafbb" },
   shemagh: { primary: "#d6bf94", secondary: "#534536", tertiary: "#947a56" },
 };
+export const singleEyewear = (id) => ["patch", "medical", "monocle"].includes(id);
 export const faceGearColors = {
+  round: ["#bc884d", "#91bcca", "#49322f"],
+  acetate: ["#502d27", "#b6c7ce", "#e4ac65"],
+  slim: ["#20293a", "#8cb4c9", "#8cacc1"],
+  catEye: ["#aa2636", "#e7a9b7", "#ffd482"],
+  rimless: ["#526078", "#b8a5db", "#ffd58d"],
+  readers: ["#693452", "#d2a9ae", "#edbd74"],
+  aviators: ["#d9b475", "#694249", "#36292f"],
+  oval: ["#352139", "#9d355d", "#ffc981"],
+  sprint: ["#202237", "#16accd", "#e4ff5c"],
+  patch: ["#272535", "#826a75", "#e7b87d"],
+  medical: ["#fcf8ed", "#c7c2c1", "#e5b69b"],
+  monocle: ["#d09a52", "#55a79b", "#ffe49a"],
   shades: ["#211e20", "#244337", "#c7a771"],
   ballistic: ["#585748", "#68a2a4", "#252834"],
   half: ["#323642", "#20232b", "#878c8b"],
@@ -36,7 +49,22 @@ export const faceGearColors = {
 export const coversMouth = (p) => ["half", "gas", "skull"].includes(p.covering);
 export const neckWrap = (p) => ["gaiter", "scarf"].includes(p.covering);
 export const traits = {
-  eyewear: { shades: "Tactical sunglasses", ballistic: "Ballistic goggles" },
+  eyewear: {
+    round: "Round wire glasses",
+    acetate: "Keyhole glasses",
+    slim: "Rectangular glasses",
+    catEye: "Cat-eye glasses",
+    rimless: "Rimless glasses",
+    readers: "Half-moon readers",
+    aviators: "Aviator sunglasses",
+    oval: "Oval sunglasses",
+    sprint: "Sprint visor",
+    shades: "Tactical sunglasses",
+    ballistic: "Ballistic goggles",
+    patch: "Stitched eyepatch",
+    medical: "Medical eyepatch",
+    monocle: "Chain monocle",
+  },
   covering: {
     half: "Half balaclava",
     gaiter: "Rolled neck gaiter",
@@ -125,6 +153,7 @@ export function fitFaceGear(p, key) {
   function clear(field) {
     delete p[field];
     delete p[field + "Colors"];
+    if (field === "eyewear") delete p.eyewearSide;
   }
   if (key === "hat") {
     if (["flight", "riot"].includes(p.hat)) {
@@ -133,6 +162,7 @@ export function fitFaceGear(p, key) {
     }
     if (p.hat === "shemagh") clear("covering");
   }
+  if (key === "eyewear" && !singleEyewear(p.eyewear)) delete p.eyewearSide;
   if (key === "eyewear" || key === "covering") {
     const eyes = enabled(p.eyewear) || p.covering === "gas";
     if (eyes && enabled(p.optics)) p.opticsRaised = true;
@@ -150,6 +180,8 @@ export function fitFaceGear(p, key) {
   }
 }
 export function validateTraits(p) {
+  if (p.eyewearSide !== undefined && !["left", "right"].includes(p.eyewearSide))
+    throw Error("Invalid eyewear side");
   if (
     p.paintStrength !== undefined &&
     (!Number.isInteger(p.paintStrength) ||

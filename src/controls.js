@@ -2,7 +2,7 @@ import { libraryUrl } from "./library-url.js";
 import { printHats, hatPalette, printCuts, prints, setPrint } from "./patterns.js";
 import { detailed, fullCut, fullCuts, detailedDefaults } from "./detailed/settings.js";
 import { detailedPanel, resetDetailed } from "./detailed/panel.js";
-import { traits, enabled, earDefaults, hatDefaults, hasMount, fitsComms, commsFor, faceGearColors, neckWrap, fitFaceGear } from "./traits.js";
+import { traits, enabled, earDefaults, hatDefaults, hasMount, fitsComms, commsFor, faceGearColors, neckWrap, fitFaceGear, singleEyewear } from "./traits.js";
 import {
   builds,
   buildLabel,
@@ -92,7 +92,7 @@ export function resetSection(p, initial, tab) {
     ],
     Hair: ["style", "hair", "locks"],
     Body: ["tone", "build", "preserveFullBody"],
-    Clothes: ["eyewear", "eyewearColors", "covering", "coveringColors", "hat", "hatColors", "optics", "opticsRaised", "comms", "earrings", "toenails", "outfit", "wear", "patterns", "textures", "tints"],
+    Clothes: ["eyewear", "eyewearColors", "eyewearSide", "covering", "coveringColors", "hat", "hatColors", "optics", "opticsRaised", "comms", "earrings", "toenails", "outfit", "wear", "patterns", "textures", "tints"],
   };
   for (const k of keys[tab])
     if (initial[k] === undefined) delete p[k];
@@ -506,6 +506,15 @@ export function panel(root, tab, p, lib, parts, change, upload) {
         heading(label);
         traitPicker(key, id => key !== "covering" || !neckWrap({ covering: id }));
         root.lastElementChild.classList.add("hat-grid");
+        if (key === "eyewear" && singleEyewear(p.eyewear)) {
+          heading("Eye side");
+          options(
+            [{ value: "left", label: "Left" }, { value: "right", label: "Right" }],
+            p.eyewearSide ?? "left",
+            side => change(q => { q.eyewearSide = side; }),
+            "motion-strength eye-side",
+          );
+        }
       }
       const active = Object.keys(choices).filter(k => enabled(p[k]) && !(k === "covering" && neckWrap(p)));
       const chosen = active.includes(root.dataset.gearColor) ? root.dataset.gearColor : active[0];

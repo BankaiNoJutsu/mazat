@@ -117,6 +117,24 @@ test("descriptive searches mark partial matches without changing colors or relax
   assert.deepEqual(results[1].choices[0].set.detailed.makeup, opts["detailed.makeup.looks.peach"].makeup);
 });
 
+test("eyewear searches return trait fields and thumbnails without displacing clothing", async () => {
+  const terms = Object.values(traits.eyewear);
+  const { results } = await findAssets({ terms, slot: "Eyewear" });
+  for (const [i, id] of Object.keys(traits.eyewear).entries()) {
+    const first = results[i].choices[0];
+    assert.deepEqual(first.set, { eyewear: id });
+    assert(load(first.preview).length > 0);
+  }
+  const { results: [round, patch] } = await findAssets({ terms: ["round glasses", "eyepatch"] });
+  assert.equal(round.choices[0].set.eyewear, "round");
+  assert.deepEqual(patch.choices.map(c => c.set.eyewear).sort(), ["medical", "patch"]);
+  const { results: [medical, wire, sun] } = await findAssets({ terms: ["medical eye patch", "round eyeglasses", "aviator sun glasses"] });
+  assert.equal(medical.choices[0].set.eyewear, "medical");
+  assert.equal(wire.choices[0].set.eyewear, "round");
+  assert.equal(sun.choices[0].set.eyewear, "aviators");
+  assert.equal((await findAssets({ terms: ["round glasses"], slot: "Tops" })).results[0].total, 0);
+});
+
 test("agent searches respect tag intersections, full cuts and body-specific previews", async () => {
   const { results: [match] } = await findAssets(findArgs(["Tactical Rugged", "--slot", "Tops", "--body", "Male"]));
   assert(match.total > 0);

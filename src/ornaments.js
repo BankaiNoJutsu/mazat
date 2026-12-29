@@ -56,14 +56,25 @@ export function accessories({ doc, wig, accessor, textures, p, rig, color, scalp
     U = [];
     I = [];
   }
-  function surface(n, m, fn, flip = false, wrap = false) {
-    let start = P.length / 3;
+  // A closed ellipsoid needs just one vertex per pole, with a fan to the adjacent ring.
+  function surface(n, m, fn, flip = false, wrap = false, poles = false) {
+    const start = P.length / 3;
     for (let j = 0; j <= m; j++)
       for (let i = 0; i < (wrap ? n : n + 1); i++) {
+        if (poles && (j === 0 || j === m) && i > 0) continue;
         const [v, x, y] = fn(i / n, j / m, i, j);
         P.push(...v.toArray());
         U.push(x, y);
-        if (j > 0 && (wrap || i < n)) {
+        if (poles && j === m) {
+          const tip = P.length / 3 - 1;
+          for (let k = 0; k < n; k++) {
+            const a = tip - n + k, b = tip - n + ((k + 1) % n);
+            I.push(a, flip ? tip : b, flip ? b : tip);
+          }
+        } else if (poles && j === 1) {
+          const a = start + 1 + i, b = start + 1 + ((i + 1) % n);
+          I.push(a, flip ? b : start, flip ? start : b);
+        } else if (j > 0 && (wrap || i < n)) {
           const a = P.length / 3 - 1 - (wrap ? n : n + 1),
             b = wrap && i === n - 1 ? a + 1 - n : a + 1,
             c = a + (wrap ? n : n + 1),

@@ -1,4 +1,5 @@
 import { Vector3 } from "three";
+import { makeEyewear } from "./eyewear.js";
 import { traits, enabled, neckWrap, faceGearColors } from "./traits.js";
 
 const { cos, sin, PI, abs, exp, min, max, hypot } = Math;
@@ -647,5 +648,7 @@ export function makeFaceGear({
   }
   if (style === "gas") equipment(true);
   else if (enabled(style)) cloth();
-  if (enabled(p.eyewear)) equipment(false);
+  if (p.eyewear === "shades" || p.eyewear === "ballistic") equipment(false);
+  else if (enabled(p.eyewear))
+    makeEyewear({ p, pt, eye, patch, bead, cord, material, flush, colors: colors(p, "eyewear") });
 }

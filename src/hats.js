@@ -170,7 +170,7 @@ export function makeHat(p, scalp, surface, material, flush, hatPrint, capMark) {
     shine = 10,
     cream = 12,
     ink = 13;
-  function patch(n, m, col, fn, flip = false, wrap = false) {
+  function patch(n, m, col, fn, flip = false, wrap = false, poles = false) {
     surface(
       n,
       m,
@@ -189,6 +189,7 @@ export function makeHat(p, scalp, surface, material, flush, hatPrint, capMark) {
       },
       flip,
       wrap,
+      poles,
     );
   }
   const steps = p.build === "PS2" ? 32 : 48;
@@ -208,10 +209,10 @@ export function makeHat(p, scalp, surface, material, flush, hatPrint, capMark) {
       );
     }
   }
-  function bead(center, rx, ry, rz, col, rot = 0, n = 10) {
+  function bead(center, rx, ry, rz, col, rot = 0, n = 10, bands = 0) {
     patch(
       n,
-      6,
+      bands || 6,
       col,
       (u, v) => {
         const a = tau * u,
@@ -226,6 +227,7 @@ export function makeHat(p, scalp, surface, material, flush, hatPrint, capMark) {
       },
       false,
       true,
+      bands > 0,
     );
   }
   function cord(fn, r, col, n = 18) {

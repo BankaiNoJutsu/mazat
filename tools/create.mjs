@@ -149,6 +149,7 @@ async function catalog() {
     },
     skinTones: lib.skins.map((s, i) => [i + 1, s.color]),
     fantasySkinTones: fantasyTones.map(({ value, color }) => [value, color]),
+    eyewearSide: ["left", "right"],
     ...Object.fromEntries(Object.entries(traits).map(([k, v]) => [k, ["none", ...Object.keys(v)]])),
     toenails: "none or #RRGGBB",
     hair: hairColors(lib.hair).map((h) => h.label),
@@ -156,7 +157,7 @@ async function catalog() {
     irises,
     features,
     usage:
-      "To edit your own model, supply inputVrm with a VRM 1.0 file path instead of a starter. Set template to a template id and override individual fields. Set body to Female or Male for a plain starter. Plain starters default to AnimeDetailed (Anime) with AAA Anime shading. Templates keep their authored build. Use AnimeDetailed for makeup, detailed face designs and full cuts with motion. Use --find or MCP find_assets for compact matches. Set build to PS2 for faceted geometry and retro lighting. Set build to Chibi for compact proportions and mobile VRM export. All share the wardrobe. Use rig IDs for base and style (hair mesh). Choose clothing with wear and list_pieces. Use Onepiece for a dress or costume. Use a tone number from skinTones or fantasySkinTones, hair label, browColor (#RRGGBB or hair to follow hair color), eyeColor and lip hex and values from -100 to 100. For legacy controls use an iris name and brow number. tints maps material keys to hex. Use hat for headwear and hatColors to override primary, secondary and tertiary colors as #RRGGBB. Use optics with ach, highcut, covered or maritime. Set opticsRaised to true to stow. Choose comms for headset, earpiece or none. Use eyewear and covering separately, with optional eyewearColors and coveringColors as for hats. Stow optics with eyewear or gas mask. Set paintStrength from 0 to 100 for camo or grime. With ears, earColors accepts primary (fur), secondary (inner ear) and tertiary (tuft) as #RRGGBB.",
+      "To edit your own model, supply inputVrm with a VRM 1.0 file path instead of a starter. Set template to a template id and override individual fields. Set body to Female or Male for a plain starter. Plain starters default to AnimeDetailed (Anime) with AAA Anime shading. Templates keep their authored build. Use AnimeDetailed for makeup, detailed face designs and full cuts with motion. Use --find or MCP find_assets for compact matches. Set build to PS2 for faceted geometry and retro lighting. Set build to Chibi for compact proportions and mobile VRM export. All share the wardrobe. Use rig IDs for base and style (hair mesh). Choose clothing with wear and list_pieces. Use Onepiece for a dress or costume. Use a tone number from skinTones or fantasySkinTones, hair label, browColor (#RRGGBB or hair to follow hair color), eyeColor and lip hex and values from -100 to 100. For legacy controls use an iris name and brow number. tints maps material keys to hex. Use hat for headwear and hatColors to override primary, secondary and tertiary colors as #RRGGBB. Use optics with ach, highcut, covered or maritime. Set opticsRaised to true to stow. Choose comms for headset, earpiece or none. Use eyewear and covering separately, with optional eyewearColors and coveringColors as for hats. Set eyewearSide to left or right for patch, medical or monocle. Stow optics with eyewear or gas mask. Set paintStrength from 0 to 100 for camo or grime. With ears, earColors accepts primary (fur), secondary (inner ear) and tertiary (tuft) as #RRGGBB.",
   };
 }
 export async function createCharacter(input, stem = "avatar") {
@@ -242,6 +243,7 @@ export async function createCharacter(input, stem = "avatar") {
       key !== "hatColors" &&
       key !== "opticsRaised" &&
       key !== "eyewearColors" &&
+      key !== "eyewearSide" &&
       key !== "coveringColors" &&
       key !== "paintStrength" &&
       key !== "toenails" &&

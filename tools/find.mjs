@@ -1,6 +1,7 @@
 // Small, read-only suggestions for a brief. Keep IDs and dye keys tied to the
 // actual fitted catalog. Only the fields in "set" belong to a character.
 import tags from "../src/asset-tags.json" with { type: "json" };
+import { traits } from "../src/traits.js";
 import { project } from "../src/catalog.js";
 import { designs, fullCuts } from "../src/detailed/settings.js";
 import { looks } from "../src/detailed/cosmetics.js";
@@ -12,6 +13,7 @@ const vocabulary = new Set(Object.values(tags).flat().map(normalize));
 const suffixes = new Map([
   ["hair", ["hair"]], ["hairstyle", ["hair"]], ["makeup", ["makeup"]],
   ["eyes", ["eye", "iris"]], ["irises", ["iris"]], ["iris", ["iris"]],
+  ["glasses", ["eyewear"]], ["sunglasses", ["eyewear"]], ["eyewear", ["eyewear"]],
   ["eyebrows", ["brow"]], ["brows", ["brow"]], ["mouth", ["mouth"]],
 ]);
 
@@ -64,6 +66,12 @@ export async function findAssets({ terms, body, slot = "" }) {
       rows.push({ kind: "makeup", id, label: name, set: { detailed: { makeup }, lip },
         preview: face && `detailed/makeup/${face}-looks-${id}.webp` });
   }
+  if (!slot || ["eyewear", "facegear"].includes(slot.toLowerCase())) {
+    for (const [eyewear, label] of Object.entries(traits.eyewear)) {
+      const id = "eyewear-" + eyewear;
+      rows.push({ kind: "eyewear", id, label, set: { eyewear }, preview: "pieces/" + id + ".webp" });
+    }
+  }
   const garment = x => ({
     label: labelFor(x, body), set: { wear: { [x.slot]: x.id } },
     primary: dyeOptions(x)[0]?.key,
@@ -71,7 +79,10 @@ export async function findAssets({ terms, body, slot = "" }) {
   });
   let byName;
   const results = terms.map(query => {
-    const term = normalize(query);
+    const term = normalize(query)
+      .replace(/\beye ?patch(?:es)?\b/g, "eyepatch")
+      .replace(/\beye ?glasses\b/g, "glasses")
+      .replace(/\bsun glasses\b/g, "sunglasses");
     const words = term.split(" ");
     const byTag = words.every(w => vocabulary.has(w));
     const tagged = id => {
@@ -79,7 +90,8 @@ export async function findAssets({ terms, body, slot = "" }) {
       return words.every(w => tags[key]?.some(t => normalize(t) === w));
     };
     const candidates = byTag ? clothes.filter(x => tagged(x.id)) : clothes;
-    let choices = rows.filter(r => byTag ? tagged(r.id) : normalize(r.label).includes(term) || normalize(r.id) === term);
+    let choices = rows.filter(r => byTag ? tagged(r.id) : normalize(r.label).includes(term) || normalize(r.id) === term ||
+      (r.kind === "eyewear" && normalize(r.set.eyewear) === term));
     choices.push(...matchingRows(candidates, { query: byTag ? "" : query, slot, body }).map(garment));
     let matched;
     if (!choices.length && !byTag && words.length > 1) {
@@ -87,7 +99,9 @@ export async function findAssets({ terms, body, slot = "" }) {
       ({ choices, matched } = closestName(words, rows, byName));
     }
     const name = matched ?? term;
-    choices.sort((a, b) => Number(normalize(b.label) === name) - Number(normalize(a.label) === name));
+    choices.sort((a, b) =>
+      Number(normalize(b.label) === name) - Number(normalize(a.label) === name) ||
+      (byTag ? Number(a.kind === "eyewear") - Number(b.kind === "eyewear") : 0));
     return {
       query, total: choices.length,
       choices: choices.slice(0, 5).map(({ id, kind, ...choice }) => choice),

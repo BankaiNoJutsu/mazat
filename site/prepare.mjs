@@ -110,6 +110,7 @@ for (const path of [
     "field-hats",
     "gear",
     "face-gear",
+    "eyewear",
     "layers",
     "markings",
     "mobile",

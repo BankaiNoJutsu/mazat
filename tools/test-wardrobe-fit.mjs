@@ -13,8 +13,8 @@ import {
 } from "../src/wardrobe.js";
 import { bald, defaultScalp, hairRack, normalizeHair } from "../src/hair.js";
 import { selectPiece } from "../src/pieces.js";
-import { brows, project, sculptStarter, validate } from "../src/catalog.js";
-import { traits, validateTraits, commsFor, fitFaceGear, neckWrap } from "../src/traits.js";
+import { brows, project, detailedStarter, sculptStarter, validate } from "../src/catalog.js";
+import { traits, singleEyewear, validateTraits, commsFor, fitFaceGear, neckWrap } from "../src/traits.js";
 import { compose, editableParts, imageAt } from "../src/compose.js";
 import { readAvatar } from "../src/avatar.js";
 import { fitBrows, stream } from "../src/fit.js";
@@ -501,6 +501,75 @@ test("face gear exports head and neck anchors, tinted glass and textures", async
       for(let j=0;j<weights.length;j+=4) {
         assert.equal(weights[j],1);
         assert.equal(doc.skins[hair.skin].joints[joints[j]],joint);
+      }
+    }
+  }
+});
+
+test("single-eye accessories use the wearer's side and clear it when displaced", () => {
+  assert.throws(() => validateTraits({ eyewear: "monocle", eyewearSide: "both" }), /side/);
+  for (const eyewear of ["patch", "medical", "monocle"]) {
+    const p = { eyewear, eyewearSide: "right", eyewearColors: { secondary: "#123456" } };
+    validateTraits(p);
+    fitFaceGear(p, "eyewear");
+    assert.equal(p.eyewearSide, "right");
+    const round = { ...p, eyewear: "round" };
+    fitFaceGear(round, "eyewear");
+    assert.equal(round.eyewearSide, undefined);
+    p.covering = "gas";
+    fitFaceGear(p, "covering");
+    assert.deepEqual(p, { covering: "gas" });
+  }
+});
+
+test("eyewear exports rigid frames, transparent lenses and mirrored single-eye pieces", async () => {
+  for (const [i, eyewear] of Object.keys(traits.eyewear).entries()) {
+    if (["shades", "ballistic"].includes(eyewear)) continue; // Covered with the tactical loadouts above.
+    const p = i % 3 === 0 ? detailedStarter("Yvette-Proto") : sculptStarter("Rimor");
+    if (i % 3) p.build = i % 3 === 1 ? "PS2" : "Chibi";
+    p.eyewear = eyewear;
+    p.eyewearColors = { primary: "#703f21", secondary: "#85afde", tertiary: "#fdc3a4" };
+    const label = "Mazat · " + traits.eyewear[eyewear];
+    const single = singleEyewear(eyewear);
+    for (const side of single ? ["left", "right"] : ["left"]) {
+      if (side === "right") p.eyewearSide = side;
+      const model = readAvatar(await compose(p, lib, load));
+      const d = model.doc;
+      const hair = d.nodes.find(n => n.name === "Hair" && n.mesh != null);
+      const parts = d.meshes[hair.mesh].primitives.filter(q => d.materials[q.material].name.startsWith(label));
+      const lens = parts.find(q => d.materials[q.material].name.endsWith(" lenses"));
+      const opaque = ["patch", "medical"].includes(eyewear);
+      assert.equal(parts.length, opaque ? 1 : 2, label);
+      assert.equal(Boolean(lens), !opaque, label);
+      if (lens) {
+        const glass = d.materials[lens.material];
+        assert.equal(glass.alphaMode, "BLEND");
+        const alpha = glass.pbrMetallicRoughness.baseColorFactor[3];
+        assert(alpha > 0 && alpha < 1);
+      }
+      const head = d.extensions.VRMC_vrm.humanoid.humanBones.head.node;
+      for (const q of parts) {
+        const a = q.attributes;
+        const xyz = stream(model, a.POSITION);
+        assert(xyz.length && xyz.every(Number.isFinite), label);
+        const indices = stream(model, q.indices);
+        for (let k = 0; k < indices.length; k += 3) {
+          const a = 3 * indices[k], b = 3 * indices[k + 1], c = 3 * indices[k + 2];
+          const x = xyz[b] - xyz[a], y = xyz[b + 1] - xyz[a + 1], z = xyz[b + 2] - xyz[a + 2];
+          const u = xyz[c] - xyz[a], v = xyz[c + 1] - xyz[a + 1], w = xyz[c + 2] - xyz[a + 2];
+          assert(Math.hypot(y * w - z * v, z * u - x * w, x * v - y * u) > 1e-12, label);
+        }
+        assert(stream(model, a.NORMAL).every(Number.isFinite), label);
+        assert(stream(model, a.TEXCOORD_0).every(x => x >= 0 && x <= 1), label);
+        const weights = stream(model, a.WEIGHTS_0);
+        const joints = stream(model, a.JOINTS_0);
+        let x = 0;
+        for (let j = 0; j < weights.length; j += 4) {
+          assert.equal(weights[j], 1);
+          assert.equal(d.skins[hair.skin].joints[joints[j]], head);
+          x += xyz[3 * j / 4];
+        }
+        if (single) assert.equal(Math.sign(x), side === "right" ? -1 : 1, label);
       }
     }
   }
