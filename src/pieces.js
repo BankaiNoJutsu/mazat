@@ -11,9 +11,10 @@ import {
   cutName,
   materialKeys,
   surfaces,
-  usesOriginalCut,
+  garmentLayout,
 } from "./wardrobe.js";
 import { starterWear } from "./catalog.js";
+import { detailed } from "./detailed/settings.js";
 import { buildLocks } from "./strands.js";
 import { packAvatar } from "./avatar.js";
 import { bounds, syncBounds, stream } from "./fit.js";
@@ -305,6 +306,10 @@ export async function pieces(model, p, rig, load, fabricMap, color) {
         }
         index = new Uint16Array(keep);
       }
+      const panel = sleevePanels.get(row.id);
+      if (panel !== undefined && row.parts[panel]?.[rig]?.file === file &&
+          p.build !== detailed && !row.originalLayout)
+        pos = fitForearm(pos, row.id, unit);
       // The racing suit's base layer already hugs the skin.
       const hem = row.id === "Tops-148" && row.parts[0][rig].file === file
         ? null : hemFits.get(row.family ?? row.id);
@@ -386,16 +391,13 @@ export async function pieces(model, p, rig, load, fabricMap, color) {
   if (p.locks?.AllHair || p.locks?.Front || p.locks?.Back) wig.primitives = [];
   for (const row of rows)
     if (row.shape) await append(wig, mat, row.shape, true);
-  const garments = rows.filter((row) => row.parts);
   // Choose the cut once for the garment so panels still meet at seams.
   let first = doc.materials.length;
-  for (const row of garments) {
-    if (usesOriginalCut(p, row, first)) {
-      Object.assign(row, row.previousLayout);
-      row.originalLayout = true;
-    }
-    first += row.parts.length;
-  }
+  const garments = rows.filter((row) => row.parts).map((row) => {
+    const layout = garmentLayout(p, row, first);
+    first += layout.parts.length;
+    return layout;
+  });
   const tank = rig === "Rimor" && garments.find((r) => r.id === "InnerTop-003");
   if (tank) {
     tank.ribbed = await get("ribbed-tank.png").catch(() => null);
@@ -1009,6 +1011,54 @@ function fitHem(pos, normal, unit, [base, broad = base], keepFront) {
     normal[i + 1] = ny / length;
     normal[i + 2] = nz / length;
   }
+}
+
+// These sleeves are cut for the slimmer forearms of Anime. For the
+// original rig (also used by Chibi and PS2), recenter each sleeve along
+// the forearm before reshaping the whole character. Leave the skin intact.
+const sleevePanels = new Map([
+  ["Tops-009", 0], // Hoodie
+  ["Tops-030", 0], // Cardigan
+  ["Tops-128", 1], // Bow blouse
+  ["Tops-135", 3], // Tie sweater
+]);
+
+function fitForearm(source, id, unit) {
+  const broad = unit > 1;
+  const elbow = broad ? 0.415 : 0.327;
+  const length = broad ? 0.25 : 0.201;
+  const centerY = broad ? 1.428 : 1.232;
+  const centerZ = broad ? -0.029 : -0.025;
+  const blend = (v) => {
+    const s = Math.min(1, Math.max(0, v));
+    return s * s * (3 - 2 * s);
+  };
+  const p = source.slice();
+  for (let i = 0; i < p.length; i += 3) {
+    const f = (Math.abs(p[i]) - elbow) / length;
+    if (f <= -0.14) continue;
+    const y = p[i + 1] - centerY, z = p[i + 2] - centerZ;
+    const t = blend((f + 0.14) / 0.44);
+    const cuff = blend((f - 0.56) / 0.36);
+    if (id === "Tops-009") {
+      p[i + 1] += t * (0.008 - 0.002 * cuff);
+      p[i + 2] += t * (0.005 + 0.001 * cuff);
+    } else if (id === "Tops-128") {
+      if (broad) p[i] -= Math.sign(p[i]) * 0.012 * cuff;
+      p[i + 1] += t * (0.001 + y * 0.052);
+      p[i + 2] += t * (-0.005 + z * 0.052);
+    } else if (id === "Tops-135") {
+      // The knit ribbing used to run onto the widening base of the thumb.
+      p[i] -= Math.sign(p[i]) * (broad ? 0.018 : 0.006) * cuff;
+      const ease = t * (1 - cuff);
+      p[i + 1] += ease * (0.002 + y * 0.081);
+      p[i + 2] += ease * (0.001 + z * 0.081);
+    } else if (id === "Tops-030") {
+      p[i] -= Math.sign(p[i]) * (broad ? 0.014 : 0.012) * cuff;
+      p[i + 2] -= cuff * 0.008;
+    }
+  }
+  return p;
 }
 
 // Fit in the common T-pose, before measuring the shirt's clearance. Source

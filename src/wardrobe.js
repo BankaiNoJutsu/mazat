@@ -308,15 +308,28 @@ export function garmentName(row) {
 // A custom PNG is painted on a particular UV layout. Existing saves
 // predate the layout marker and can also use numeric material indices.
 export function usesOriginalCut(p, row, first) {
-  return row.previousLayout && p.textureLayouts?.[row.id] !== 2 &&
-    row.parts.some((_, i) => p.textures[row.id + "." + i] || p.textures[first + i]);
+  return row?.previousLayout && p.textureLayouts?.[row.id] !== 2 &&
+    row.parts.some((_, i) => p.textures[row.id + "." + i] ||
+      (Number.isInteger(first) && p.textures[first + i]));
+}
+
+const originalPanels = {
+  "Tops-128": ["Ribbon", "Shirt", "Bow", "Tie"],
+  "Tops-135": ["Tie", "Bow", "Bib", "Shirt", "Ribbon"],
+};
+
+// Use the same panels and dye palette in the editor and the exported mesh.
+export function garmentLayout(p, row, first) {
+  return usesOriginalCut(p, row, first)
+    ? { ...row, ...row.previousLayout, originalLayout: true }
+    : row;
 }
 
 export function setFabricTexture(p, key, index, png, catalog) {
   // Continue painting the current cut until all its old artwork is removed.
-  const [id, n] = String(key).split(".");
+  const [id, n, region] = String(key).split(".");
   const row = catalog?.find((r) => r.id === id);
-  if (row?.previousLayout && /^\d+$/.test(n) && !usesOriginalCut(p, row, index - n))
+  if (!region && row?.previousLayout && /^\d+$/.test(n) && !usesOriginalCut(p, row, index - n))
     (p.textureLayouts ??= {})[id] = 2;
   if (index) {
     delete p.textures[index];
@@ -329,10 +342,11 @@ export function setFabricTexture(p, key, index, png, catalog) {
 // Piece IDs and keys remain stable when the order of wear changes.
 export function surfaces(row) {
   const label = garmentName(row);
+  const panels = row.originalLayout ? originalPanels[row.id] : undefined;
   return row.parts
     .map((_, i) => {
       const part =
-        names[row.id]?.[i + 1] ??
+        panels?.[i] ?? names[row.id]?.[i + 1] ??
         (row.parts.length > 1 ? "Panel " + (i + 1) : "");
       return {
         key: row.id + "." + i,

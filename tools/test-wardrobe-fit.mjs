@@ -7,6 +7,7 @@ import { decode, encode } from "fast-png";
 import { markings } from "../src/markings.js";
 import {
   wardrobeCatalog,
+  garmentLayout,
   setFabricTexture,
   cutName,
   normalizeOutfit,
@@ -21,6 +22,7 @@ import { readAvatar } from "../src/avatar.js";
 import { fitBrows, stream } from "../src/fit.js";
 import { bindMatrices, resculpt, sculptSource } from "../src/sculpt.js";
 import { loadRig } from "../src/rig.js";
+import { templates, fromTemplate } from "../src/templates.js";
 
 const load = async (name) =>
   new Uint8Array(
@@ -90,6 +92,61 @@ test("the fitted blouse, tie knit and cardigan export round, individually bound 
   }
 });
 
+test("refitted long sleeves enclose both forearms on the original rigs", async () => {
+  for (const [p, id] of [
+    [fromTemplate("pip"), "Tops-009"],
+    [{ ...sculptStarter("Yvette-Proto"), build: "PS2" }, "Tops-128"],
+    [sculptStarter("Rimor"), "Tops-135"],
+    [{ ...sculptStarter("Yvette-Proto"), build: "Chibi" }, "Tops-030"],
+  ]) {
+    if (id === "Tops-009") assert.equal(p.wear.Tops, id);
+    else selectPiece(p, "Tops", id, catalog);
+    const model = readAvatar(await compose(p, lib, load));
+    const { doc } = model;
+    const body = doc.nodes.find(n => n.name === "Body" && n.mesh !== undefined);
+    const skin = doc.skins[body.skin], binds = bindMatrices(model, skin);
+    const joint = (name) => {
+      const node = doc.extensions.VRMC_vrm.humanoid.humanBones[name].node;
+      return new Vector3().setFromMatrixPosition(
+        new Matrix4().fromArray(binds, skin.joints.indexOf(node) * 16).invert(),
+      );
+    };
+    const arm = [], sleeve = [];
+    for (const q of doc.meshes[body.mesh].primitives) {
+      const m = doc.materials[q.material];
+      const faces = /_Body_\d+_SKIN/.test(m.name) ? arm :
+        m.extras?.mazatFabric?.slot === "Tops" ? sleeve : null;
+      if (!faces) continue;
+      const pos = stream(model, q.attributes.POSITION), idx = stream(model, q.indices);
+      const points = Array.from({ length: pos.length / 3 }, (_, i) => new Vector3().fromArray(pos, 3 * i));
+      for (let i = 0; i < idx.length; i += 3)
+        faces.push(new Triangle(points[idx[i]], points[idx[i + 1]], points[idx[i + 2]]));
+    }
+    // Sample both sleeves in the exported T-pose, including the transition to the hand.
+    const ray = new Ray(), hit = new Vector3();
+    const radius = (faces) => {
+      let far = 0;
+      for (const { a, b, c } of faces)
+        if (ray.intersectTriangle(a, b, c, false, hit))
+          far = Math.max(far, hit.distanceTo(ray.origin));
+      return far;
+    };
+    for (const side of ["left", "right"]) {
+      const elbow = joint(side + "LowerArm"), hand = joint(side + "Hand");
+      for (const f of [0.3, 0.5, 0.7, 0.9, 0.95, 1]) {
+        ray.origin.lerpVectors(elbow, hand, f);
+        for (let k = 0; k < 16; k++) {
+          const angle = k * Math.PI / 8;
+          ray.direction.set(0, Math.cos(angle), Math.sin(angle));
+          const bare = radius(arm), clothed = radius(sleeve);
+          if (f > 0.9 && !clothed) continue; // Beyond the open edge of this cuff.
+          assert.ok(bare > 0 && clothed > bare, [id, p.build, side, f, k, bare, clothed].join(" "));
+        }
+      }
+    }
+  }
+});
+
 test("custom artwork retains its UV layout across upgrades, replacement and re-selection", async () => {
   const id = "Shoes-Initial_1001", key = id + ".0";
   const row = catalog.find(r => r.id === id);
@@ -100,6 +157,9 @@ test("custom artwork retains its UV layout across upgrades, replacement and re-s
   p.wear = { Shoes: id };
   p.tints = {};
   p.textures = { 23: png };
+  setFabricTexture(p, key + ".primary", undefined, png, catalog);
+  assert.deepEqual(garmentLayout(p, row, 23).dyes, row.previousLayout.dyes);
+  delete p.textures[key + ".primary"];
   const check = async (part) => {
     const saved = JSON.parse(JSON.stringify(p));
     validate(saved, lib);
@@ -891,7 +951,6 @@ test("PS2 portrait fades across the forehead on both starters", async () => {
 });
 
 test("new starters and templates link brows to hair, imported models keep their brows", async () => {
-  const { templates, fromTemplate } = await import("../src/templates.js");
   for (const id of ["Yvette-Proto", "Rimor"]) {
     assert.equal(project(id, true).browColor, "hair");
     assert.equal(sculptStarter(id).browColor, "hair");

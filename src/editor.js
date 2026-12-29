@@ -627,7 +627,8 @@ $("name").onblur = () => {
 };
 function upload(i, index) {
   const targetSession = session,
-    outfit = recipe.outfit;
+    outfit = recipe.outfit,
+    wear = JSON.stringify(recipe.wear);
   const input = document.createElement("input");
   input.type = "file";
   input.accept = "image/png";
@@ -639,7 +640,8 @@ function upload(i, index) {
       bitmap.close();
       const png = await encoded(file);
       if (!png.startsWith("iVBORw0KGgo")) throw Error();
-      if (!recipe || targetSession !== session || outfit !== recipe.outfit)
+      if (!recipe || targetSession !== session || outfit !== recipe.outfit ||
+          wear !== JSON.stringify(recipe.wear))
         return;
       $("notice").hidden = true;
       change((q) => setFabricTexture(q, i, index, png, lib.pieces));

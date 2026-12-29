@@ -36,8 +36,8 @@
   },
   "models": {
     "files": 35,
-    "bytes": 958202,
-    "sha256": "6d373b749564f5b5c5d786d497a7bd530d02afc4899a88d40d6bd09218b3ab07"
+    "bytes": 960760,
+    "sha256": "9333ca29bfb3979624e848833b079a8dca1d2816f6204e4e1b7a6910d3a1ae8a"
   },
   "motion": {
     "files": 136,
@@ -71,8 +71,8 @@
   },
   "templates": {
     "files": 36,
-    "bytes": 2601452,
-    "sha256": "750deba90e51328a708c2bca67fcaaece7f7187690403bd2595489aa5e6a1181"
+    "bytes": 2632519,
+    "sha256": "84441b15aebe06374e279f1f65db57893a49755fd61a71f535f56a1a8e16e1b4"
   },
   "thumbnails": {
     "files": 125,

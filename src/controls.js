@@ -22,9 +22,11 @@ import {
   finishes,
   cutName,
   dyeOptions,
+  garmentLayout,
   garmentName,
   materialTitle,
   activeMaterials,
+  surfaces,
   fabrics,
 } from "./wardrobe.js";
 import { shadingFor, presets, shaderChoices, ranges, shadowColors } from "./shading.js";
@@ -1151,7 +1153,10 @@ export function panel(root, tab, p, lib, parts, change, upload) {
         root.append(select);
       }
     }
-    const selected = stock && lib.pieces?.find((r) => r.id === p.wear?.[surface]);
+    const piece = stock && lib.pieces?.find((r) => r.id === p.wear?.[surface]);
+    const firstPanel = piece?.previousLayout &&
+      parts.garments.find((m) => m.fabric?.key === piece.id + ".0");
+    const selected = garmentLayout(p, piece, firstPanel?.originalIndex ?? firstPanel?.i);
     const print = selected && p.patterns?.[selected.id];
     if (selected && printCuts.includes(selected.id) && !p.textures[selected.zone.key])
       printPicker(selected.id);
@@ -1214,9 +1219,13 @@ export function panel(root, tab, p, lib, parts, change, upload) {
       panel(root, tab, p, lib, parts, change, upload);
     };
     if (fitted && selected?.dyes?.length) {
+      // A texture replacement can switch cuts before the worker returns its mesh.
+      const panels = selected.previousLayout ? surfaces(selected) : materials;
       const channels = dyeOptions(selected).map((d, i) => {
         const m = materials.find((x) => x.key === d.key);
-        return { ...m, ...d, color: prints[print]?.[i + 1] ?? d.color, label: t(d.label) };
+        const base = selected.zone && d.key.startsWith(selected.zone.key + ".")
+          ? p.tints[selected.zone.key] : undefined;
+        return { ...m, ...d, color: base ?? prints[print]?.[i + 1] ?? d.color, label: t(d.label) };
       });
       const targets = materials.filter((m) => m.slot === surface);
       if (channels.length > 1 && targets.length)
@@ -1232,18 +1241,13 @@ export function panel(root, tab, p, lib, parts, change, upload) {
         const strip = node("div", "dye-tabs");
         for (const m of channels.slice(0, 4)) {
           const button = node("button", "", m.label);
-          const base =
-            selected.zone && m.key.startsWith(selected.zone.key + ".")
-              ? p.tints[selected.zone.key]
-              : null;
           if (m.all) button.className = "dye-all";
           button.style.setProperty(
             "--sample",
-            p.tints[m.key] ?? p.tints[m.index] ?? base ?? m.color ?? "#888888",
+            p.tints[m.key] ?? p.tints[m.index] ?? m.color ?? "#888888",
           );
           button.setAttribute("aria-pressed", String(m === current));
-          button.title =
-            materials.find((x) => x.key === m.key)?.label ?? m.label;
+          button.title = panels.find((x) => x.key === m.key)?.label ?? m.label;
           button.onclick = () => chooseMaterial(m.key);
           strip.append(button);
         }
@@ -1299,7 +1303,7 @@ export function panel(root, tab, p, lib, parts, change, upload) {
         if (value) q.tints[i] = value;
         else delete q.tints[i];
       });
-    colorPicker("Fabric color", "Custom fabric hex color", tint, applyTint);
+    colorPicker("Fabric color", "Custom fabric hex color", tint, applyTint, current.color);
     if (current.all?.length > 1) return;
     const button = node(
       "button",

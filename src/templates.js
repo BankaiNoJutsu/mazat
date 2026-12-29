@@ -385,7 +385,7 @@ export const templates = [
         Shoes: "Shoes-011",
       },
       tints: {
-        "Tops-009.0": "#158b8d",
+        "Tops-009.0.primary": "#158b8d",
         "Bottoms-120.0": "#263356",
         "Shoes-011.0": "#da6832",
       },

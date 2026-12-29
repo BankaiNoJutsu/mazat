@@ -2,7 +2,7 @@ import { libraryUrl } from "../src/library-url.js";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { decode } from "fast-png";
+import { decode, encode } from "fast-png";
 import { animeSettings } from "../src/integration/loader.mjs";
 import recorded from "./compatibility.json" with { type: "json" };
 import saved from "./projects-v1.json" with { type: "json" };
@@ -10,14 +10,16 @@ import { readAvatar } from "../src/avatar.js";
 import { compose, imageAt } from "../src/compose.js";
 import { wardrobeCatalog, normalizeOutfit, fits } from "../src/wardrobe.js";
 import { bald, normalizeHair, hairStyle } from "../src/hair.js";
-import { clothes, styles } from "../src/pieces.js";
+import { clothes, styles, selectPiece } from "../src/pieces.js";
+import { setPrint } from "../src/patterns.js";
+import { detailedStarter } from "../src/catalog.js";
 import { traits } from "../src/traits.js";
 import { presets, shadingFor, ranges } from "../src/shading.js";
 import { templates, fromTemplate } from "../src/templates.js";
 import { buildLocks } from "../src/strands.js";
 import { listPieces, pieceArgs, labelFor } from "./pieces.mjs";
 import { findArgs, findAssets } from "./find.mjs";
-import { availableOptions } from "./create.mjs";
+import { availableOptions, renderCharacter } from "./create.mjs";
 import tags from "../src/asset-tags.json" with { type: "json" };
 
 const load = (file) => new Uint8Array(readFileSync("public/library/" + file));
@@ -46,6 +48,33 @@ test("the agent wardrobe walkthrough resolves fitted pieces, previews and finish
   assert((await listPieces({query: "t shirt"})).total > 0);
   assert((await listPieces({query: "missing-garment-xyz"})).hint);
   assert.throws(() => pieceArgs(["--offset", "-1"]));
+});
+
+test("agent exports honor the editor's fabric layout and pattern and keep legacy artwork", async () => {
+  const id = "Tops-128", key = id + ".3";
+  const p = detailedStarter("Yvette-Proto");
+  selectPiece(p, "Tops", id, rows);
+  selectPiece(p, "Bottoms", "Bottoms-Bloused", rows);
+  setPrint(p, p.wear.Bottoms, "arctic");
+  p.textures[key] = Buffer.from(encode({
+    width: 1, height: 1, data: Uint8Array.of(31, 90, 83, 255), channels: 4,
+  })).toString("base64");
+  async function check(input, expected) {
+    const { recipe, bytes } = await renderCharacter(JSON.parse(JSON.stringify(input)));
+    assert.deepEqual(recipe.patterns, p.patterns);
+    assert.equal(recipe.textureLayouts?.[id], expected);
+    const model = readAvatar(bytes);
+    const i = model.doc.materials.findIndex(m => m.extras?.mazatFabric?.key === key);
+    assert.ok(i >= 0);
+    assert.match(model.doc.materials[i].extras.mazatFabric.label, expected ? /Buttons$/ : /Tie$/);
+    assert.equal(decode(imageAt(model, i)).width, 1);
+  }
+  await check(p, 2);
+  await check({ wear: p.wear, patterns: p.patterns, textures: p.textures }, 2);
+  delete p.textureLayouts;
+  await check(p, undefined);
+  await assert.rejects(renderCharacter({ ...p, textureLayouts: { [id]: 9 } }), /textureLayouts/);
+  await assert.rejects(renderCharacter({ ...p, patterns: { [id]: "unknown" } }), /fabric pattern/);
 });
 
 test("a short agent search produces usable fields, previews and wardrobe keys", async () => {

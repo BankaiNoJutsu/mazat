@@ -160,11 +160,7 @@ async function catalog() {
       "To edit your own model, supply inputVrm with a VRM 1.0 file path instead of a starter. Set template to a template id and override individual fields. Set body to Female or Male for a plain starter. Plain starters default to AnimeDetailed (Anime) with AAA Anime shading. Templates keep their authored build. Use AnimeDetailed for makeup, detailed face designs and full cuts with motion. Use --find or MCP find_assets for compact matches. Set build to PS2 for faceted geometry and retro lighting. Set build to Chibi for compact proportions and mobile VRM export. All share the wardrobe. Use rig IDs for base and style (hair mesh). Choose clothing with wear and list_pieces. Use Onepiece for a dress or costume. Use a tone number from skinTones or fantasySkinTones, hair label, browColor (#RRGGBB or hair to follow hair color), eyeColor and lip hex and values from -100 to 100. For legacy controls use an iris name and brow number. tints maps material keys to hex. Use hat for headwear and hatColors to override primary, secondary and tertiary colors as #RRGGBB. Use optics with ach, highcut, covered or maritime. Set opticsRaised to true to stow. Choose comms for headset, earpiece or none. Use eyewear and covering separately, with optional eyewearColors and coveringColors as for hats. Set eyewearSide to left or right for patch, medical or monocle. Stow optics with eyewear or gas mask. Set paintStrength from 0 to 100 for camo or grime. With ears, earColors accepts primary (fur), secondary (inner ear) and tertiary (tuft) as #RRGGBB.",
   };
 }
-export async function createCharacter(input, stem = "avatar") {
-  if (!/^[A-Za-z0-9_-]{1,60}$/.test(stem))
-    throw Error(
-      "Output name must contain 1–60 letters, digits, underscores or hyphens.",
-    );
+export async function renderCharacter(input) {
   if (!input || typeof input !== "object" || Array.isArray(input))
     throw Error("Expected a JSON object.");
   const { body, template, inputVrm, ...options } = input;
@@ -238,6 +234,8 @@ export async function createCharacter(input, stem = "avatar") {
       key !== "shading" &&
       key !== "sculpt" &&
       key !== "detailed" &&
+      key !== "textureLayouts" &&
+      key !== "patterns" &&
       !Object.hasOwn(traits, key) &&
       key !== "earColors" &&
       key !== "hatColors" &&
@@ -294,18 +292,30 @@ export async function createCharacter(input, stem = "avatar") {
       );
     return cache.get(file);
   }
-  if (options.wear && !options.tints && !options.textures) {
+  // New briefs use today's panels, just like selecting a piece in the editor.
+  // An unmarked, versioned save may have artwork painted on the original cut.
+  const chooseLayout = !input.version && options.textureLayouts === undefined && recipe.base !== "import";
+  const chooseDyes = options.wear && !options.tints && !options.textures;
+  if (chooseDyes || (chooseLayout && (options.wear || options.textures))) {
     const rows = wardrobeCatalog(
       JSON.parse(new TextDecoder().decode(await load("pieces/index.json"))),
     );
-    recipe.tints = Object.assign(
-      {},
-      ...Object.values(recipe.wear).map((id) =>
-        defaultTints(rows.find((r) => r.id === id)),
-      ),
-    );
+    const selected = Object.values(recipe.wear).map((id) => rows.find((r) => r.id === id));
+    if (chooseDyes) recipe.tints = Object.assign({}, ...selected.map(defaultTints));
+    if (chooseLayout)
+      for (const row of selected)
+        if (row?.previousLayout) (recipe.textureLayouts ??= {})[row.id] = 2;
   }
   const bytes = await compose(recipe, lib, load);
+  return { recipe, bytes };
+}
+
+export async function createCharacter(input, stem = "avatar") {
+  if (!/^[A-Za-z0-9_-]{1,60}$/.test(stem))
+    throw Error(
+      "Output name must contain 1–60 letters, digits, underscores or hyphens.",
+    );
+  const { recipe, bytes } = await renderCharacter(input);
   const { doc } = readAvatar(bytes);
   const folder = path.join(root, "exports");
   await mkdir(folder, { recursive: true });
