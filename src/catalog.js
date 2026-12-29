@@ -215,6 +215,10 @@ export function validate(p, lib) {
     p.name.length > 90
   )
     throw Error("Choose a valid .avatar.json character project.");
+  if (p.textureLayouts !== undefined &&
+      (!p.textureLayouts || typeof p.textureLayouts !== "object" ||
+       Array.isArray(p.textureLayouts) || Object.values(p.textureLayouts).some(v => v !== 2)))
+    throw Error("Invalid project field: textureLayouts");
   if (p.patterns !== undefined) {
     if (!p.patterns || typeof p.patterns !== "object" || Array.isArray(p.patterns))
       throw Error("Invalid project field: patterns");

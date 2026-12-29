@@ -58,13 +58,22 @@ export function checkLibrary(directory) {
   for (const r of pieces) {
     const files = [
       r.zone?.file,
+      r.previousLayout?.zone?.file,
       r.shape?.file,
       r.cap,
       ...(r.mask ?? []),
       ...(r.layers ?? []),
     ];
-    for (const p of r.parts ?? [])
+    if (r.previousLayout && r.previousLayout.parts.length !== r.parts.length)
+      errors.push("Mismatched material count for " + r.id);
+    for (const p of [...(r.parts ?? []), ...(r.previousLayout?.parts ?? [])]) {
       files.push(p.map, p.Astrid.file, p.Rimor.file);
+      for (const mesh of [p.Astrid, p.Rimor])
+        for (const [start, end] of mesh.mounts ?? [])
+          if (!Number.isInteger(start) || !Number.isInteger(end) ||
+              start < 0 || start >= end || end > mesh.n)
+            errors.push("Invalid rigid mount in " + mesh.file);
+    }
     for (const file of files.filter(Boolean)) requireFile("pieces/" + file);
     if (!r.hidden) requireFile("pieces/" + r.id + ".webp");
   }

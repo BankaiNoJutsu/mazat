@@ -11,7 +11,7 @@ export function seatHarness(r, skin, parts, clothes) {
   if (!n) return;
   const scale = r.sex === "F" ? 1 : 7 / 6,
     mm = 1000 / scale;
-  const surf = shell(3);
+  const surf = shell(1.25);
   function add(g, tri) {
     const v = g.POSITION,
       a = new Float32Array(v.length);
@@ -80,5 +80,94 @@ export function seatHarness(r, skin, parts, clothes) {
     const move = Math.max(c.move - 1, sum / t) * smooth(-102, -15, z) * smooth(1240, 1160, y);
     p[k] *= 1 + move / r;
     p[k + 2] += ((move / mm) * (z + 18)) / r;
+  }
+  // The first pass follows the ribs. A second pass around the shoulder
+  // follows the turn towards the back without stretching the hard shell.
+  const mount = seatLoad(p, 3 * n, mm, surf);
+  for (let i = 0; i < parts.length; i++) {
+    if (parts[i].slot !== "AccessoryRoll") continue;
+    const roll = clothes[i].POSITION;
+    for (let j = 2; j < roll.length; j += 3) roll[j] += mount / mm;
+  }
+  shoulders(p, 3 * n, mm, surf, r.sex === "F");
+}
+
+// The back panel, buckles and optional bedroll share a single translation.
+// Preserve a small gap over the deepest point of the dressed upper back.
+function seatLoad(p, start, mm, surf) {
+  let gap = Infinity;
+  for (let j = start; j < p.length; j += 3) {
+    const x = p[j] * mm, y = p[j + 1] * mm, z = p[j + 2] * mm;
+    if (y < 943 || y > 1270 || Math.abs(x) > 123 || z < -165) continue;
+    const back = surf.aft[surf.index(x, y)];
+    if (Number.isFinite(back)) gap = Math.min(gap, back - z);
+  }
+  const shift = Number.isFinite(gap) ? clamp(gap - 4, -10, 11) : 0;
+  for (let j = 2; j < p.length; j += 3) {
+    p[j] += (shift / mm) * (j >= start ? 1 : smooth(-32, -109, p[j] * mm));
+  }
+  return shift;
+}
+
+function shoulders(p, end, mm, surf, female) {
+  // Rotate the measurement plane to YZ. Each strip runs up the chest,
+  // across the clavicle, and down the back. Use the inside edge for
+  // clearance and apply one offset to all layers in the cross section.
+  const pivotY = 1100, pivotZ = -17;
+  function depth(x, angle) {
+    const c = Math.cos(angle), s = Math.sin(angle);
+    for (let radius = 222; radius >= 28; radius -= surf.step) {
+      const z = radius * c + pivotZ, index = surf.index(x, radius * s + pivotY);
+      if (index >= 0 && z >= surf.aft[index] && z <= surf.fore[index]) return radius;
+    }
+    return 28;
+  }
+  const cells = new Map(), points = [];
+  for (let j = 0; j < end; j += 3) {
+    const y = p[j + 1] * mm, z = p[j + 2] * mm;
+    const waist = smooth(1006, 1094, y) * smooth(1238, 1136, y) * smooth(25, 139, z);
+    p[j] -= (Math.sign(p[j]) * waist * (female ? 13 : 4)) / mm;
+    if (z < -86 || y < 1010) continue;
+    const angle = Math.atan2(y - pivotY, z - pivotZ);
+    if (angle > 2.45 || angle < -0.91) continue;
+    const radius = Math.hypot(y - pivotY, z - pivotZ);
+    const a = Math.round(angle * 37), b = Math.round((Math.abs(p[j]) * mm) / 5);
+    const key = a * 512 + b;
+    let cell = cells.get(key);
+    if (!cell) {
+      cell = { a, b, depth: depth(5 * b, a / 37), inner: radius };
+      cells.set(key, cell);
+    }
+    cell.inner = Math.min(cell.inner, radius);
+    const t = smooth(-84, -22, z) * smooth(1018, 1090, y) *
+      smooth(-0.91, -0.45, angle) * smooth(2.39, 1.9, angle);
+    points.push({ j, angle, cell, t });
+  }
+  // Dilate the minimum clearance over seams, then blend adjacent
+  // columns. A nearby ridge may push a strap out, never pull it through.
+  for (const c of cells.values()) c.delta = clamp(c.depth + 3.2 - c.inner, -37, 12);
+  for (const [key, c] of cells) {
+    c.move = c.delta;
+    for (let i = -11; i <= 11; i++)
+      for (let j = -9; j <= 9; j++) {
+        const near = cells.get(key + i * 512 + j);
+        if (near) c.move = Math.max(c.move, near.delta - 0.22 * i * i - 0.417 * j * j);
+      }
+  }
+  for (const [key, c] of cells) {
+    let sum = 0, total = 0;
+    for (let i = -6; i <= 6; i++)
+      for (let j = -5; j <= 5; j++) {
+        const near = cells.get(key + i * 512 + j);
+        if (!near) continue;
+        const w = Math.exp(-0.088 * (i * i + j * j));
+        sum += w * near.move;
+        total += w;
+      }
+    c.offset = Math.max(sum / total, c.move - 2.55) / mm;
+  }
+  for (const { j, angle, cell, t } of points) {
+    p[j + 1] += Math.sin(angle) * cell.offset * t;
+    p[j + 2] += Math.cos(angle) * cell.offset * t;
   }
 }

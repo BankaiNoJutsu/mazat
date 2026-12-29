@@ -7,6 +7,7 @@ import { decode, encode } from "fast-png";
 import { markings } from "../src/markings.js";
 import {
   wardrobeCatalog,
+  setFabricTexture,
   cutName,
   normalizeOutfit,
   rackEntries,
@@ -29,6 +30,95 @@ const lib = JSON.parse(new TextDecoder().decode(await load("index.json")));
 const catalog = wardrobeCatalog(
   JSON.parse(new TextDecoder().decode(await load("pieces/index.json"))),
 );
+
+function fabricStreams(model, key) {
+  const q = model.doc.meshes.flatMap(m => m.primitives).find(q =>
+    model.doc.materials[q.material].extras?.mazatFabric?.key === key);
+  assert.ok(q, key);
+  return Object.fromEntries(Object.entries(q.attributes).map(([k, i]) => [k, stream(model, i)]));
+}
+
+test("fitted tee keeps each side of its sleeve seams together under animation", async () => {
+  const id = "Tops-Initial_1001";
+  for (const base of ["Yvette-Proto", "Rimor"]) {
+    const p = detailedStarter(base);
+    selectPiece(p, "Tops", id, catalog);
+    const model = readAvatar(await compose(p, lib, load));
+    const g = fabricStreams(model, id + ".0");
+    const positions = g.POSITION, seams = new Map();
+    const joined = [0, 0];
+    for (let k = 0; k < positions.length; k += 3) {
+      const x = Math.abs(positions[k]);
+      if (positions[k + 1] < 1.083 || x < 0.062 || x > 0.301) continue;
+      const key = Array.from(positions.subarray(k, k + 3), v => Math.round(v * 1e5)).join();
+      const j = (k / 3) * 4;
+      const bind = [...g.JOINTS_0.subarray(j, j + 4), ...g.WEIGHTS_0.subarray(j, j + 4)];
+      if (seams.has(key)) {
+        assert.deepEqual(bind, seams.get(key), base + ": " + key);
+        joined[Number(positions[k] > 0)]++;
+      } else seams.set(key, bind);
+    }
+    assert.ok(joined.every(n => n > 5), base);
+  }
+});
+
+test("the fitted blouse, tie knit and cardigan export round, individually bound buttons", async () => {
+  for (const [base, rig, id, part, count] of [
+    ["Yvette-Proto", "Astrid", "Tops-128", 3, 6],
+    ["Rimor", "Rimor", "Tops-135", 4, 5],
+    ["Yvette-Proto", "Astrid", "Tops-030", 0, 5],
+  ]) {
+    const p = detailedStarter(base);
+    p.detailed.preset = rig === "Astrid" ? "Hourglass" : "Muscular";
+    if (rig === "Astrid") p.detailed.values.bust = 700;
+    selectPiece(p, "Tops", id, catalog);
+    const model = readAvatar(await compose(p, lib, load));
+    const g = fabricStreams(model, id + "." + part);
+    const bounds = catalog.find(r => r.id === id).parts[part][rig].mounts;
+    assert.equal(bounds.length, count);
+    for (const [i, end] of bounds) {
+      const centre = new Vector3().fromArray(g.POSITION, i * 3);
+      const v = new Vector3();
+      const radii = [];
+      for (let j = i + 1; j < end; j++) {
+        if (j <= i + 16) radii.push(v.fromArray(g.POSITION, j * 3).distanceTo(centre));
+        for (const a of [g.JOINTS_0, g.WEIGHTS_0])
+          assert.deepEqual(a.subarray(j * 4, j * 4 + 4), a.subarray(i * 4, i * 4 + 4), id);
+      }
+      assert.ok(Math.min(...radii) > 0.002 && Math.max(...radii) - Math.min(...radii) < 0.0001, id);
+    }
+  }
+});
+
+test("custom artwork retains its UV layout across upgrades, replacement and re-selection", async () => {
+  const id = "Shoes-Initial_1001", key = id + ".0";
+  const row = catalog.find(r => r.id === id);
+  const png = Buffer.from(encode({
+    width: 1, height: 1, data: Uint8Array.of(31, 90, 83, 255), channels: 4,
+  })).toString("base64");
+  const p = detailedStarter("Yvette-Proto");
+  p.wear = { Shoes: id };
+  p.tints = {};
+  p.textures = { 23: png };
+  const check = async (part) => {
+    const saved = JSON.parse(JSON.stringify(p));
+    validate(saved, lib);
+    const model = readAvatar(await compose(saved, lib, load));
+    assert.equal(fabricStreams(model, key).POSITION.length, part.Astrid.n * 3);
+    const ix = model.doc.materials.findIndex(m => m.extras?.mazatFabric?.key === key);
+    assert.equal(decode(imageAt(model, ix)).width, 1);
+  };
+  setFabricTexture(p, key, 23, png, catalog);
+  assert.ok(!p.textures[23]);
+  await check(row.previousLayout.parts[0]);
+  delete p.textures[key];
+  setFabricTexture(p, key, 23, png, catalog);
+  await check(row.parts[0]);
+  selectPiece(p, "Shoes", "", catalog);
+  assert.ok(!p.textureLayouts[id] && !p.textures[key]);
+  selectPiece(p, "Shoes", id, catalog);
+  assert.equal(p.textureLayouts[id], 2);
+});
 
 test("pleated finishes and dye masks use the complete source UV rectangle", async () => {
   for (const id of ["Bottoms-106", "Bottoms-108"]) {

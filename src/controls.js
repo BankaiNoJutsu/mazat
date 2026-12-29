@@ -92,7 +92,7 @@ export function resetSection(p, initial, tab) {
     ],
     Hair: ["style", "hair", "locks"],
     Body: ["tone", "build", "preserveFullBody"],
-    Clothes: ["eyewear", "eyewearColors", "eyewearSide", "covering", "coveringColors", "hat", "hatColors", "optics", "opticsRaised", "comms", "earrings", "toenails", "outfit", "wear", "patterns", "textures", "tints"],
+    Clothes: ["eyewear", "eyewearColors", "eyewearSide", "covering", "coveringColors", "hat", "hatColors", "optics", "opticsRaised", "comms", "earrings", "toenails", "outfit", "wear", "patterns", "textures", "textureLayouts", "tints"],
   };
   for (const k of keys[tab])
     if (initial[k] === undefined) delete p[k];

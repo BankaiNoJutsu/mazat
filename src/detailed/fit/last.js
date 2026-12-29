@@ -45,7 +45,9 @@ export function plantar(r, kit, skin) {
 }
 
 export function gaiter(r, kit, part, p) {
-  if (kit.shoes !== "Shoes-Initial_1001" || part.slot !== "Shoes") return;
+  // The original slip-on was a full leg shell painted on the body atlas.
+  // The new shoe has its own shaped last. Only the old shell needs a tuck.
+  if (kit.shoes !== "Shoes-Initial_1001" || part.slot !== "Shoes" || p.length !== 5035 * 3) return;
   const F = r.sex === "F",
     h = F ? 1 : 1.166;
   for (let k = 0; k < p.length; k += 3) {

@@ -1,7 +1,7 @@
 import { libraryUrl } from "./library-url.js";
 import { version as appVersion } from "../package.json" with { type: "json" };
 import { normalizeHair } from "./hair.js";
-import { normalizeOutfit, wardrobeCatalog } from "./wardrobe.js";
+import { normalizeOutfit, setFabricTexture, wardrobeCatalog } from "./wardrobe.js";
 import {
   t,
   bindLabels,
@@ -642,14 +642,7 @@ function upload(i, index) {
       if (!recipe || targetSession !== session || outfit !== recipe.outfit)
         return;
       $("notice").hidden = true;
-      change((q) => {
-        if (index) {
-          delete q.textures[index];
-          delete q.tints[index];
-        }
-        q.textures[i] = png;
-        delete q.tints[i];
-      });
+      change((q) => setFabricTexture(q, i, index, png, lib.pieces));
     } catch {
       notify("Choose a valid PNG file.");
     }

@@ -743,6 +743,14 @@ export async function compose(p, lib, load, beforeSculpt, beforeDetailed) {
       if (source) changes.set(i, mangaMap(source, doc.materials[i].name || ""));
     }
   }
+  // Both the drape weights and the body sculpt need the same rigid ranges.
+  // This is assembly data only. Exported vertices have ordinary skin weights.
+  for (const row of fitted.garments ?? []) {
+    row.parts.forEach((part, i) => {
+      const mounts = part[rig]?.mounts;
+      if (mounts) (model.mounts ??= {})[row.id + "." + i] = mounts;
+    });
+  }
   const weld = p.build === "Chibi" ? neckSeam(model) : null;
   if (usesSculpt(p.build)) {
     const shared = { ...p.values };
@@ -753,13 +761,6 @@ export async function compose(p, lib, load, beforeSculpt, beforeDetailed) {
     }
     shape(model, shared);
     fitDrape(model, true);
-    // Assembly information stays on the editor model, outside the VRM.
-    for (const row of fitted.garments ?? []) {
-      row.parts.forEach((part, i) => {
-        const mounts = part[rig]?.mounts;
-        if (mounts) (model.mounts ??= {})[row.id + "." + i] = mounts;
-      });
-    }
     if (p.build === "Sculpt") beforeSculpt?.(model);
     sculpt(model, findModel(p.base).body, isDetailed ? { preset: "Athletic" } : p.sculpt);
     if (isDetailed) {

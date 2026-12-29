@@ -212,6 +212,30 @@ try {
       cam.bottom = center.y - w;
       cam.updateProjectionMatrix();
       r.render(scene, cam);
+      // Some cuts use only a small part of a transparent atlas. Find the
+      // visible garment in a first pass, then re-render at full resolution.
+      if (!portrait && !pair && !gloves && !layer) {
+        const gl = r.getContext(), edge = r.domElement.width;
+        const rgba = new Uint8Array(edge * edge * 4);
+        gl.readPixels(0, 0, edge, edge, gl.RGBA, gl.UNSIGNED_BYTE, rgba);
+        const ink = new T.Box2(), pixel = new T.Vector2();
+        for (let i = 0; i < edge * edge; i++)
+          if (rgba[i * 4 + 3] > 128)
+            ink.expandByPoint(pixel.set(i % edge, Math.floor(i / edge)));
+        const extent = ink.getSize(pixel);
+        const crop = 1.12 * (1 + Math.max(extent.x, extent.y)) / edge;
+        if (crop > 0 && crop < 0.96) {
+          const mid = ink.getCenter(pixel),
+            x = center.x + w * (2 * (mid.x + 0.5) / edge - 1),
+            y = center.y + w * (2 * (mid.y + 0.5) / edge - 1);
+          cam.left = x - w * crop;
+          cam.right = x + w * crop;
+          cam.top = y + w * crop;
+          cam.bottom = y - w * crop;
+          cam.updateProjectionMatrix();
+          r.render(scene, cam);
+        }
+      }
       const canvas = document.createElement("canvas");
       canvas.width = canvas.height = 320;
       const ctx = canvas.getContext("2d");

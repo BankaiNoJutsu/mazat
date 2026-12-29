@@ -11,6 +11,7 @@ import {
   cutName,
   materialKeys,
   surfaces,
+  usesOriginalCut,
 } from "./wardrobe.js";
 import { starterWear } from "./catalog.js";
 import { buildLocks } from "./strands.js";
@@ -142,8 +143,13 @@ export function selectPiece(p, slot, id, catalog = []) {
         }
       }
     }
-    if (id && id !== previous[slot])
-      Object.assign(p.tints, defaultTints(catalog.find((r) => r.id === id)));
+    for (const key of Object.keys(p.textureLayouts ?? {}))
+      if (!Object.values(set).includes(key)) delete p.textureLayouts[key];
+    if (id && id !== previous[slot]) {
+      const row = catalog.find((r) => r.id === id);
+      if (row?.previousLayout) (p.textureLayouts ??= {})[id] = 2;
+      Object.assign(p.tints, defaultTints(row));
+    }
   }
 }
 // A library update can change the vertex count without renaming the file.
@@ -381,6 +387,15 @@ export async function pieces(model, p, rig, load, fabricMap, color) {
   for (const row of rows)
     if (row.shape) await append(wig, mat, row.shape, true);
   const garments = rows.filter((row) => row.parts);
+  // Choose the cut once for the garment so panels still meet at seams.
+  let first = doc.materials.length;
+  for (const row of garments) {
+    if (usesOriginalCut(p, row, first)) {
+      Object.assign(row, row.previousLayout);
+      row.originalLayout = true;
+    }
+    first += row.parts.length;
+  }
   const tank = rig === "Rimor" && garments.find((r) => r.id === "InnerTop-003");
   if (tank) {
     tank.ribbed = await get("ribbed-tank.png").catch(() => null);
@@ -411,7 +426,7 @@ export async function pieces(model, p, rig, load, fabricMap, color) {
         }
         if (
           (row.family ?? row.id) === "Bottoms-Preset_F" ||
-          row.id === "Bottoms-131"
+          pencilShorts(row)
         )
           fabricInfo.cuffs = true;
         // The fitted sleeve can fold over at the armpit. Rendering the
@@ -941,11 +956,15 @@ function easeSleeve(pos, weights, joints, names, unit, fitted, shortTee) {
   }
 }
 
+// Only the original, painted plum skirt used two leg panels.
+function pencilShorts(row) {
+  return row.id === "Bottoms-131" && row.originalLayout;
+}
 function skirtPanel(row) {
   return (
     row.slot === "Bottoms" &&
     /skirt/i.test(cutName(row)) &&
-    row.id !== "Bottoms-131"
+    !pencilShorts(row)
   );
 }
 // Target the visible edge, including tops cropped on their texture atlas.
@@ -999,7 +1018,7 @@ function fitCut(source, row, unit, underCape) {
   const skirt = skirtPanel(row);
   const shorts =
     row.slot === "Bottoms" &&
-    (/short|cutoff/i.test(cutName(row)) || row.id === "Bottoms-131");
+    (/short|cutoff/i.test(cutName(row)) || pencilShorts(row));
   const belt = row.id === "Bottoms-d273f9f381ebe19d",
     poncho = row.id === "Outerwear-Initial_010";
   // Round the crown over the hair cap without moving the collar seam.
@@ -1078,12 +1097,12 @@ function fitCut(source, row, unit, underCape) {
         x +=
           (x - center) *
           (0.077 * volume +
-            (row.id === "Bottoms-131" ? 0.13 * fall(y, 0.62, 0.1) : 0)) *
+            (pencilShorts(row) ? 0.13 * fall(y, 0.62, 0.1) : 0)) *
           Math.min(1, Math.abs(x) / 0.028);
         z +=
           front *
           (volume * 0.012 +
-            (row.id === "Bottoms-131" ? 0.014 * fall(y, 0.62, 0.13) : 0));
+            (pencilShorts(row) ? 0.014 * fall(y, 0.62, 0.13) : 0));
       }
     }
     pos[i] = x * unit;

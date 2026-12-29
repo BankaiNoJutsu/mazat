@@ -305,6 +305,27 @@ export function materialKeys(row) {
 export function garmentName(row) {
   return names[row.id]?.[0] ?? row.label;
 }
+// A custom PNG is painted on a particular UV layout. Existing saves
+// predate the layout marker and can also use numeric material indices.
+export function usesOriginalCut(p, row, first) {
+  return row.previousLayout && p.textureLayouts?.[row.id] !== 2 &&
+    row.parts.some((_, i) => p.textures[row.id + "." + i] || p.textures[first + i]);
+}
+
+export function setFabricTexture(p, key, index, png, catalog) {
+  // Continue painting the current cut until all its old artwork is removed.
+  const [id, n] = String(key).split(".");
+  const row = catalog?.find((r) => r.id === id);
+  if (row?.previousLayout && /^\d+$/.test(n) && !usesOriginalCut(p, row, index - n))
+    (p.textureLayouts ??= {})[id] = 2;
+  if (index) {
+    delete p.textures[index];
+    delete p.tints[index];
+  }
+  p.textures[key] = png;
+  delete p.tints[key];
+}
+
 // Piece IDs and keys remain stable when the order of wear changes.
 export function surfaces(row) {
   const label = garmentName(row);
@@ -523,6 +544,12 @@ const finishesByCut = {
   AccessoryArm: { 1001: "Sand", 1002: "Lilac", 1003: "Denim" },
 };
 const palettes = {
+  // These prints already carry their palette. A whole-fabric starter tint
+  // would flatten the separate regions until the first manual color edit.
+  "Tops-Initial_1001": [],
+  "Tops-Initial_063": [],
+  "Onepiece-Initial_022": [],
+  "Outerwear-Initial_010": [],
   "Bottoms-a51cc1ab976aeefe": ["Sky", "Navy", "Ice"],
   "Bottoms-3fd6e094d679c1f4": ["Wine", "Rose", "Ivory", "Cream"],
   "Tops-140": ["Peony"],

@@ -1,3 +1,4 @@
+import { finishCut } from "./tailoring.js";
 import { seatHarness } from "./pack.js";
 import { conform, skirts } from "./binding.js";
 import { plantar, gaiter } from "./last.js";
@@ -213,6 +214,7 @@ export function adapt(r, kit, skin, clothes) {
       seatMantle(g, kit.hoodJoints, part.row.id === "Outerwear-Ghillie");
     part.geom ??= geometric(base, src.t);
     liftNormals(src.NORMAL, g.NORMAL, part.geom, geometric(p, src.t));
-    finishPoncho(part, g.NORMAL);
+    finishCut(r.sex, part.row.id, g);
+    finishPoncho(r.sex, part, g);
   }
 }

@@ -183,6 +183,14 @@ export function fitDrape(model, sculpted) {
         j,
       );
     }
+    // A button follows the cloth at its centre. Letting each edge pick up
+    // a different hip or spine influence stretches the disc during strides.
+    for (const [start, end] of model.mounts?.[info?.key] ?? []) {
+      for (let i = start + 1; i < end; i++) {
+        joints.copyWithin(4 * i, 4 * start, 4 * start + 4);
+        weights.copyWithin(4 * i, 4 * start, 4 * start + 4);
+      }
+    }
   }
 }
 
