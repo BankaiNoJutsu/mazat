@@ -1,5 +1,6 @@
 import { stream, syncBounds } from "../fit.js";
 import { cutName } from "../wardrobe.js";
+import { fitSkirts } from "../skirt-fit.js";
 import { adapt } from "./fit/fit.js";
 import { sculptor } from "./sculpt.js";
 import { buffers, rig } from "./rig.js";
@@ -136,6 +137,8 @@ export function fitBody(model, recipe, data, garments, wear) {
   for (const [key, id] of Object.entries(body.attributes)) if (skin[key]) replace(id, skin[key]);
   syncBounds(d.accessors[body.attributes.POSITION], skin.POSITION);
   commit();
+  // Use the fitted hip positions in the live refit and the saved model.
+  fitSkirts(model);
   d.asset.extras = { ...d.asset.extras, mazatBuild: "AnimeDetailed" };
 }
 

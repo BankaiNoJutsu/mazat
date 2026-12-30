@@ -108,12 +108,13 @@ export function conform(r, kit, skin, g, part) {
 // each thigh carries its side of the cloth, and the very outside of a full
 // skirt stays mainly on the pelvis. No new bones, drivers or pose scripts.
 export function skirts(r, kit, g, part) {
+  // Continuous skirts are bound to the finished rig by fitSkirts().
+  if (part.mat.extras?.mazatFabric?.skirt) return;
   const cloak = part.slot === "Outerwear" && /poncho/i.test(part.row.name);
   const robe =
     part.slot === part.row.slot &&
     ["Onepiece", "Bottoms", "Tops"].includes(part.slot) &&
-    (/dress|yukata|gown|robe|tunic|apron|skirt|academy uniform|coat|tailcoat/i.test(part.row.name) ||
-      part.mat.extras?.mazatFabric?.skirt);
+    /dress|yukata|gown|robe|tunic|apron|skirt|academy uniform|coat|tailcoat/i.test(part.row.name);
   if ((!cloak && !robe) || part.rigid?.length || part.src.POSITION.length === 5035 * 3) return;
   const w = g.WEIGHTS_0,
     j = g.JOINTS_0,

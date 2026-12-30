@@ -54,6 +54,7 @@ test("every supported translation has matching keys and placeholders", async () 
       "Color strength",
       "Hair shine",
       "Hair motion",
+      "Relaxed idle",
       ...Object.values(hairMotions),
       ...Object.values(cosmeticChoices).flatMap(Object.values),
       ...Object.values(looks).map((x) => x.name),

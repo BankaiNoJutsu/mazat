@@ -32,23 +32,27 @@ const armMotions = [
   ["studio-208", "Run", 3],
 ];
 
-export async function poses(arms = false) {
+export function poses(arms = false) {
+  return sampleMotions(arms ? armMotions : motions);
+}
+
+export async function sampleMotions(entries) {
   const clips = JSON.parse(
     new TextDecoder().decode(await load("motion/index.json")),
   );
   const result = [{ label: "Bind", rotations: {} }];
-  for (const [id, label, count] of arms ? armMotions : motions) {
+  for (const [id, label, samples, phase = 0] of entries) {
     const clip = clips.find((c) => c.id === id);
+    if (!clip) throw Error("Missing motion " + id);
     const data = new Float32Array((await load("motion/" + id + ".bin")).buffer);
     const stride = (clip.bones.length + Number(clip.offset)) * 4;
+    if (data.length !== clip.frames * stride) throw Error("Invalid motion " + id);
+    const count = samples ?? clip.frames;
     for (let i = 0; i < count; i++) {
-      const frame = Math.round((i * (clip.frames - 1)) / count);
+      const frame = samples == null ? i : Math.round(((i + phase) * (clip.frames - 1)) / count);
       const rotations = {};
       for (const [k, name] of clip.bones.entries())
-        rotations[name] = new Quaternion().fromArray(
-          data,
-          frame * stride + k * 4,
-        );
+        rotations[name] = new Quaternion().fromArray(data, frame * stride + k * 4);
       result.push({ label, id, frame, rotations });
     }
   }
@@ -57,7 +61,7 @@ export async function poses(arms = false) {
 
 // Normalized humanoid rotations applied about the exported joint centres.
 // Root motion cancels out in a view fixed to the pelvis.
-function matrices({ joints, binds, rolls = [], arms, ancestors }, rotations) {
+export function matrices({ joints, binds, rolls = [], arms, ancestors }, rotations) {
   const result = [];
   const identity = new Matrix4();
   const chains = [
@@ -138,7 +142,7 @@ function opacity(part) {
 
 // Intersect the two skinned triangle surfaces in 3D. A knee in front of
 // a shirt can be simple occlusion, so a depth comparison alone is misleading.
-function surface(part, hip, shoulder, torso) {
+export function surface(part, { hip, shoulder, torso, include }) {
   const { pos, tri, uv, indices, weights } = part;
   const visible = opacity(part);
   const vertices = new Map();
@@ -154,7 +158,9 @@ function surface(part, hip, shoulder, torso) {
   }
   for (let i = 0; i < tri.length; i += 3) {
     const ids = [tri[i], tri[i + 1], tri[i + 2]];
-    if (torso) {
+    if (include) {
+      if (!include(ids, pos)) continue;
+    } else if (torso) {
       if (!ids.some(k =>
         Math.abs(pos[3*k]) < 0.22 * hip &&
         pos[3*k+1] > hip * 0.94 && pos[3*k+1] < shoulder[13] + 0.03 * hip
@@ -186,6 +192,7 @@ function surface(part, hip, shoulder, torso) {
       continue;
     const corners = ids.map(vertex);
     faces.push({
+      ids,
       slot: part.slot,
       rest: corners.map((c) => c.rest),
       points: corners.map((c) => c.point),
@@ -263,6 +270,27 @@ function intersection(a, b, record) {
   return 0;
 }
 
+// Measure only the opaque part of each surface intersection, in mm.
+export function contactLength(upper, lower, record) {
+  const bins = new Map();
+  const band = (x) => Math.floor(x * 35);
+  for (const b of lower)
+    for (let i = band(b.box.min.x); i <= band(b.box.max.x); i++) {
+      if (!bins.has(i)) bins.set(i, []);
+      bins.get(i).push(b);
+    }
+  let length = 0;
+  for (const a of upper) {
+    const start = band(a.box.min.x);
+    for (let i = start; i <= band(a.box.max.x); i++) {
+      for (const b of bins.get(i) ?? [])
+        if ((i === start || i === band(b.box.min.x)) && a.box.intersectsBox(b.box))
+          length += intersection(a, b, record);
+    }
+  }
+  return Math.round(length * 1000);
+}
+
 export function sweep(model, frames, record) {
   const { parts, joints, binds } = model;
   const hip = new Matrix4().fromArray(binds, 16 * joints.leftUpperLeg).invert()
@@ -271,7 +299,7 @@ export function sweep(model, frames, record) {
     model.arms &&
     new Matrix4().fromArray(binds, 16 * joints.leftUpperArm).invert().elements;
   const layer = (slot) =>
-    parts.filter((p) => p.slot === slot).map((p) => surface(p, hip, shoulder, model.torso));
+    parts.filter((p) => p.slot === slot).map((p) => surface(p, { hip, shoulder, torso: model.torso }));
   const tops = layer("Tops"),
     bottoms = model.arms
       ? [...layer("Skin"), ...layer("InnerTop")]
@@ -280,28 +308,6 @@ export function sweep(model, frames, record) {
     throw Error("Missing top or underlying mesh");
   return frames.map(({ rotations }) => {
     const bones = matrices(model, rotations);
-    const lower = bottoms.flatMap((pose) => pose(bones));
-    const bins = new Map();
-    const band = (x) => Math.floor(x * 35);
-    for (const b of lower)
-      for (let i = band(b.box.min.x); i <= band(b.box.max.x); i++) {
-        if (!bins.has(i)) bins.set(i, []);
-        bins.get(i).push(b);
-      }
-    let length = 0;
-    for (const pose of tops) {
-      for (const a of pose(bones)) {
-        const start = band(a.box.min.x);
-        for (let i = start; i <= band(a.box.max.x); i++) {
-          for (const b of bins.get(i) ?? [])
-            if (
-              (i === start || i === band(b.box.min.x)) &&
-              a.box.intersectsBox(b.box)
-            )
-              length += intersection(a, b, record);
-        }
-      }
-    }
-    return Math.round(length * 1000);
+    return contactLength(tops.flatMap((p) => p(bones)), bottoms.flatMap((p) => p(bones)), record);
   });
 }

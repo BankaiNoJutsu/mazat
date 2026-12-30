@@ -2,6 +2,7 @@ import { libraryUrl } from "./library-url.js";
 import { t } from "./i18n.js";
 import { Quaternion } from "three";
 import { still } from "./motion.js";
+import { breathing, relaxedIdle, relaxLeg } from "./idle.js";
 const maleIdle = "studio-243"; // Change wait m
 const automatic = ["relaxed", "happy", "surprised", "sad", "angry"];
 const catalog = globalThis.document?.documentElement?.matches("[data-import-only]")
@@ -9,8 +10,7 @@ const catalog = globalThis.document?.documentElement?.matches("[data-import-only
   : fetch(libraryUrl("motion/index.json"))
       .then((r) => r.json())
       .catch(() => []);
-const q = new Quaternion(),
-  neutral = new Quaternion();
+const q = new Quaternion();
 export function playback() {
   let model,
     clip,
@@ -54,9 +54,10 @@ export function playback() {
   async function load(id) {
     const token = ++seq;
     selected = id;
-    const entry = (await catalog).find((x) => x.id === id);
+    const source = id === relaxedIdle ? breathing : id;
+    const entry = (await catalog).find((x) => x.id === source);
     if (token !== seq) return;
-    if (!entry) return id === maleIdle ? load("kawaii-idle-01") : undefined;
+    if (!entry) return id === maleIdle ? load(breathing) : undefined;
     try {
       const r = await fetch(libraryUrl("motion/" + entry.id + ".bin"));
       if (!r.ok) throw Error("Missing motion file");
@@ -67,7 +68,7 @@ export function playback() {
         entry.frames * (entry.bones.length + Number(entry.offset)) * 4
       )
         throw Error("Invalid motion");
-      clip = { ...entry, data };
+      clip = { ...entry, id, data };
       time = 0;
       bind();
       resetPose();
@@ -108,19 +109,18 @@ export function playback() {
       const a = Math.floor(f) * stride,
         b = Math.min(a + stride, clip.data.length - stride),
         u = f % 1;
+      const compactIdle = compact && (clip.id === breathing || clip.id === relaxedIdle);
       for (let i = 0; i < track.length; i++) {
         const joint = track[i];
         if (joint) {
           joint.quaternion
             .fromArray(clip.data, a + i * 4)
             .slerp(q.fromArray(clip.data, b + i * 4), u);
-          // The default crossed stance closes the gap between oversized shoes.
-          // Ease back to parallel legs and leave the sleeves a little clearance.
-          if (compact && clip.id === "kawaii-idle-01") {
-            const bone = clip.bones[i];
+          const bone = clip.bones[i];
+          if (clip.id === relaxedIdle || compactIdle) relaxLeg(bone, joint.quaternion);
+          // Chibi already used the relaxed legs to clear its oversized shoes.
+          if (compactIdle) {
             const side = bone.startsWith("left") ? 1 : -1;
-            if (/Leg$|Foot$|Toes$/.test(bone))
-              joint.quaternion.slerp(neutral, 0.67);
             if (bone.endsWith("UpperArm")) joint.rotation.z += side * 0.104;
             if (bone.endsWith("Hand")) joint.rotateX(-0.38);
           }
@@ -172,7 +172,7 @@ export function playback() {
     tPose = false;
     clip = null;
     resetPose();
-    load(body === "Male" ? maleIdle : "kawaii-idle-01");
+    load(body === "Male" ? maleIdle : relaxedIdle);
   }
   function panel(el, sync) {
     el.replaceChildren();
@@ -230,6 +230,8 @@ export function playback() {
                   : "Studio";
         return [x.id, name + (n > 1 ? " · " + n : ""), group];
       });
+      if (rows.some((x) => x.id === breathing))
+        motions.unshift([relaxedIdle, "Relaxed idle", "Idle"]);
       if (motions.length) select("Animation", motions, selected, load);
       const presets = (model?.expressionManager?.expressions || []).map((e) => [
         e.expressionName,

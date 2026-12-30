@@ -29,6 +29,7 @@ import { fitArmband, fitCuffs, fitWaist } from "./layers.js";
 import { fitSignatureGear } from "./signature-gear-fit.js";
 import { fitLimbGear } from "./limb-fit.js";
 import { shirtContact } from "./shirt-fit.js";
+import { fitSkirts } from "./skirt-fit.js";
 import { pieces, dress } from "./pieces.js";
 import { validate, findModel, naturalLip, skinFor } from "./catalog.js";
 
@@ -770,7 +771,11 @@ export async function compose(p, lib, load, beforeSculpt, beforeDetailed) {
     }
     shape(model, shared);
     fitDrape(model, true);
-    if (p.build === "Sculpt") beforeSculpt?.(model);
+    if (p.build === "Sculpt") {
+      // This legacy preview replays a fixed set of weights on every drag.
+      if (!imported) fitSkirts(model);
+      beforeSculpt?.(model);
+    }
     sculpt(model, findModel(p.base).body, isDetailed ? { preset: "Athletic" } : p.sculpt);
     if (isDetailed) {
       beforeDetailed?.(runtime.refitter(model, p, art, fitted.garments ?? [], lib, load, layer));
@@ -790,6 +795,8 @@ export async function compose(p, lib, load, beforeSculpt, beforeDetailed) {
     chibi(model, p.values);
     weld?.();
   }
+  if (!imported && !isDetailed && p.build !== "Sculpt")
+    fitSkirts(model, { reduced: p.build === "Chibi" || p.build === "PS2" });
   // Chibi uses the cap as a head landmark. Drop it only after reshaping.
   if (!imported && p.locks?.AllHair === bald) {
     const body = doc.meshes[doc.nodes.find((n) => n.name === "Body").mesh];

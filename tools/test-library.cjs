@@ -44,6 +44,17 @@ module.exports = async function testLibrary(page) {
       await ready();
       if (style !== "chibi")
         assert.equal(await page.locator(".physique[aria-pressed=true]").innerText(),"Athletic");
+      await page.click('[data-tab="Motion"]');
+      const motion = page.getByRole("combobox", { name: "Animation", exact: true });
+      const defaultIdle = body === 0 ? "relaxed-idle" : "studio-243";
+      assert.equal(await motion.inputValue(), defaultIdle);
+      assert.equal(await motion.locator('option[value="kawaii-idle-01"]').count(), 1);
+      if (style === "animedetailed" && body === 0) {
+        await motion.selectOption("kawaii-idle-01");
+        assert.equal(await motion.inputValue(), "kawaii-idle-01");
+        await page.click("#reset");
+        assert.equal(await motion.inputValue(), defaultIdle);
+      }
       if (style === "animedetailed") {
         await page.click('[data-tab="Shading"]');
         assert.deepEqual(await page.locator(".shade-card").allTextContents(), ["Toon", "Simple", "AAA Anime", "Manga"]);

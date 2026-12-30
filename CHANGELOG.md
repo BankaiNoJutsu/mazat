@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.4.1 — Skirt fit and relaxed idle
+
+- Fixed skirts and dresses bunching between the thighs during idle and walking. Re-export saved projects to apply the fix to existing characters.
+- Made Relaxed idle the default female preview. The original Breathing animation is still available in Motion.
+
 ## 1.4.0 — Anime update
 
 - Upgraded Anime with new body and face options, makeup, AAA Anime shading and 60 restyled hairstyles with motion.
