@@ -27,6 +27,8 @@ const out = "site/generated/";
 mkdirSync(out, { recursive: true });
 write(out + "fawn.svg", read("src/marks/fawn.svg"));
 write(out + "Harvest.webp", read("docs/media/marigold/Harvest.webp"));
+for (const image of ["cast.webp", "editor.jpg"])
+  cpSync("docs/media/" + image, out + "web/assets/" + image);
 
 write(
   out + "brands.json",

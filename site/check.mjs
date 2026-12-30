@@ -30,6 +30,10 @@ const recipe = JSON.parse(new TextDecoder().decode(pack["examples/sol.json"]));
 assert.ok(pack[recipe.inputVrm], "Offline example needs its source VRM");
 assert.doesNotMatch(new TextDecoder().decode(pack["dist/index.html"]), /data-import-only|data-stock|data-samples/);
 const movies = files.filter((name) => name.startsWith("assets/") && name.endsWith(".mp4"));
+for (const [page, image] of [["intro", "cast.webp"], ["start", "editor.jpg"]]) {
+  assert.ok(readFileSync(dir + "docs/" + page + "/index.html", "utf8").includes('src="./assets/' + image + '"'), page);
+  assert.ok(readFileSync(dir + "assets/" + image).equals(readFileSync("docs/media/" + image)), image);
+}
 for (const image of readdirSync("site/guide-art").filter(name => name.endsWith(".webp"))) {
   const key = "assets/" + image.slice(0, -5) + "-";
   const output = files.find(name => name.startsWith(key) && name.endsWith(".webp"));

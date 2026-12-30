@@ -10,7 +10,7 @@ const urls = [];
 const details = {
   intro: ["Mazat Documentation", "Learn how to prepare a rigged VRM character for games, animation and storyboards with Mazat's visual editor and agent tools."],
   start: ["Getting Started with Mazat", "Run Mazat in a browser or on Windows and macOS. Choose a template, build a character or open your own VRM 1.0 file."],
-  edit: ["Edit a VRM Character", "Try visual examples of hair, body types, clothing, paired accessories and shading. Learn which edits carry over to VRM."],
+  edit: ["Edit a VRM Character", "Compare makeup, hair, body types, clothing, paired accessories and shading on Mazat characters. Learn which edits carry over to VRM."],
   export: ["Export a VRM 1.0 Character", "Save an editable project, export a rigged VRM with embedded textures and check your avatar in a game engine."],
   optimize: ["Optimize VRM Models for Games", "Review texture size, geometry, materials and rigging when preparing a VRM character for real-time rendering."],
   agents: ["Edit Characters with AI Agents", "Find templates and fitted accessories, create editable characters and verify VRM exports with an agent, MCP or the command line."],

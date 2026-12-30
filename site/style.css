@@ -772,6 +772,18 @@ aside a:hover {
   font-size: 14px;
 }
 #doc b { color: #fff8eb; }
+#doc .guide-photo { margin: 22px 0; }
+#doc .guide-photo img { height: auto; border-radius: 16px; }
+#doc .guide-photo figcaption {
+  display: grid;
+  grid-template-columns: 1fr 3fr 1fr;
+  margin-top: 10px;
+  text-align: center;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+#doc .guide-photo b { display: block; }
 #doc :is(ol, ul) { padding-left: 24px; }
 #doc li::marker { color: var(--gold); }
 #doc .agent-prompt {
@@ -863,9 +875,9 @@ aside a:hover {
   border-color: var(--gold);
   box-shadow: inset 0 0 0 1px var(--gold);
 }
-[data-example] .cuts { grid-template-columns: repeat(3, minmax(0,1fr)); }
-[data-example] :is(.expressions,.sides) { grid-template-columns: repeat(2, minmax(0,1fr)); }
-[data-example] .sides button { min-height: 42px; }
+[data-example] :is(.cuts,.projects) { grid-template-columns: repeat(3, minmax(0,1fr)); }
+[data-example] :is(.expressions,.sides,.looks) { grid-template-columns: repeat(2, minmax(0,1fr)); }
+[data-example] :is(.sides,.looks,.projects) button { min-height: 42px; }
 [data-example] figcaption > output { min-height: 3em; font-size: 14px; line-height: 1.5; }
 [data-example] .colors { grid-template-columns: repeat(6, minmax(0,1fr)); }
 [data-example] .colors button { padding: 3px; }
@@ -895,6 +907,11 @@ aside a:hover {
 @container (max-width: 560px) {
   [data-example] figcaption, [data-example] .example-render { grid-column: 1 / -1; }
   [data-example] .example-render { height: min(77cqi, 300px); }
+  [data-example="shade"] .example-render {
+    height: 84cqi;
+    object-fit: cover;
+    object-position: center top;
+  }
   [data-example] .cuts img { height: 68px; object-fit: contain; }
   [data-example] .shapes img { height: 110px; object-fit: contain; }
   [data-example] button { font-size: 12px; }

@@ -11,6 +11,14 @@ export const guides = {
   intro: [
     "Introduction",
     `<p>Mazat is a free editor for rigged, anime style 3D characters. It’s built for quick prototypes in game and media productions. Pick a template or start from scratch. Change the look, then try the exported VRM model in a 3D scene.</p>
+ <figure class="guide-photo">
+   <a href="./assets/cast.webp" aria-label="View the character lineup at full size"><img src="./assets/cast.webp" width="2080" height="800" alt="Momo waves beside Zephyr, Rei salutes in her Solar racing jersey, and Lumi and Nox stand on the right."></a>
+   <figcaption>
+     <span><b>Chibi</b> Momo</span>
+     <span><b>Anime</b> Zephyr, <a href="#docs/agents">Rei</a> and Lumi</span>
+     <span><b>PS2</b> Nox</span>
+   </figcaption>
+ </figure>
  <h3>What Mazat is best for</h3>
  <p>Choose <b>Chibi</b> for mobile games and cartoon proportions, <b>Anime</b> for detailed faces, hair and shading or <b>PS2</b> for a retro 3D look. Start from one of 12 templates, combine fitted pieces and check the silhouette in motion. An <a href="#docs/agents">agent</a> can use the same library to make variations from your saved project.</p>
  <h3>When to use another tool</h3>
@@ -22,8 +30,11 @@ export const guides = {
  <button class="btn gold" data-get>Download Mazat</button>
  <h3>1. Start the desktop editor</h3><p>Extract the ZIP into a writable folder. On Windows, double-click <b>Start Studio.cmd</b>. On macOS, open Terminal in the extracted folder and run</p>${code("python3 launch.py")}
  <p>Keep the terminal open while you work. If a browser tab doesn’t open, visit <a href="http://127.0.0.1:46127/" target="_blank" rel="noopener">127.0.0.1:46127</a>. Press Ctrl+C in the terminal to stop the local server.</p>
- <h3>2. Open a character</h3><p>Select Mika under <b>Templates</b>. Try a new cut in <b>Hair</b> or switch tops in <b>Clothes</b>. Use <b>Open character</b> with your <code>.avatar.json</code> to resume editing. An exported VRM reopens as a model with limited controls.</p>
- <h3>3. Save your first change</h3><p>Choose <b>Shading → AAA Anime</b> and adjust the outline. Save an editable project, then select <b>Export VRM</b>. You can try the exported model in Canopy Walk using the file button.</p><button data-play class="btn">Play demo</button>`,
+ <h3>2. Open a character</h3><p>Choose Akane under <b>Templates</b>. Select <b>Face</b> below the preview to frame her face, then open <b>Shading → AAA Anime</b>. Try changing <b>Outline thickness</b> and watch the edges of her braids.</p>
+ <figure class="guide-photo">
+   <a href="./assets/editor.jpg" aria-label="View the editor screenshot at full size"><img src="./assets/editor.jpg" width="2880" height="1728" loading="lazy" alt="Akane in the Face view with AAA Anime selected and Outline thickness at 100%."></a>
+ </figure>
+ <h3>3. Save your first change</h3><p>Choose <b>Save</b> to keep an editable project, then select <b>Export VRM</b>. You can try the exported model in Canopy Walk using the file button. To resume editing, use <b>Open character</b> with your <code>.avatar.json</code>. An exported VRM reopens with limited controls.</p><button data-play class="btn">Play demo</button>`,
   ],
   edit: [
     "Editing a model",
@@ -32,6 +43,7 @@ export const guides = {
 
     <h3>Customize the face</h3>
     <p>In <b>Anime</b>, choose <b>Face → Features</b> to mix eye shapes, irises, brows and mouths. Select <b>Base</b> under Eye shape for the original eyes. Choose an iris before tinting it, since changing the design restores its palette. Use <b>Match hair</b> to keep brows in sync. Start with a look in <b>Face → Makeup</b>, then adjust the lashes, eyeshadow, cheeks or lips.</p>
+    <figure data-example="look"></figure>
     <h3>Change the hair</h3>
     <p>In Anime, open <b>Hair → Styles</b> and choose one of 60 complete cuts or <b>Bald</b>. Pick a <b>Hair color</b>, then try the same shade on two cuts. Turn the head to check the fringe and ears.</p>
     <figure data-example="hair"></figure>
@@ -44,13 +56,13 @@ export const guides = {
     <p>In Anime, open <b>Blend presets</b> to mix two shapes, then refine individual sliders. Check sleeves and waistbands from the side. The female Anime body has a separate <b>Secondary motion</b> switch.</p>
 
     <h3>Compare shader styles</h3>
-    <p>Open <b>Shading</b> and switch presets under the same light. Watch the shadow under the bangs, the highlights on the hair and the line around the jaw.</p>
+    <p>Open <b>Shading</b> and switch presets under the same light. Compare the highlights in Zephyr’s hair, the outline of his jaw and the shadows on his jacket.</p>
     <figure data-example="shade"></figure>
     <p><b>Toon</b> gives flat color. <b>Simple</b> gives crisp cel shading. <b>AAA Anime</b> is the default for Anime, with warmer skin, shaped cheek shadows, hair highlights and a cool rim light. <b>Manga</b> uses black and white with heavier outlines. The PS2 style has its own shading controls.</p>
     <p>Adjust <b>Cel threshold</b> to move the shadow boundary. Double-click a slider to reset it. On an imported character, choose <b>Restore imported materials</b> to return to the original look.</p>
 
     <h3>Dress and recolor</h3>
-    <p>Under <b>Clothes</b>, choose <b>Tops</b> and <b>Bottoms</b> separately, or use <b>Outfits</b> for a one-piece look. The first tile, <b>None</b>, clears that slot.</p>
+    <p>Under <b>Clothes</b>, choose <b>Tops</b> and <b>Bottoms</b> separately, or use <b>Outfits</b> for a one-piece look. The first tile, <b>None</b>, clears that slot. Try changing the fabric on Rei’s Solar racing jersey while keeping the black trim.</p>
     <figure data-example="cloth"></figure>
     <p>A count on a tile indicates alternate finishes. Choose a finish, then a material or dye area and a <b>Fabric color</b>. Use <b>All</b> where available to tint the entire garment. For your own artwork, choose <b>Apply PNG texture</b> on a panel. Use <b>Restore original texture</b> to remove it. For an imported VRM, select a material by name and check which part changes.</p>
 
@@ -133,8 +145,11 @@ Report before and after counts, file sizes, output paths, comparison renders and
  <p>Keep the editable <code>.avatar.json</code> alongside the exported <code>.vrm</code>. Give your agent the project file when you want to make a change.</p>
  ${code("Use my saved project. Change only the hoodie fabric to red, keep the trim and everything else the same, and export a new copy.")}
  <h3>Run a local example</h3>
- <p>For local agent tools, install Node.js 22.12+ and run these commands in the extracted desktop folder. The visual editor itself does not need Node. The first lookup lists all 12 starters. The next search finds fitted items. The last two commands export the mixed pair from the <a href="#docs/edit">editing guide</a> and Rei with mismatched accessories.</p>
- ${code('npm ci --omit=dev\nnode tools/create.mjs --list templateIndex\nnode tools/create.mjs --find "watch" "bell sleeves" --body Female\nnode tools/create.mjs examples/anime.json ember\nnode tools/create.mjs examples/asymmetric.json rei')}
+ <p>For local agent tools, install Node.js 22.12+ and run these commands in the extracted desktop folder. The visual editor itself does not need Node. The first lookup lists all 12 starters. The next search finds fitted items.</p>
+ ${code('npm ci --omit=dev\nnode tools/create.mjs --list templateIndex\nnode tools/create.mjs --find "watch" "bell sleeves" --body Female')}
+ <p>Preview the three examples below, then run the command for the character you want to try.</p>
+ <figure data-example="example"></figure>
+ ${code('node tools/create.mjs examples/anime.json ember\nnode tools/create.mjs examples/anime-detailed.json lina\nnode tools/create.mjs examples/asymmetric.json rei')}
  <p>Each export writes a project and a VRM to a fresh folder under <code>exports/</code>. Open the project in Mazat to keep editing. For <a href="#docs/engines">engine integration</a>, compare a render with the kit reference and test movement in the destination.</p>
  <h3>Connect over MCP</h3><p>In a trusted MCP client, configure a local stdio server with command <code>node</code> and the absolute path to <code>tools/mcp.js</code> as its argument. Start with <code>AGENTS.md</code> and <code>find_assets</code>. For extra options use <code>avatar_options</code> or <code>list_pieces</code>. Export with <code>create_avatar</code>. For an existing VRM use <code>inspect_avatar</code> first. Review file access and data sharing before using private models.</p>`,
   ],

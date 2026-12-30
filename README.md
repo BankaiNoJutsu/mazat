@@ -4,11 +4,9 @@ Create a rigged Chibi, Anime or PS2 character for a game or animation. Try a dif
 
 **[Launch the editor](https://mazat.maravilla.fun/studio/)** · [Download for Windows and macOS](https://github.com/maravillalabs/mazat/releases/latest/download/Mazat.zip) · [Play the demo](https://mazat.maravilla.fun/#play) · [Read the guides](https://mazat.maravilla.fun/docs/intro/)
 
-[![Lumi in the Mazat editor with hairstyle previews and hair color swatches](docs/media/editor.jpg)](https://mazat.maravilla.fun/studio/)
+[![Momo waves beside Zephyr, Rei salutes in her Solar racing jersey, and Lumi and Nox stand on the right](docs/media/cast.webp)](https://mazat.maravilla.fun/studio/)
 
-## Launch trailer
-
-https://github.com/user-attachments/assets/0e4baf39-dd09-4fde-a6f9-b5fcadf5feb3
+*Momo (Chibi) · Zephyr, [Rei](examples/asymmetric.json) and Lumi (Anime) · Nox (PS2)*
 
 ## Try it in two minutes
 
@@ -17,7 +15,13 @@ https://github.com/user-attachments/assets/0e4baf39-dd09-4fde-a6f9-b5fcadf5feb3
 3. Use **Save** to keep an editable `.avatar.json` project. Choose **Export VRM** to take a rigged character into your engine.
 4. Open [Canopy Walk](https://mazat.maravilla.fun/#play) (DEMO) and choose **+ VRM** to try your export in a 3D scene.
 
+[![Akane in the editor with AAA Anime selected and the shading controls open](docs/media/editor.jpg)](https://mazat.maravilla.fun/studio/)
+
 Recent characters stay in your browser. Use **Open character** with the saved project to keep your editable layers, dyes and motion settings. A self-contained VRM 1.0 reopens with controls limited by its rig and materials. Projects can embed a copy of your model, so check the file before sharing it.
+
+## Launch trailer
+
+https://github.com/user-attachments/assets/0e4baf39-dd09-4fde-a6f9-b5fcadf5feb3
 
 ## Run the desktop download
 

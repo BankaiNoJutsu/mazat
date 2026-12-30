@@ -1,5 +1,5 @@
-// Rendered from the editor's template projects with the same camera and
-// light for every choice in a group. Only the selected WebPs are requested.
+// Renders of the editor templates and examples/ recipes. Camera and light
+// stay fixed within each comparison. Load the selected view on demand.
 const renders = import.meta.glob("./guide-art/*.webp", {
   eager: true, import: "default", query: "?url",
 });
@@ -10,8 +10,18 @@ function renderUrl(key) {
 }
 
 const examples = {
+  look: {
+    path: "Face → Makeup",
+    subject: "Lumi",
+    groups: [{
+      label: "Makeup looks", type: "looks",
+      options: ["Base", "Peach tea", "Rose petal", "Plum smoke", "Soft umber", "After dark"],
+      initial: 2,
+    }],
+  },
   hair: {
     path: "Hair",
+    subject: "Mika",
     groups: [
       { label: "Styles", type: "cuts", options: ["Wavy bob", "Twin braids", "Double buns"] },
       { label: "Hair color", type: "colors", options: ["Medium Brown", "Pink", "Light Blue"], colors: ["#8e6144", "#ffa3db", "#d2e7ff"] },
@@ -19,14 +29,17 @@ const examples = {
   },
   body: {
     path: "Body → Anime",
+    subject: "Dahlia",
     groups: [{ label: "Physique", type: "shapes", options: ["Slim", "Athletic", "Curvy", "Hourglass"], initial: 1 }],
   },
   shade: {
     path: "Shading",
+    subject: "Zephyr",
     groups: [{ label: "Preset", type: "orbs", options: ["Toon", "Simple", "AAA Anime", "Manga"], initial: 2 }],
   },
   cloth: {
     path: "Clothes → Tops",
+    subject: "Rei in the Solar racing jersey",
     groups: [{
       label: "Fabric color", type: "colors",
       options: ["Poppy", "Honey", "Teal", "Cobalt", "Iris", "Ivory"],
@@ -45,7 +58,17 @@ const examples = {
   },
   face: {
     path: "Motion",
+    subject: "Akane",
     groups: [{ label: "Expression", type: "expressions", options: ["Neutral", "Blink", "Happy", "Surprised", "Aa"] }],
+  },
+  example: {
+    path: "Example projects",
+    groups: [{ label: "Character", type: "projects", options: ["Ember", "Lina", "Rei"], initial: 2 }],
+    captions: {
+      Ember: "anime.json · Ember wears a bow and a Sunwing ornament.",
+      Lina: "anime-detailed.json · Lina has long brown hair and peach eyeshadow.",
+      Rei: "asymmetric.json · Rei wears a watch on her right wrist and a bell sleeve on her left.",
+    },
   },
 };
 const cuts = { "Wavy bob": 230, "Twin braids": 234, "Double buns": 235 };
@@ -68,7 +91,7 @@ function option(group, label, index) {
 export function mountExamples(article) {
   for (const figure of article.querySelectorAll("[data-example]")) {
     const id = figure.dataset.example;
-    const { path, groups, captions } = examples[id];
+    const { path, groups, captions, subject } = examples[id];
     const values = groups.map(group => group.options[group.initial ?? 0]);
     const preview = document.createElement("img");
     preview.loading = "lazy";
@@ -81,7 +104,7 @@ export function mountExamples(article) {
     function update() {
       const key = id === "hair" ? cuts[values[0]] + "-" + values[1] : values[0];
       preview.src = renderUrl(id + "-" + key);
-      preview.alt = captions?.[values[0]] ?? path + " preview, " + values.join(", ");
+      preview.alt = captions?.[values[0]] ?? [subject, path, ...values].join(", ");
       if (note) note.textContent = preview.alt;
     }
     groups.forEach((group, i) => {
