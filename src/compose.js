@@ -832,7 +832,7 @@ export async function compose(p, lib, load, beforeSculpt, beforeDetailed) {
   }
   const packed = packAvatar(doc, chunks, length, portrait);
   const result = changes.size ? replaceTextures(packed, changes) : packed;
-  if (isDetailed) return runtime.compact(result);
+  if (isDetailed) return runtime.compact(result, p.detailed);
   if (p.build === "PS2") return ps2Avatar(result, p, imageAt);
   return p.build === "Chibi" ? mobileAvatar(result) : result;
 }

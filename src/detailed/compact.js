@@ -1,3 +1,4 @@
+import { fitProportions } from "./proportions.js";
 import { readAvatar, packAvatar } from "../avatar.js";
 import { stream, syncBounds } from "../fit.js";
 
@@ -30,8 +31,9 @@ export function finishSkin(model, updateBounds = true) {
 
 // Prune superseded surfaces and wardrobe atlases after fitting. Retain the
 // original material slots so custom PNGs and tints still address the same IDs.
-export function compact(input) {
-  const { doc: d, binary } = readAvatar(input);
+export function compact(input, settings) {
+  const model = readAvatar(input);
+  const { doc: d, binary } = model;
   const allowed = [
     "VRMC_springBone",
     "VRMC_vrm",
@@ -106,7 +108,10 @@ export function compact(input) {
         ref(sp, "output");
       }
   });
-  finishSkin({ doc: d, binary });
+  // Body light and hair maps use the original rig's landmarks. Adjust the
+  // fitted rig after those bakes, before computing final accessor bounds.
+  fitProportions(model, settings);
+  finishSkin(model);
   subset("bufferViews", (ref) => {
     for (const a of d.accessors) {
       ref(a, "bufferView");

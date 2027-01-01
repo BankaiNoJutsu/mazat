@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { existsSync, readFileSync } from "node:fs";
+import { Matrix4, Quaternion, Vector3 } from "three";
 import { decode } from "fast-png";
 import { compose, imageAt } from "../src/compose.js";
 import { readAvatar, detailedHairReport } from "../src/avatar.js";
 import { stream } from "../src/fit.js";
+import { bindMatrices } from "../src/sculpt.js";
 import { normalizeHair } from "../src/hair.js";
 import { loadGuide } from "../src/detailed/hair/guide.js";
 import { applyTacticalPreset, tacticalTemplates } from "../src/appearance.js";
@@ -108,6 +110,8 @@ test("Tactical presets copy one tab and leave skin, motion and other tabs editab
   assert.deepEqual(p.detailed.values, v.detailed.values);
   assert.equal(p.detailed.preset, "Hourglass");
   assert.equal(p.detailed.silhouette, v.detailed.silhouette);
+  assert.equal(p.detailed.proportions, v.detailed.proportions);
+  assert.equal(p.detailed.anatomy, v.detailed.anatomy);
   assert.deepEqual(p.values, original.values);
   assert.deepEqual(p.wear, original.wear);
   applyTacticalPreset(p, "Face", "vesper");
@@ -349,14 +353,14 @@ function assertFreeLengths(model) {
 }
 
 test("Tactical detail controls are opt-in on old projects and bounded", () => {
-  for (const key of ["silhouette", "faceSculpt", "strands", "studioLight", "illustration"]) {
+  for (const key of ["proportions", "anatomy", "silhouette", "faceSculpt", "strands", "studioLight", "illustration"]) {
     assert.equal(detailedSettings("Female", {})[key], 0);
     for (const bad of [-1, 0.5, 101, NaN, "50"])
       assert.throws(() => detailedSettings("Female", { [key]: bad }), /Invalid Anime detail/);
     for (const t of tacticalTemplates) assert.ok(fromTemplate(t.id).detailed[key] > 0);
   }
   const legacy = fromTemplate("mika");
-  for (const key of ["silhouette", "faceSculpt", "strands", "studioLight", "illustration"]) delete legacy.detailed[key];
+  for (const key of ["proportions", "anatomy", "silhouette", "faceSculpt", "strands", "studioLight", "illustration"]) delete legacy.detailed[key];
   assert.equal(matchingTemplate(legacy), "mika");
   const p = fromTemplate("iona");
   assert.equal(shadingFor(p).illustration, p.detailed.illustration);
@@ -403,6 +407,77 @@ test("Illustration changes the paint and light response without changing the ani
       if (oldImage.channels === 4)
         for (let k = 3; k < oldImage.data.length; k += 4)
           if (oldImage.data[k] !== newImage.data[k]) assert.fail(role + " changed coverage");
+    }
+  }
+});
+
+test("Figure proportions move the fitted body, joints and face together while keeping the feet planted", async () => {
+  const p = fromTemplate("vesper");
+  let refit;
+  const full = await exportModel(p, f => { refit = f; });
+  const preview = (detailed) => refit({ settings: detailed, ...p.values });
+  // A length edit needs a full reload because the face and the whole rig
+  // move. Local anatomy edits can still use the wardrobe fitting preview.
+  assert.equal(await preview({ ...p.detailed, proportions: 0 }), undefined);
+  const settings = { ...p.detailed, anatomy: 0 };
+  const { patch } = await preview(settings);
+  const smooth = await exportModel({ ...p, detailed: settings });
+  const old = await exportModel({ ...p, detailed: { ...settings, proportions: 0 } });
+  const parts = (m, name) => m.doc.meshes[m.doc.nodes.find(n => n.name === name && n.mesh != null).mesh].primitives;
+  const body = full.doc.nodes.find(n => n.name === "Body" && n.mesh != null).mesh;
+  const changed = new Set();
+  for (const [i, q] of parts(full, "Body").entries()) {
+    const a = stream(full, q.attributes.POSITION);
+    const b = stream(smooth, parts(smooth, "Body")[i].attributes.POSITION);
+    assert.deepEqual(patch.geometry[body][i].attributes.position, b);
+    const mat = full.doc.materials[q.material];
+    if (a.some((v, k) => Math.abs(v - b[k]) > 0.001))
+      changed.add(mat.extras?.mazatFabric?.slot ?? mat.name);
+  }
+  assert.ok(changed.has("Tops") && changed.has("Bottoms"));
+  const bone = (m, name) => m.doc.extensions.VRMC_vrm.humanoid.humanBones[name].node;
+  // Use the authored node hierarchy for the rest pose. The legacy rig's
+  // stored inverse binds differ from those coordinates by a few microns.
+  function worldPose({ doc }) {
+    const world = [];
+    function visit(id, parent) {
+      const n = doc.nodes[id];
+      const m = new Matrix4().compose(new Vector3(...(n.translation ?? [0, 0, 0])),
+        new Quaternion(...(n.rotation ?? [0, 0, 0, 1])), new Vector3(...(n.scale ?? [1, 1, 1])));
+      world[id] = m.premultiply(parent);
+      for (const child of n.children ?? []) visit(child, m);
+    }
+    for (const root of doc.scenes[doc.scene ?? 0].nodes) visit(root, new Matrix4());
+    return world;
+  }
+  const world = worldPose(full), baseline = worldPose(old);
+  const rest = (m, name) => new Vector3().setFromMatrixPosition((m === full ? world : baseline)[bone(m, name)]);
+  for (const side of ["left", "right"]) {
+    const was = k => rest(old, side + k);
+    const now = k => rest(full, side + k);
+    assert.ok(now("Foot").distanceTo(was("Foot")) < 1e-5);
+    assert.ok(now("LowerLeg").y > was("LowerLeg").y + 0.05);
+    assert.ok(now("UpperLeg").y > was("UpperLeg").y + 0.11);
+    assert.ok(Math.abs(now("Hand").x) > Math.abs(was("Hand").x) + 0.1);
+  }
+  const head = rest(full, "head"), original = rest(old, "head");
+  const ratio = 1 - 0.09 * settings.proportions / 100;
+  const face = m => surface(m, "F", "Feline", new Map());
+  const a = face(full), b = face(old);
+  for (const key of ["Fcl_EYE_Close", "Fcl_MTH_A"]) {
+    for (let i = 0; i < a.pos.length; i++) {
+      const k = i % 3;
+      const end = a.pos[i] + a.targets[key][i] - head.getComponent(k);
+      const was = b.pos[i] + b.targets[key][i] - original.getComponent(k);
+      if (Math.abs(end - was * ratio) > 0.00001) assert.fail("Expression endpoint drift in " + key);
+    }
+  }
+  const identity = new Matrix4();
+  for (const skin of full.doc.skins) {
+    const matrices = bindMatrices(full, skin);
+    for (const [i, joint] of skin.joints.entries()) {
+      const check = new Matrix4().fromArray(matrices, 16 * i).premultiply(world[joint]);
+      assert.ok(check.elements.every((v, j) => Math.abs(v - identity.elements[j]) < 1e-5));
     }
   }
 });

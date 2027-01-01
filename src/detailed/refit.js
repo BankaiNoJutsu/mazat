@@ -1,3 +1,4 @@
+import { fitProportions } from "./proportions.js";
 import { finishSkin } from "./compact.js";
 import { fitHeadpiece } from "../signature-head-fit.js";
 import { fitBody } from "./body.js";
@@ -18,13 +19,14 @@ export function refitter(model, recipe, art, garments, lib, load, { hat, hood })
       values: { ...recipe.values, hairLength, hairVolume },
       detailed: detailedSettings(sex === "F" ? "Female" : "Male", settings),
     };
-    if (["motion", "hairMotion", "strands", "faceSculpt", "studioLight", "illustration"].some(
+    if (["proportions", "motion", "hairMotion", "strands", "faceSculpt", "studioLight", "illustration"].some(
       key => p.detailed[key] !== recipe.detailed[key],
     )) return;
     const work = structuredClone(source);
     fitBody(work, p.detailed, art, garments, p.wear);
     await install(work, p, lib, load, { hat, hood });
     if (p.headpiece && p.headpiece !== "none") fitHeadpiece(work, p);
+    fitProportions(work, p.detailed);
     finishSkin(work, false);
     const { doc: d } = work;
     const geometry = {},

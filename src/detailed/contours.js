@@ -29,6 +29,66 @@ export function contourBody(p, strength) {
   }
 }
 
+// Define the body under the outfit before the wardrobe samples the skin.
+// Work in millimetres on the female starter, with the limbs in a T-pose.
+export function sculptAnatomy(p, amount) {
+  const gain = amount / 1000;
+  for (let i = 0; i < p.length; i += 3) {
+    const side = Math.sign(p[i]), x = Math.abs(p[i]) * 1000;
+    const y = p[i + 1] * 1000, z = p[i + 2] * 1000;
+    if (y < 115 || y > 1300) continue;
+    let dx = 0, dy = 0, dz = 0;
+    if (y < 945) {
+      // Offset the two calf heads and carry a shallow shin ridge into
+      // the patella. The lower leg narrows again above the ankle.
+      const lateral = Math.tanh((x - 91) / 29);
+      const gastrocnemius = bell(y - 366 + 19 * lateral, 72);
+      const knee = bell(y - 501, 42);
+      const quad = bell(y - 660 - 43 * lateral, 103);
+      const front = ease(-35, 44, z), rear = ease(5, -74, z);
+      dx += lateral * (3.5 * gastrocnemius - 2.2 * bell(y - 220, 65) - 2.7 * knee);
+      dx += 7 * quad * ease(70, 144, x) - 3 * bell(y - 557, 43) * bell(x - 48, 30);
+      dz += front * (5.1 * knee * bell(x - 89, 25) + 3.3 * bell(y - 338, 108) * bell(x - 85, 17) +
+        6.5 * quad * bell(x - 95, 53));
+      dz += rear * (4 * knee - 5.2 * gastrocnemius - 5 * quad);
+    }
+    if (y > 670 && x < 244) {
+      // A higher iliac crest and a tilted pelvis lead into the lower back.
+      // Limit changes near the inner thigh so the stance remains usable.
+      const sidewall = ease(55, 145, x);
+      const front = ease(-4, 73, z), back = ease(17, -67, z);
+      const seat = bell(y - 826, 76) * bell(x - 87, 68);
+      dx += sidewall * (11 * bell(y - 886, 62) + 5.5 * bell(y - 767, 79));
+      dy += back * 6 * seat;
+      dz += back * (7 * bell(y - 974, 75) - 12 * seat - 3 * bell(y - 1104, 74));
+      const trunk = ease(156, 108, x) * ease(1190, 1130, y);
+      const ribs = bell(y - 1064, 62);
+      dx += trunk * ease(0, 86, x) * (6.3 * ribs + 3.4 * bell(y - 999, 66));
+      const abdomen = bell(y - 966, 91);
+      dz += trunk * front * (3.6 * abdomen * bell(x - 30, 23) - 1.8 * abdomen * bell(x, 8) -
+        3.4 * bell(y - 1058 + 0.34 * x, 21) + 4.6 * bell(y - 907, 57));
+      // Collarbone ridge, suprasternal notch, and shoulder blades.
+      const clavicle = bell(y - 1221 - 0.22 * x, 9) * bell(x - 64, 55);
+      dz += front * (3.2 * clavicle - 2.8 * bell(y - 1227, 16) * bell(x, 21));
+      dz -= back * 4 * bell(y - 1185, 52) * bell(x - 81, 54);
+    }
+    if (x > 85 && y > 1120) {
+      // Round the deltoid into the upper arm. Keep the wrist, fingers and
+      // shoulder attachment clear of the extra forearm and triceps volume.
+      const arm = ease(85, 139, x) * ease(1120, 1180, y);
+      const delt = bell(x - 148, 45);
+      const forearm = bell(x - 375, 53);
+      const triceps = bell(x - 230, 52);
+      dy += arm * (7.6 * delt + Math.tanh((y - 1232) / 22) * (3.5 * forearm + 4.4 * triceps));
+      dz += arm * Math.tanh((z + 25) / 23) * (4.7 * delt + 2.5 * forearm + 3.3 * triceps);
+    }
+    const w = gain * ease(115, 180, y) * ease(1300, 1272, y);
+    p[i] += side * w * dx;
+    p[i + 1] += w * dy;
+    p[i + 2] += w * dz;
+  }
+}
+
 // Evaluate all parts of the face in one continuous field. In particular
 // the inside of the eyelid and the iris must move with the cheek surface.
 function portrait(x, y, z, amount) {

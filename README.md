@@ -6,7 +6,7 @@ Create a rigged Chibi, Anime or PS2 character for a game or animation. Try a dif
 
 ![Vesper, Kestrel and Iona](docs/media/tactical.webp)
 
-Run `npm ci` and `npm run build` in this checkout, then open **Start Studio.cmd** on Windows or **Start Studio.command** on macOS. Choose Vesper, Kestrel or Iona from Templates. To mix their looks on a female Anime character, open [Tactical presets](docs/anime-detailed.md#tactical-presets) under Body, Face, Hair or Clothes. Adjust the silhouette in **Body**, sculpt the face under **Face → Features**, and tune **Strand detail** in Hair. **Shading → AAA Anime → Illustration** adds inked eyes, broken hair highlights and painted skin shadows. Lower it to bring back more of the **Studio shading** reflections. Both Anime rigs also have a tintable Vector iris.
+Run `npm ci` and `npm run build` in this checkout, then open **Start Studio.cmd** on Windows or **Start Studio.command** on macOS. Choose Vesper, Kestrel or Iona from Templates. To mix their looks on a female Anime character, open [Tactical presets](docs/anime-detailed.md#tactical-presets) under Body, Face, Hair or Clothes. In **Body**, use **Figure proportions** to lengthen the limbs and torso and reduce head size. Adjust the shoulders, pelvis and leg muscles with **Anatomy detail**. Sculpt the face under **Face → Features**, and tune **Strand detail** in Hair. **Shading → AAA Anime → Illustration** adds inked eyes, broken hair highlights and painted skin shadows. Lower it to bring back more of the **Studio shading** reflections. Both Anime rigs also have a tintable Vector iris.
 
 ## Upstream Mazat
 

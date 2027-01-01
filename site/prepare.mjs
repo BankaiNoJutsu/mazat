@@ -108,6 +108,7 @@ for (const path of [
     "catalog",
     "cel",
     "chibi",
+    "retarget",
     "compose",
     "dyes",
     "equipment",

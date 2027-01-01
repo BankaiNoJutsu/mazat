@@ -595,6 +595,7 @@ function change(apply, control = null) {
     recipe.build === detailed &&
     (control === "detailed.blend" ||
       control === "detailed.silhouette" ||
+      control === "detailed.anatomy" ||
       (control?.startsWith("detailed.body.") && control !== "detailed.body.tone") ||
       control === "hairLength" ||
       control === "hairVolume");

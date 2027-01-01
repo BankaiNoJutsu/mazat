@@ -86,7 +86,7 @@ export function fitBody(model, recipe, data, garments, wear) {
     { p: skin.POSITION, n: skin.NORMAL, w: skin.WEIGHTS_0, j: skin.JOINTS_0, bones: b.bones },
     b.basis,
   );
-  const offsets = tool.shape(values, recipe.silhouette);
+  const offsets = tool.shape(values, recipe.silhouette, recipe.anatomy);
   const { replace, commit } = buffers(model);
   const parts = [],
     clothes = [],

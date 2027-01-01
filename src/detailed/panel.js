@@ -6,7 +6,7 @@ import { hairColors } from "../hair.js";
 import { t } from "../i18n.js";
 
 const sectionFields = {
-  Body: ["values", "preset", "motion", "skinColor", "silhouette"],
+  Body: ["values", "preset", "motion", "skinColor", "silhouette", "proportions", "anatomy"],
   Face: [...Object.keys(designs), "makeup", "faceSculpt"],
   Hair: ["hairMotion", "tips", "reach", "saturation", "shine", "fringe", "strands"],
   Shading: ["studioLight", "illustration"],
@@ -164,7 +164,11 @@ export function detailedPanel({ root, node, p, stock, change, lib, libraryUrl, o
   function physique() {
     const all = detailGroups[body];
     const thumb = (name) => "models/animedetailed-" + body + "-" + name + ".webp";
-    if (r.sex === "F") detail("silhouette", "Body contour");
+    if (r.sex === "F") {
+      detail("proportions", "Figure proportions");
+      detail("anatomy", "Anatomy detail");
+      detail("silhouette", "Body contour");
+    }
     heading("Physique");
     const grid = node("div", "physique-grid");
     const active = Object.keys(all).find((name) =>
