@@ -2,10 +2,27 @@
 
 Use **New character → Anime** for the detailed model with **AAA Anime** shading. The recipe build ID is `AnimeDetailed`. Under **Face → Features → Eye shape**, select **Base** for the original shape. Saved Anime Classic (`Sculpt`) characters retain their original geometry and modular hair. To try Anime on a Classic character, switch in **Body → Style** and save a separate copy. Check your wardrobe and hair before saving. See [paired accessories and headwear](accessories.md) for fit, sides and eyewear.
 
+## Tactical presets
+
+Start with **Vesper**, **Kestrel** or **Iona** in Templates. All three use AAA Anime shading and automatic hair motion. On any female Anime project, open **Tactical presets** at the top of a tab to borrow one part of a look.
+
+- **Body** copies the physique and its slider adjustments. Your skin color and motion settings stay in place.
+- **Face** copies the features, makeup and facial sliders. **Vector** is also available as an individual iris on both Anime rigs.
+- **Hair** copies the cut, colors, length, volume and highlights. Your hair motion setting stays in place.
+- **Clothes** replaces the entire outfit, including its gear, dyes and garment textures. Use **Undo** to recover the previous outfit.
+
+For example, open Iona, choose Kestrel under **Body → Tactical presets** and Vesper under **Face → Tactical presets**. Save a separate project to keep the combination. Check the collar and shoulders in motion after mixing different looks.
+
+The CLI and MCP accept the template IDs `vesper`, `kestrel` and `iona`. To export a variation, save the following recipe as `scout.json` and run `node tools/create.mjs scout.json scout`.
+
+```json
+{ "template": "kestrel", "name": "Scout", "detailed": { "iris": "vector" }, "eyeColor": "#42c6db" }
+```
+
 ## Editing
 
 - Both new starters open in Athletic. Female also offers Slim, Curvy and Hourglass. Male also offers Slim, Muscular and Heavyweight. Named templates can open with other physiques. Choose a physique, move individual sliders, or open **Blend presets**. The blend saves absolute slider values so the result survives reopening. A–H are visual landmarks on a continuous slider. They are not clothing measurements.
-- Choose an eye shape, iris, brow and mouth independently. In addition to Base, Anime has six eye shapes, twelve iris designs, twelve brows and eleven mouths. **Base** restores that feature's original controls. Set `"eye": "base"` inside `detailed` for the original eye shape. Selecting a new iris restores its own palette. A subsequent color choice tints that design.
+- Choose an eye shape, iris, brow and mouth independently. In addition to Base, Anime has six eye shapes, thirteen iris designs, twelve brows and eleven mouths. **Base** restores that feature's original controls. Set `"eye": "base"` inside `detailed` for the original eye shape. Selecting a new iris restores its own palette. A subsequent color choice tints that design.
 - Open **Face → Makeup** and start with a look, or edit **Lashes**, **Eyes**, **Cheeks** and **Lips** individually. A look fills those controls and the lip color. Choosing **Base** under **Looks** clears those changes. Skin color, facial features and **Face paint** stay independent.
 - Choose a human or fantasy skin tone under **Body** or **Makeup → Looks**. Use the color chip or enter a six-digit hex value to override it on the face and body together. Select a swatch or the **Base** button beside the hex field to go back to a palette tone.
 - Choose one of 60 complete cuts or Bald under **Hair → Styles**. Move **Color strength** from Natural toward Classic for a more vivid palette. Select a second color under **Dyed tips** and adjust **Color reach**. **Fringe shadow** is available with Simple and AAA Anime shading.

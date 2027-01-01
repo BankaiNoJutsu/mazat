@@ -11,6 +11,9 @@ const templatePhysiques = {
   mika: "Slim",
   elio: "Athletic",
   akane: "Curvy",
+  vesper: "Hourglass",
+  kestrel: "Athletic",
+  iona: "Curvy",
   ren: "Slim",
   lumi: "Slim",
   ciel: "Muscular",
@@ -129,6 +132,174 @@ export const templates = [
         waist: -20,
         hips: 18,
       },
+    },
+  },
+  {
+    id: "vesper",
+    collection: "tactical",
+    name: "Vesper",
+    background: "#b95a70",
+    rigPreset: "starter-female",
+    recipe: {
+      build: detailed,
+      shading: { preset: "AAA Anime" },
+      detailed: {
+        ...detailedDefaults("Female", templatePhysiques.vesper),
+        values: { bust: 525, lift: 21, waist: -56, hips: 69, seat: 67, thighs: 68, frame: 22 },
+        eye: "feline", iris: "vector", brow: "glide", mouth: "quiet",
+        makeup: {
+          ...looks.dusk.makeup, shadowColor: "#ad415d", lashColor: "#312036",
+          shadowStrength: 66, mark: "eye", finish: "gloss", lipStrength: 67,
+        },
+        tips: "Cool Red", reach: 0.32, saturation: 27, shine: 132, fringe: 85,
+      },
+      base: "Yvette-Proto",
+      tone: 5,
+      lip: "#b03556",
+      hair: "White",
+      locks: { AllHair: "AllHair-246" },
+      hat: "service",
+      hatColors: { primary: "#36263a", secondary: "#1f1c2a", tertiary: "#ffbc78" },
+      comms: "earpiece",
+      wear: {
+        InnerBottom: "InnerBottom-001",
+        InnerTop: "InnerTop-002",
+        Tops: "Tops-153c3ae7055ec2e0",
+        Bottoms: "Bottoms-148",
+        Socks: "Socks-004",
+        Shoes: "Shoes-131",
+        AccessoryArm: "AccessoryArm-Combat",
+        AccessoryLeg: "AccessoryLeg-Relay",
+        AccessoryWaist: "AccessoryWaist-Switchback",
+        AccessoryCharm: "AccessoryCharm-Token",
+        AccessoryNeck: "AccessoryNeck-Tags",
+      },
+      sides: { AccessoryLeg: "right", AccessoryCharm: "left", Socks: "left" },
+      tints: {
+        "Tops-153c3ae7055ec2e0.0.primary": "#b22243",
+        "Tops-153c3ae7055ec2e0.0.secondary": "#342434",
+        "Tops-153c3ae7055ec2e0.0.tertiary": "#f2b36a",
+        "Bottoms-148.0.primary": "#252332",
+        "AccessoryArm-Combat.0.primary": "#292638",
+        "AccessoryArm-Combat.0.secondary": "#472332",
+        "AccessoryArm-Combat.0.tertiary": "#ffae58",
+        "AccessoryLeg-Relay.0.secondary": "#f24a50",
+        "AccessoryWaist-Switchback.0.secondary": "#ee444d",
+        "Shoes-131.1.secondary": "#8f3444",
+      },
+      values: { eyeSize: 20, tilt: 16, browHeight: -11, jaw: -28, chin: 12, hairVolume: 26, hairLength: 25 },
+    },
+  },
+  {
+    id: "kestrel",
+    collection: "tactical",
+    name: "Kestrel",
+    background: "#da884c",
+    rigPreset: "starter-female",
+    recipe: {
+      build: detailed,
+      shading: { preset: "AAA Anime" },
+      detailed: {
+        ...detailedDefaults("Female", templatePhysiques.kestrel),
+        values: { bust: 380, waist: -38, hips: 47, seat: 65, thighs: 61, frame: 32, delts: 31 },
+        eye: "sharp", iris: "lagoon", brow: "saber", mouth: "slant",
+        makeup: {
+          ...looks.umber.makeup, lashes: "tapered", liner: "wing", shadow: "sunset",
+          shadowStrength: 60, finish: "gloss", lipStrength: 53,
+        },
+        tips: "Bright Yellow", reach: 0.41, saturation: 48, shine: 125, fringe: 90,
+      },
+      base: "Yvette-Proto",
+      tone: 24,
+      lip: "#b64f40",
+      hair: "Orange",
+      locks: { AllHair: "AllHair-ronin" },
+      eyeColor: "#19baba",
+      comms: "headset",
+      wear: {
+        InnerBottom: "InnerBottom-001",
+        InnerTop: "InnerTop-005",
+        Onepiece: "Onepiece-109",
+        Shoes: "Shoes-Duty",
+        AccessoryShoulder: "AccessoryShoulder-Aegis",
+        AccessoryArm: "AccessoryArm-Combat",
+        AccessoryWaist: "AccessoryWaist-Battle",
+        AccessoryLeg: "AccessoryLeg-Drop",
+        AccessoryBand: "AccessoryBand-Beacon",
+      },
+      sides: { AccessoryShoulder: "left", AccessoryBand: "right", AccessoryLeg: "right" },
+      tints: {
+        "Onepiece-109.0.primary": "#232639",
+        "Onepiece-109.0.secondary": "#47556d",
+        "Onepiece-109.1": "#505664",
+        "AccessoryShoulder-Aegis.0.primary": "#df7028",
+        "AccessoryShoulder-Aegis.0.tertiary": "#ff8c29",
+        "AccessoryArm-Combat.0.primary": "#282e3b",
+        "AccessoryArm-Combat.0.secondary": "#525a69",
+        "AccessoryArm-Combat.0.tertiary": "#ff9336",
+        "AccessoryWaist-Battle.0.primary": "#414351",
+        "AccessoryWaist-Battle.0.secondary": "#2c2e39",
+        "AccessoryWaist-Battle.0.tertiary": "#f28f43",
+        "AccessoryLeg-Drop.0.tertiary": "#ff9138",
+      },
+      values: { eyeSize: 14, tilt: 13, browAngle: 24, jaw: -12, chin: 15, hairLength: 21, hairVolume: 29 },
+    },
+  },
+  {
+    id: "iona",
+    collection: "tactical",
+    name: "Iona",
+    background: "#64b7c1",
+    rigPreset: "starter-female",
+    recipe: {
+      build: detailed,
+      shading: { preset: "AAA Anime" },
+      detailed: {
+        ...detailedDefaults("Female", templatePhysiques.iona),
+        values: { bust: 366, waist: -43, hips: 74, seat: 69, thighs: 73, frame: 12, tone: 80 },
+        eye: "almond", iris: "binary", brow: "willow", mouth: "bow",
+        makeup: {
+          ...looks.petal.makeup, lashes: "wisp", shadowColor: "#8e578c",
+          blush: "bridge", blushStrength: 37, mark: "none", finish: "stain",
+        },
+        tips: "Aqua", reach: 0.68, saturation: 25, shine: 140, fringe: 83,
+      },
+      base: "Yvette-Proto",
+      tone: 11,
+      lip: "#cc3965",
+      hair: "Royal Blue",
+      locks: { AllHair: "AllHair-248" },
+      headpiece: "workshopGoggles",
+      headpieceColors: { primary: "#272439", secondary: "#bcd2df", tertiary: "#35ded5" },
+      comms: "earpiece",
+      wear: {
+        InnerBottom: "InnerBottom-001",
+        InnerTop: "InnerTop-005",
+        Tops: "Tops-147",
+        Bottoms: "Bottoms-141",
+        Shoes: "Shoes-140",
+        AccessoryArm: "AccessoryArm-Velocity",
+        AccessoryBand: "AccessoryBand-Beacon",
+        AccessoryCharm: "AccessoryCharm-Token",
+      },
+      sides: { AccessoryBand: "left", AccessoryCharm: "right" },
+      tints: {
+        "Tops-147.0": "#312d4c",
+        "Tops-147.1": "#e2f8ff",
+        "Tops-147.2": "#36cac5",
+        "Bottoms-141.0": "#36334d",
+        "Bottoms-141.1": "#273253",
+        "Bottoms-141.2": "#39cfc3",
+        "Bottoms-141.3": "#23304c",
+        "Shoes-140.0.primary": "#e2ecf5",
+        "Shoes-140.0.secondary": "#2e314e",
+        "Shoes-140.0.tertiary": "#2bcbc9",
+        "AccessoryArm-Velocity.0.primary": "#32304b",
+        "AccessoryArm-Velocity.0.secondary": "#3aded7",
+        "AccessoryBand-Beacon.0.secondary": "#35c7c4",
+        "AccessoryCharm-Token.0.primary": "#2dd2c9",
+      },
+      values: { eyeSize: 18, spacing: -5, tilt: 10, jaw: -23, chin: 6, hairVolume: 24, hairLength: 13 },
     },
   },
   {
@@ -477,7 +648,7 @@ export function fromTemplate(id) {
   return {
     ...project(item.recipe.base),
     ...structuredClone(item.recipe),
-    rigPreset: id,
+    rigPreset: item.rigPreset ?? id,
     sculpt: { preset: templatePhysiques[id], values },
     name: item.name,
   };
@@ -485,11 +656,12 @@ export function fromTemplate(id) {
 
 export function matchingTemplate(p) {
   if (!p.locks?.AllHair || Object.keys(p.textures).length) return;
-  const item = templates.find(
-    (t) => t.recipe.locks.AllHair === p.locks.AllHair,
-  );
-  if (!item) return;
-  const reference = fromTemplate(item.id);
-  reference.name = p.name;
-  return JSON.stringify(p) === JSON.stringify(reference) ? item.id : undefined;
+  // Different templates can share a cut. Only an exact match gets a portrait.
+  const saved = JSON.stringify(p);
+  for (const item of templates) {
+    if (item.recipe.locks.AllHair !== p.locks.AllHair) continue;
+    const reference = fromTemplate(item.id);
+    reference.name = p.name;
+    if (saved === JSON.stringify(reference)) return item.id;
+  }
 }

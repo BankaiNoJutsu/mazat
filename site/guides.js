@@ -20,7 +20,7 @@ export const guides = {
    </figcaption>
  </figure>
  <h3>What Mazat is best for</h3>
- <p>Choose <b>Chibi</b> for mobile games and cartoon proportions, <b>Anime</b> for detailed faces, hair and shading or <b>PS2</b> for a retro 3D look. Start from one of 12 templates, combine fitted pieces and check the silhouette in motion. An <a href="#docs/agents">agent</a> can use the same library to make variations from your saved project.</p>
+ <p>Choose <b>Chibi</b> for mobile games and cartoon proportions, <b>Anime</b> for detailed faces, hair and shading or <b>PS2</b> for a retro 3D look. Start from one of 15 templates, combine fitted pieces and check the silhouette in motion. An <a href="#docs/agents">agent</a> can use the same library to make variations from your saved project.</p>
  <h3>When to use another tool</h3>
  <p>For photorealistic humans, we recommend <a href="https://www.metahuman.com/">Epic’s MetaHuman</a>. For custom sculpting or rigging, export a copy to <a href="#docs/blender">Blender</a>. Keep the original Mazat project for wardrobe and body changes. To add reusable pieces to the library, <a href="https://github.com/maravillalabs/mazat/blob/main/docs/wardrobe-authoring.md">follow the authoring guide</a>.</p>`,
   ],
@@ -145,7 +145,7 @@ Report before and after counts, file sizes, output paths, comparison renders and
  <p>Keep the editable <code>.avatar.json</code> alongside the exported <code>.vrm</code>. Give your agent the project file when you want to make a change.</p>
  ${code("Use my saved project. Change only the hoodie fabric to red, keep the trim and everything else the same, and export a new copy.")}
  <h3>Run a local example</h3>
- <p>For local agent tools, install Node.js 22.12+ and run these commands in the extracted desktop folder. The visual editor itself does not need Node. The first lookup lists all 12 starters. The next search finds fitted items.</p>
+ <p>For local agent tools, install Node.js 22.12+ and run these commands in the extracted desktop folder. The visual editor itself does not need Node. The first lookup lists all 15 templates. The next search finds fitted items.</p>
  ${code('npm ci --omit=dev\nnode tools/create.mjs --list templateIndex\nnode tools/create.mjs --find "watch" "bell sleeves" --body Female')}
  <p>Preview the three examples below, then run the command for the character you want to try.</p>
  <figure data-example="example"></figure>

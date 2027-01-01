@@ -7,7 +7,9 @@ import { readAvatar, detailedHairReport } from "../src/avatar.js";
 import { stream } from "../src/fit.js";
 import { normalizeHair } from "../src/hair.js";
 import { loadGuide } from "../src/detailed/hair/guide.js";
-import { fromTemplate, templates } from "../src/templates.js";
+import { applyTacticalPreset, tacticalTemplates } from "../src/appearance.js";
+import { irises, paintEye } from "../src/detailed/face/iris.js";
+import { fromTemplate, matchingTemplate, templates } from "../src/templates.js";
 import { exportShader, shaderChoices, shadingFor } from "../src/shading.js";
 import { builds, buildLabel } from "../src/physiques.js";
 import { detailedStarter, sculptStarter, validate } from "../src/catalog.js";
@@ -31,7 +33,7 @@ const load = (path) => new Uint8Array(readFileSync("public/library/" + path));
 const lib = JSON.parse(new TextDecoder().decode(load("index.json")));
 const exportModel = async (p, refit) => readAvatar(await compose(p, lib, async (path) => load(path), null, refit));
 
-test("Anime starters and eight templates use the detailed rig and retain Classic file support", () => {
+test("Anime starters and eleven templates use the detailed rig and retain Classic file support", () => {
   assert.deepEqual(builds, ["Chibi", detailed, "PS2"]);
   assert.equal(buildLabel("Sculpt"), "Anime Classic");
   assert.equal(buildLabel(detailed), "Anime");
@@ -46,7 +48,7 @@ test("Anime starters and eight templates use the detailed rig and retain Classic
       anime.push(p.detailed);
     } else assert.equal(p.detailed, undefined);
   }
-  assert.equal(anime.length, 8);
+  assert.equal(anime.length, 11);
   for (const key of ["eye", "iris", "brow", "mouth", "makeup"])
     assert.ok(new Set(anime.map(d => JSON.stringify(d[key]))).size >= 5, key);
   for (const [id, body] of [
@@ -74,6 +76,110 @@ test("Anime starters and eight templates use the detailed rig and retain Classic
       assert.ok(existsSync("public/library/models/animedetailed-" + body + "-" + preset + ".webp"));
     }
   }
+});
+
+test("Tactical templates share the starter rig and each keeps its own VRM portrait", () => {
+  assert.deepEqual(tacticalTemplates.map(t => t.id), ["vesper", "kestrel", "iona"]);
+  for (const id of ["vesper", "lumi", "kestrel", "iona"]) {
+    const p = fromTemplate(id);
+    p.name = "Renamed";
+    assert.equal(matchingTemplate(p), id);
+    if (id !== "lumi") {
+      assert.equal(p.rigPreset, "starter-female");
+      assert.equal(p.detailed.hairMotion, "auto");
+      assert.ok(p.detailed.tips);
+      assert.ok(p.detailed.values.waist < 0);
+    }
+    p.values.eyeSize++;
+    assert.equal(matchingTemplate(p), undefined);
+  }
+});
+
+test("Tactical presets copy one tab and leave skin, motion and other tabs editable", () => {
+  const p = fromTemplate("mika");
+  p.detailed.skinColor = "#cf8b65";
+  p.detailed.motion = false;
+  p.detailed.hairMotion = "off";
+  p.preserveFullBody = true;
+  p.values.spacing = 7;
+  const original = structuredClone(p);
+  const v = fromTemplate("vesper");
+  applyTacticalPreset(p, "Body", "vesper");
+  assert.deepEqual(p.detailed.values, v.detailed.values);
+  assert.equal(p.detailed.preset, "Hourglass");
+  assert.deepEqual(p.values, original.values);
+  assert.deepEqual(p.wear, original.wear);
+  applyTacticalPreset(p, "Face", "vesper");
+  assert.equal(p.detailed.iris, "vector");
+  assert.equal(p.eyeColor, "");
+  assert.ok(!Object.hasOwn(p.values, "spacing"));
+  assert.equal(p.values.hairVolume, original.values.hairVolume);
+  assert.deepEqual(p.locks, original.locks);
+  applyTacticalPreset(p, "Hair", "kestrel");
+  assert.equal(p.detailed.iris, "vector");
+  assert.equal(p.locks.AllHair, "AllHair-ronin");
+  assert.equal(p.values.eyeSize, v.values.eyeSize);
+  assert.equal(p.detailed.hairMotion, "off");
+  assert.equal(p.detailed.motion, false);
+  assert.equal(p.detailed.skinColor, original.detailed.skinColor);
+  assert.equal(p.preserveFullBody, true);
+  assert.equal(p.name, "Mika");
+  assert.deepEqual(p.shading, original.shading);
+  assert.deepEqual(p.wear, original.wear);
+  p.detailed.values.waist++;
+  p.detailed.makeup.lashes = "fine";
+  assert.deepEqual(fromTemplate("vesper"), v);
+  validate(p, lib);
+  for (const id of ["elio", "momo", "nox"])
+    assert.throws(() => applyTacticalPreset(fromTemplate(id), "Clothes", "vesper"), /Incompatible/);
+  assert.throws(() => applyTacticalPreset(p, "Face", "mika"), /Incompatible/);
+});
+
+test("Tactical outfits replace old gear, sides and garment maps while preserving native face maps", () => {
+  const p = fromTemplate("iona");
+  p.textures = { 3: "face", 23: "shirt", "Tops-147.0": "hood" };
+  p.tints[7] = "#4a3540";
+  p.tints[27] = "#442244";
+  p.textureLayouts = { "Tops-147": 2 };
+  p.pairs = { AccessoryArm: "AccessoryArm-Combat" };
+  for (const id of ["kestrel", "vesper", "iona"]) {
+    const expected = fromTemplate(id);
+    applyTacticalPreset(p, "Clothes", id);
+    validate(p, lib);
+    assert.deepEqual(p.wear, expected.wear);
+    assert.deepEqual(p.sides, expected.sides);
+    assert.deepEqual(p.tints, { 7: "#4a3540", ...expected.tints });
+    assert.deepEqual(p.textures, { 3: "face" });
+    assert.equal(p.pairs, undefined);
+    assert.equal(p.textureLayouts, undefined);
+    assert.equal(p.hat, expected.hat);
+    assert.equal(p.headpiece, expected.headpiece);
+    assert.equal(p.comms, expected.comms);
+    assert.equal(p.detailed.iris, "binary");
+  }
+});
+
+test("Vector iris tints both eyes without moving the separate reflections", () => {
+  const vector = irises.find(r => r.id === "vector");
+  const { iris, light } = paintEye(vector);
+  const blue = paintEye(vector, false, "#2485fa");
+  const male = paintEye(vector, true);
+  for (const center of [256, 768]) {
+    const offset = 4 * (center + 259 * iris.width);
+    assert.equal(iris.data[offset + 3], 255);
+    assert.notDeepEqual(pixel(iris, center + 55, 290), pixel(blue.iris, center + 55, 290));
+    for (const reflection of [light, male.light])
+      assert.ok(reflection.data.some((v, i) => v > 0 && i % 4 === 3 &&
+        Math.abs((i >> 2) % reflection.width - center) < 128));
+  }
+  // A small secondary glint picks up the iris tint. Coverage stays fixed.
+  const sameMask = (a, b) => {
+    for (let i = 3; i < a.data.length; i += 4)
+      if (a.data[i] !== b.data[i]) return false;
+    return true;
+  };
+  assert.ok(sameMask(light, blue.light));
+  assert.ok(!sameMask(male.light, light));
 });
 
 test("Detailed hair follows the cut unless a project explicitly selects a strength", () => {

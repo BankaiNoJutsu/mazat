@@ -2,6 +2,14 @@
 
 Create a rigged Chibi, Anime or PS2 character for a game or animation. Try a different palette, compare toon shading, and see how the character reads from a gameplay camera. Work in the visual editor or give an AI agent a saved project to make variations.
 
+## Tactical presets in this fork
+
+![Vesper, Kestrel and Iona](docs/media/tactical.webp)
+
+Run `npm ci` and `npm run build` in this checkout, then open **Start Studio.cmd** on Windows or **Start Studio.command** on macOS. Choose Vesper, Kestrel or Iona from Templates. To mix their looks on a female Anime character, open [Tactical presets](docs/anime-detailed.md#tactical-presets) under Body, Face, Hair or Clothes. Both Anime rigs also have a tintable Vector iris.
+
+## Upstream Mazat
+
 **[Launch the editor](https://mazat.maravilla.fun/studio/)** · [Download for Windows and macOS](https://github.com/maravillalabs/mazat/releases/latest/download/Mazat.zip) · [Play the demo](https://mazat.maravilla.fun/#play) · [Read the guides](https://mazat.maravilla.fun/docs/intro/)
 
 [![Momo waves beside Zephyr, Rei salutes in her Solar racing jersey, and Lumi and Nox stand on the right](docs/media/cast.webp)](https://mazat.maravilla.fun/studio/)

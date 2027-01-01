@@ -46,6 +46,8 @@ test("every supported translation has matching keys and placeholders", async () 
       ...Object.values(buildDescriptions),
       ...Object.keys(shaderChoices),
       "Anime Classic",
+      "Tactical presets",
+      "Vector",
       "Eye shape",
       "Mouth shape",
       "Blend presets",

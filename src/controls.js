@@ -1,3 +1,4 @@
+import { groups, gearFields, tacticalTemplates, applyTacticalPreset } from "./appearance.js";
 import { libraryUrl } from "./library-url.js";
 import { headpieceColors, earringColors } from "./signature-head-data.js";
 import { canSeparate, clearSides, equipped, opposite, setSideOption, setWornSide, traitSlot, wearKey, wornSide } from "./sides.js";
@@ -9,7 +10,6 @@ import {
   builds,
   buildLabel,
   usesSculpt,
-  bodyKeys,
   sculptGroups,
   sculptLabels,
   physiques,
@@ -58,22 +58,7 @@ const eyeTones = [
   "#ce3f48",
   "#a0acbe",
 ];
-export const groups = {
-  Face: [
-    "eyeSize",
-    "spacing",
-    "tilt",
-    "browHeight",
-    "browAngle",
-    "jaw",
-    "chin",
-    "nose",
-    "mouth",
-  ],
-  Hair: ["hairLength", "hairVolume"],
-  Body: bodyKeys,
-  Clothes: [],
-};
+export { groups };
 export function resetSection(p, initial, tab) {
   if (tab === "Shading") {
     if (initial.shading) p.shading = structuredClone(initial.shading);
@@ -96,7 +81,7 @@ export function resetSection(p, initial, tab) {
     ],
     Hair: ["style", "hair", "locks"],
     Body: ["tone", "build", "preserveFullBody"],
-    Clothes: ["eyewear", "eyewearColors", "eyewearSide", "covering", "coveringColors", "hat", "hatColors", "optics", "opticsRaised", "comms", "earrings", "earringsColors", "earringsPairColors", "headpiece", "headpieceColors", "headpiecePairColors", "headpieceFit", "headpiecePairFit", "sides", "pairs", "toenails", "outfit", "wear", "patterns", "textures", "textureLayouts", "tints"],
+    Clothes: [...gearFields, "toenails", "outfit", "textures", "tints"],
   };
   for (const k of keys[tab])
     if (initial[k] === undefined) delete p[k];
@@ -908,6 +893,33 @@ export function panel(root, tab, p, lib, parts, change, upload) {
       if (active && active.offsetTop > grid.clientHeight - active.offsetHeight)
         grid.scrollTop = active.offsetTop - active.offsetHeight;
     }
+  }
+  if (detailUI && stock.body === "Female" && Object.hasOwn(groups, tab)) {
+    const presets = node("details", "tactical-presets");
+    const summary = node("summary", "", "Tactical presets");
+    summary.append(node("span", "", tab));
+    const grid = node("div", "tactical-grid");
+    const full = tab === "Body" || tab === "Clothes";
+    for (const { id, name, background } of tacticalTemplates) {
+      const button = node("button", "physique");
+      const image = node("img", "");
+      image.alt = "";
+      image.loading = "lazy";
+      image.src = libraryUrl("templates/" + id + (full ? "-full.webp" : "-icon.png"));
+      image.style.background = background;
+      button.append(image, node("span", "", name));
+      button.onclick = () => {
+        if (tab === "Clothes") {
+          delete root.dataset.material;
+          delete root.dataset.opposite;
+          delete root.dataset.companion;
+        }
+        change((q) => applyTacticalPreset(q, tab, id));
+      };
+      grid.append(button);
+    }
+    presets.append(summary, grid);
+    root.append(presets);
   }
   if (tab === "Shading") {
     const retro = p.build === "PS2" || (p.base === "import" && parts.ps2);

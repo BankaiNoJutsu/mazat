@@ -70,7 +70,7 @@ const landing = readFileSync(root+"index.html","utf8")
 page(landing, "", "Mazat — Free 3D Anime Character Editor for Games",
   "Free forever and open source. Prototype faster with a rigged character. Edit it yourself or with your AI agent to save time and tokens.");
 page(readFileSync(root+"studio/index.html","utf8"), "studio/", "Mazat Studio — Browser VRM Editor",
-  "Create Chibi, Anime and PS2 characters with 12 editable templates, hairstyles, clothing and motion previews. Save a project or export a rigged VRM.");
+  "Create Chibi, Anime and PS2 characters with 15 editable templates, hairstyles, clothing and motion previews. Save a project or export a rigged VRM.");
 const nav = Object.entries(guides).map(([id,[title]]) =>
   '<a href="./docs/'+id+'/">'+escape(title)+'</a>').join("");
 for (const [id,[heading,body]] of Object.entries(guides)) {

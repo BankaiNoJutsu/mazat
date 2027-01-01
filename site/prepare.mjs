@@ -205,7 +205,7 @@ Importing a VRM or robot from Samples gives you material and shading controls.
 Keep public/library with the editor. It contains the complete character and asset catalogs.
 
 For agents, start with AGENTS.md. Install Node 22.12+ and run npm ci --omit=dev.
-List the 12 templates with node tools/create.mjs --list templateIndex
+List the 15 templates with node tools/create.mjs --list templateIndex
 Search several names at once with node tools/create.mjs --find hoodie jeans sneakers --body Female
 Try node tools/create.mjs examples/wardrobe.json sora to export a dressed character.
 For makeup and hair motion run node tools/create.mjs examples/anime-detailed.json lina

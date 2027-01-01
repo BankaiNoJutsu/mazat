@@ -97,12 +97,12 @@ export function checkLibrary(directory) {
       for (const v of Object.keys(options))
         requireFile("pieces/" + k + "-" + v + ".webp");
   for (const { id } of cast) requireFile("pieces/" + id + ".webp");
-  for (const id of [
+  for (const id of new Set([
     ...cast.map((m) => m.id),
     "starter-male",
     "starter-female",
-    ...templates.map((t) => t.id),
-  ]) {
+    ...templates.map((t) => fromTemplate(t.id).rigPreset),
+  ])) {
     const file = lib.rigs?.[id] ?? lib.bases?.[id]?.file;
     if (!file) {
       errors.push("Missing rig " + id);

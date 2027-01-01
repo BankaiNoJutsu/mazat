@@ -15,6 +15,7 @@ export const irises = [
   ["flower", "Bloom", "975cba", "f67b99", "ffdeb1", 0.995, 0.995],
   ["binary", "Eclipse", "4158aa", "66dedb", "ffbeca", 0.943, 0.97],
   ["star", "Northstar", "7545c6", "fa98d0", "ffd970", 1, 0.975],
+  ["vector", "Vector", "df2356", "ff9348", "9afff1", 0.96, 0.98],
   ["opal", "Opal", "d490a3", "fff0c1", "75e6ed", 0.985, 0.994],
 ].map(([id, name, base, light, spark, rx, ry]) => ({
   id,
@@ -76,6 +77,7 @@ function draw(d, P, x, y, side) {
     flower: -0.1,
     binary: 0,
     star: -0.19,
+    vector: -0.08,
     opal: -0.12,
   }[id];
   const cut = band + 0.145 * x * x + (id === "drop" ? 0.11 * u : id === "jade" ? -0.055 * u : 0);
@@ -218,6 +220,20 @@ function draw(d, P, x, y, side) {
     tint(c, s, edge(glint(u - 0.458, y - 0.32, 0.072, 0.099)));
     tint(c, white, edge(hypot(u - 0.605, y - 0.116) - 0.031));
     inset = 0.869;
+  } else if (id === "vector") {
+    // Two broken arcs around a dark aperture. Keep the four sights wide
+    // enough to survive minification, and mirror the small status light.
+    const axis = min(abs(x), abs(y));
+    const arc = edge(0.085 - axis);
+    tint(c, mid, 0.56 * bell(r - 0.54, 0.29));
+    tint(c, hot, 0.75 * edge(0.51 - y - 0.35 * x * x));
+    tint(c, deep, edge(r - 0.445));
+    tint(c, root, edge(ellipse(x, y + 0.025, 0.235, 0.336)));
+    tint(c, flash, arc * dash(r, 0.437, 0.034));
+    tint(c, hot, arc * dash(r, 0.699, 0.018) * 0.86);
+    tint(c, white, edge(axis - 0.031) * dash(r, 0.526, 0.129));
+    tint(c, s, edge(diamond(u - 0.416, y - 0.409, 0.107, 0.133)));
+    inset = 0.88;
   } else if (id === "opal") {
     c = mix(cap, mid, smooth(-0.686, 0.28, y));
     const e = ellipse(x, y + 0.031, 0.316, 0.384);
@@ -256,6 +272,9 @@ function reflection(d, P, x, y, male, side) {
     case "wild":
     case "lens":
       q = diamond(a, b, 0.13, 0.107);
+      break;
+    case "vector":
+      q = min(diamond(a, b, 0.159, 0.137), ellipse(a - 0.17, b + 0.061, 0.041));
       break;
     case "opal":
       q = min(ellipse(u, v, 0.152, 0.085), ellipse(u + 0.099, v + 0.089, 0.041));

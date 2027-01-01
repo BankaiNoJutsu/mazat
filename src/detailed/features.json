@@ -45,6 +45,10 @@
       "name": "Northstar"
     },
     {
+      "id": "vector",
+      "name": "Vector"
+    },
+    {
       "id": "opal",
       "name": "Opal"
     }

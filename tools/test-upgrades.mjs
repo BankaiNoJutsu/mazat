@@ -67,7 +67,7 @@ test("compact agent lookups match the installed starters, categories and tags", 
   }
   assert.deepEqual(opt.headpiecePairFit, opt.headpieceFit);
   const guide = readFileSync("AGENTS.md", "utf8");
-  const documentedTags = guide.split("## Tags")[1].split("## ")[0].split("\n")
+  const documentedTags = guide.split("## Tags")[1].split("## ")[0].split(/\r?\n/)
     .filter(line => line.startsWith("- **")).flatMap(line => line.split(" — ")[1].split(", "));
   assert.deepEqual(documentedTags.sort(), opt.tags);
   for (const [slot, term, prop, value] of [
@@ -75,6 +75,7 @@ test("compact agent lookups match the installed starters, categories and tags", 
     ["Eye shape", "Base", "detailed", { eye: "base" }],
     ["Eyebrows", "Base", "detailed", { brow: "base" }],
     ["Iris style", "Opal", "detailed", { iris: "opal" }],
+    ["Iris style", "Vector", "detailed", { iris: "vector" }],
     ["Mouth shape", "Soft smile", "detailed", { mouth: "smile" }],
     ["Makeup", "Peach tea", "lip", "#df5a45"],
     ["Hair Accessories", "Satin bow", "headpiece", "ribbonBow"],
