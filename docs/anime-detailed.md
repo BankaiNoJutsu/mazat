@@ -14,7 +14,7 @@ Start with **Vesper**, **Kestrel** or **Iona** in Templates. All three use AAA A
 
 - **Body** copies the physique, its slider adjustments, figure proportions, anatomy detail and local contours. Your skin color and motion settings stay in place.
 - **Face** copies the features, makeup and facial sliders. You can choose each iris and mouth separately on both Anime rigs.
-- **Hair** copies the cut, colors, length, volume, highlights, streaks and strand detail. Your hair motion setting stays in place.
+- **Hair** copies the cut, colors, length, volume, highlights, streaks, sculpted bangs and strand detail. Your hair motion setting stays in place.
 - **Clothes** replaces the entire outfit, including its gear, dyes and garment textures. Use **Undo** to recover the previous outfit.
 
 The following sliders accept whole numbers from 0 to 100. A project saved before a control was added opens with that control at zero. To upgrade a saved character, adjust the sliders and save a copy. The shading setting stays independent when you borrow a preset.
@@ -30,9 +30,12 @@ The following sliders accept whole numbers from 0 to 100. A project saved before
 | Body → Lower body → Hip curve | `detailed.hipCurve` | Rounds the transition from the high hip to the outer thigh. |
 | Body → Lower body → Glute lift | `detailed.gluteLift` | Lifts and rounds each side of the seat and blends the lower edge into the hamstrings. |
 | Body → Lower body → Thigh sweep | `detailed.thighSweep` | Shapes the outer quads and hamstrings while keeping the knee and inner thigh clearance. |
+| Face → Features → Eye contour | `detailed.eyeContour` | Sculpts the arch, depth and outer corners on the female Anime rig. Feline lifts the outer edge and Soft rounds it. The lids close along the same seam. |
+| Face → Features → Lip contour | `detailed.lipContour` | Rolls the lips forward and shapes the corners on the female Anime rig. Choose Murmur for a slight opening, Resolve for a firm line or Lilt for a raised corner. |
 | Face → Features → Eyelid taper | `detailed.lidTaper` | Narrows and lengthens the eye opening on the female Anime rig. Check the blink after changing the eye shape. |
 | Face → Features → Facial accents | `detailed.featureInk` | Controls the painted nose plane and lip line on the female Anime rig. Uses AAA Anime and scales with Illustration. |
 | Face → Features → Face sculpt | `detailed.faceSculpt` | Shapes the female Anime eyes, cheeks, nose, lips and jaw. Expressions follow the new face. |
+| Hair → Sculpted bangs | `detailed.bangs` | Reshapes the fringe and adds three tapered locks. Available for Long layers (`AllHair-246`), Sleek pony (`AllHair-244`) and Side braid (`AllHair-229`). Zero restores the library cut. Other cuts ignore the setting. |
 | Hair → Color streaks | `detailed.streaks` | Select a tip color first. This slider extends that color up selected locks on cuts with individual comb maps. |
 | Hair → Strand detail | `detailed.strands` | Adds fine tapered locks and painted highlights on compatible full cuts. The new locks share the parent hair motion. Custom hair textures keep their paint. |
 | Shading → AAA Anime → Illustration | `detailed.illustration` | Paints the iris, lids, cheeks, lips and hair, tints outlines and narrows the cel shadow transition. It also shades exposed skin on the female rig. |

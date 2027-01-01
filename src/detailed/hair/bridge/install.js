@@ -11,6 +11,7 @@ import { facePicture, imprint } from "../base/fringe-light.js";
 import { syncBounds, stream } from "../../../fit.js";
 import { presets, surface, celPreset } from "../../../shading.js";
 import { byId as byCut } from "../base/catalog.js";
+import { sculptFringe } from "../fringe.js";
 import { instance, scalpFrame, fit, hairline, settings, strokeTexture } from "../wear.js";
 import { clamp } from "../base/curves.js";
 import { paintColor } from "../color.js";
@@ -116,6 +117,7 @@ export async function install(model, p, lib, load, { hat, hood }, changes, shadi
   frame.layer = dressMode(p.wear) || frame.layer;
   const guide = await loadGuide(row.id, load);
   const mesh = instance(guide, p.values);
+  const bangs = sculptFringe(mesh, p.detailed.bangs / 100);
   const arrays = fit(mesh, frame),
     mat = d.materials[id],
     tone = p.tints[id] || color?.color || "#30272e";
@@ -155,6 +157,7 @@ export async function install(model, p, lib, load, { hat, hood }, changes, shadi
       saturation,
       shine,
       ...(strands && { strands }),
+      ...(bangs && { bangs: p.detailed.bangs }),
       ...(accent ? { tips, reach } : {}),
       ...(accent && streaks && { streaks }),
     };

@@ -1,3 +1,4 @@
+import { hasBangs } from "./hair/fringe.js";
 import { celPreset } from "../shading.js";
 import { contourKeys, detailedDefaults, detailedSettings, detailedLimits, designs, detailGroups, fullCut, hairMotionFor, hairMotions } from "./settings.js";
 import { makeupPanel } from "./makeup-panel.js";
@@ -7,8 +8,8 @@ import { t } from "../i18n.js";
 
 const sectionFields = {
   Body: ["values", "preset", "motion", "skinColor", "silhouette", "proportions", "anatomy", ...contourKeys],
-  Face: [...Object.keys(designs), "makeup", "faceSculpt", "lidTaper", "featureInk"],
-  Hair: ["hairMotion", "tips", "reach", "saturation", "shine", "fringe", "strands", "streaks"],
+  Face: [...Object.keys(designs), "makeup", "faceSculpt", "lidTaper", "eyeContour", "lipContour", "featureInk"],
+  Hair: ["hairMotion", "tips", "reach", "saturation", "shine", "fringe", "strands", "streaks", "bangs"],
   Shading: ["studioLight", "illustration"],
 };
 
@@ -83,6 +84,8 @@ export function detailedPanel({ root, node, p, stock, change, lib, libraryUrl, o
     if (key === "eye" && r.sex === "F") {
       detail("faceSculpt", "Face sculpt");
       detail("lidTaper", "Eyelid taper");
+      detail("eyeContour", "Eye contour");
+      detail("lipContour", "Lip contour");
       if (p.shading?.preset === "AAA Anime") detail("featureInk", "Facial accents");
     }
     const items = designs[key];
@@ -115,6 +118,7 @@ export function detailedPanel({ root, node, p, stock, change, lib, libraryUrl, o
       (id) => update((d) => (d.hairMotion = id)),
       "motion-strength hair-motion",
     );
+    if (hasBangs(fullCut(p))) detail("bangs", "Sculpted bangs");
     const swatches = hairColors(lib.hair).map((x) => ({ ...x, value: x.label }));
     for (const [key, label, limit] of [
       ["saturation", "Color strength", 100],

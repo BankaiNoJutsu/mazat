@@ -150,6 +150,7 @@ export const templates = [
         proportions: 97, anatomy: 88, silhouette: 94, faceSculpt: 63, strands: 97, studioLight: 91, illustration: 98,
         values: { bust: 525, lift: 21, waist: -27, hips: 22, seat: 60, thighs: -44, frame: 22 },
         eye: "feline", iris: "saffron", brow: "glide", mouth: "murmur",
+        eyeContour: 95, lipContour: 95, bangs: 100,
         lidTaper: 96, featureInk: 73,
         makeup: {
           ...looks.dusk.makeup, lashes: "sweep", liner: "split", lower: "outer",
@@ -215,13 +216,14 @@ export const templates = [
         proportions: 91, anatomy: 100, silhouette: 68, faceSculpt: 54, strands: 100, studioLight: 84, illustration: 93,
         values: { bust: 380, waist: -15, hips: 10, seat: 45, thighs: -39, frame: 32, delts: 31 },
         eye: "almond", iris: "cinder", brow: "saber", mouth: "resolve",
+        eyeContour: 100, lipContour: 96, bangs: 100,
         lidTaper: 38, featureInk: 46,
         makeup: {
           ...looks.umber.makeup, lashes: "tapered", liner: "wing", shadow: "sunset",
           lashColor: "#211e2c", shadowColor: "#bd654b", shadowStrength: 49, blushStrength: 20,
           finish: "stain", lipStrength: 39,
         },
-        tips: "Red", reach: 0.29, saturation: 35, shine: 109, fringe: 66, streaks: 82,
+        tips: "Red", reach: 0.17, saturation: 35, shine: 109, fringe: 66, streaks: 82,
       },
       base: "Yvette-Proto",
       tone: 24,
@@ -278,6 +280,7 @@ export const templates = [
         proportions: 83, anatomy: 84, silhouette: 78, faceSculpt: 59, strands: 97, studioLight: 89, illustration: 100,
         values: { bust: 366, waist: -19, hips: 25, seat: 53, thighs: -30, frame: 12, tone: 80 },
         eye: "soft", iris: "wisteria", brow: "willow", mouth: "lilt",
+        eyeContour: 92, lipContour: 95, bangs: 100,
         lidTaper: 79, featureInk: 54,
         makeup: {
           ...looks.petal.makeup, lashes: "silk", lower: "outer", blush: "lift",

@@ -35,7 +35,7 @@ test("every supported translation has matching keys and placeholders", async () 
         .map(([, [label]]) => label),
       "Figure proportions", "Anatomy detail", "Body contour",
       "Hip and thigh volume", "Lower body fit",
-      "Waist taper", "Hip curve", "Glute lift", "Thigh sweep", "Face sculpt", "Eyelid taper", "Facial accents", "Strand detail", "Color streaks", "Studio shading", "Illustration",
+      "Waist taper", "Hip curve", "Glute lift", "Thigh sweep", "Face sculpt", "Eyelid taper", "Eye contour", "Lip contour", "Sculpted bangs", "Facial accents", "Strand detail", "Color streaks", "Studio shading", "Illustration",
       "Hair accessories", "Charms", "Wear on", "Edit side", "Placement",
       "Accessory size", "Low", "Standard", "High", "Both", "Left", "Right",
       ...Object.values(hairstyles.AllHair).flatMap(Object.keys),

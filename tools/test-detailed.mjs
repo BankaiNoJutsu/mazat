@@ -31,7 +31,8 @@ import { cosmeticChoices, looks, makeupDefaults, makeupInk, makeupSettings } fro
 import { image } from "../src/detailed/hair/base/ink.js";
 import { image as faceImage, pixel } from "../src/detailed/face/paint.js";
 import { applyMakeup } from "../src/detailed/face/makeup.js";
-import { scalpFrame } from "../src/detailed/hair/wear.js";
+import { sculptFringe } from "../src/detailed/hair/fringe.js";
+import { instance, scalpFrame } from "../src/detailed/hair/wear.js";
 import { menus, surface } from "../src/detailed/face/index.js";
 
 const load = (path) => new Uint8Array(readFileSync("public/library/" + path));
@@ -124,12 +125,15 @@ test("Tactical presets copy one tab and leave skin, motion and other tabs editab
   assert.equal(p.eyeColor, "");
   assert.equal(p.values.spacing, v.values.spacing);
   assert.equal(p.detailed.lidTaper, v.detailed.lidTaper);
+  assert.equal(p.detailed.eyeContour, v.detailed.eyeContour);
+  assert.equal(p.detailed.lipContour, v.detailed.lipContour);
   assert.equal(p.detailed.featureInk, v.detailed.featureInk);
   assert.equal(p.values.hairVolume, original.values.hairVolume);
   assert.deepEqual(p.locks, original.locks);
   applyTacticalPreset(p, "Hair", "kestrel");
   assert.equal(p.detailed.iris, "saffron");
   assert.equal(p.locks.AllHair, "AllHair-244");
+  assert.equal(p.detailed.bangs, fromTemplate("kestrel").detailed.bangs);
   assert.equal(p.detailed.streaks, fromTemplate("kestrel").detailed.streaks);
   assert.equal(p.detailed.strands, fromTemplate("kestrel").detailed.strands);
   assert.equal(p.detailed.studioLight, original.detailed.studioLight);
@@ -172,6 +176,60 @@ test("Tactical outfits replace old gear, sides and garment maps while preserving
     assert.equal(p.comms, expected.comms);
     assert.equal(p.detailed.iris, "wisteria");
   }
+});
+
+test("Sculpted bangs extend the fitted mesh with independent tips and keep the guide reusable", async () => {
+  for (const { id } of tacticalTemplates) {
+    const p = fromTemplate(id), cut = p.locks.AllHair;
+    const guide = await loadGuide(cut, load);
+    const original = instance(guide, p.values), before = structuredClone(original);
+    assert.equal(sculptFringe(original, 0), false);
+    assert.deepEqual(original.pos, before.pos);
+    assert.equal(sculptFringe(original, 1), true);
+    assert.equal(original.parts.length, before.parts.length + 3);
+    assert.ok(original.index.length > before.index.length);
+    assert.ok(original.pos.every(Number.isFinite));
+    assert.ok(original.index.every(i => 3 * i < original.pos.length));
+    assert.ok(original.pos.subarray(0, before.pos.length).some((x, i) => Math.abs(x - before.pos[i]) > 0.01));
+    for (const part of original.parts.slice(-3)) {
+      const source = before.parts.find(p => p.name + " split" === part.name);
+      const a = part.start / 3, b = a + part.length * part.stride / 3, s = source.start / 3;
+      assert.deepEqual(original.uv.slice(2 * a, 2 * b), before.uv.slice(2 * s, 2 * (s + b - a)));
+      const triangles = original.index.filter(i => i >= a && i < b);
+      assert.ok(triangles.length > 24 && triangles.length % 3 === 0);
+      for (let k = a; k < b; k++)
+        assert.ok(Math.abs(Math.hypot(...original.normal.subarray(k * 3, k * 3 + 3)) - 1) < 0.0001);
+    }
+    assert.deepEqual(instance(guide, p.values).pos, before.pos);
+    assert.deepEqual(guide.uv, before.uv);
+    assert.deepEqual(guide.index, before.index);
+    assert.deepEqual(guide.parts, before.parts);
+  }
+  assert.equal(sculptFringe({ id: "Bald" }, 1), false);
+});
+
+test("Eye and lip contours preserve shared blink and speech endpoints across portrait designs", () => {
+  const initial = new Float32Array([0.03, 1.405, 0.06, 0.03, 1.385, 0.06, 0.05, 1.395, 0.06,
+    0.005, 1.344, 0.067, 0.005, 1.34, 0.067, 0.014, 1.342, 0.061]);
+  function sculpt(eye, mouth, eyeContour, lipContour) {
+    const pos = initial.slice(), normals = new Float32Array(pos.length);
+    const close = new Float32Array(pos.length);
+    for (const i of [1, 4]) close[i] = 1.39 - pos[i];
+    for (const i of [10, 13]) close[i] = 1.342 - pos[i];
+    for (let i = 2; i < pos.length; i += 3) normals[i] = 1;
+    const rig = { eye, pos, targets: { close, alias: close }, sync() {}, indices: () => [0, 1, 2, 3, 4, 5] };
+    contourFace(rig, normals, 0, 0, { eyeContour, lipContour, mouth });
+    for (const i of [0, 9])
+      for (let c = i; c < i + 3; c++) assert.ok(Math.abs(pos[c] + close[c] - pos[c + 3] - close[c + 3]) < 1e-6);
+    return pos;
+  }
+  const feline = sculpt("Feline", "murmur", 100, 0), soft = sculpt("Soft", "lilt", 100, 100);
+  const firm = sculpt("Almond", "resolve", 0, 100);
+  assert.deepEqual(feline.slice(9), initial.slice(9));
+  assert.deepEqual(firm.slice(0, 9), initial.slice(0, 9));
+  assert.ok(feline[7] > soft[7] + 0.002);
+  assert.ok(soft[16] > firm[16] + 0.001);
+  assert.ok(soft[11] > initial[11] && soft[14] > initial[14]);
 });
 
 test("Portrait irises preserve independent catchlights and dye on both eyes", () => {
@@ -395,14 +453,14 @@ function assertFreeLengths(model) {
 }
 
 test("Tactical detail controls are opt-in on old projects and bounded", () => {
-  for (const key of [...contourKeys, "proportions", "anatomy", "silhouette", "faceSculpt", "lidTaper", "featureInk", "strands", "streaks", "studioLight", "illustration"]) {
+  for (const key of [...contourKeys, "proportions", "anatomy", "silhouette", "faceSculpt", "lidTaper", "eyeContour", "lipContour", "featureInk", "strands", "streaks", "bangs", "studioLight", "illustration"]) {
     assert.equal(detailedSettings("Female", {})[key], 0);
     for (const bad of [-1, 0.5, 101, NaN, "50"])
       assert.throws(() => detailedSettings("Female", { [key]: bad }), /Invalid Anime detail/);
     for (const t of tacticalTemplates) assert.ok(fromTemplate(t.id).detailed[key] > 0);
   }
   const legacy = fromTemplate("mika");
-  for (const key of [...contourKeys, "proportions", "anatomy", "silhouette", "faceSculpt", "lidTaper", "featureInk", "strands", "streaks", "studioLight", "illustration"]) delete legacy.detailed[key];
+  for (const key of [...contourKeys, "proportions", "anatomy", "silhouette", "faceSculpt", "lidTaper", "eyeContour", "lipContour", "featureInk", "strands", "streaks", "bangs", "studioLight", "illustration"]) delete legacy.detailed[key];
   assert.equal(matchingTemplate(legacy), "mika");
   const p = fromTemplate("iona");
   assert.equal(shadingFor(p).illustration, p.detailed.illustration);
@@ -610,12 +668,12 @@ test("Tactical sculpt fits clothing live, rebases expressions and binds addition
   assert.equal(full.doc.asset.extras.mazatHybrid.studioLight, p.detailed.studioLight);
   const settings = { ...p.detailed, silhouette: 0 };
   const preview = detailed => refit({ settings: detailed, ...p.values });
-  for (const key of ["lidTaper", "featureInk", "strands", "streaks"])
+  for (const key of ["lidTaper", "eyeContour", "lipContour", "featureInk", "strands", "streaks", "bangs"])
     assert.equal(await preview({ ...settings, [key]: 0 }), undefined, key);
   assert.equal(await preview({ ...settings, illustration: 0 }), undefined);
   const { patch } = await preview(settings);
   const zero = await exportModel({ ...p, detailed: {
-    ...settings, faceSculpt: 0, lidTaper: 0, featureInk: 0, studioLight: 0, strands: 0, streaks: 0, illustration: 0,
+    ...settings, faceSculpt: 0, lidTaper: 0, eyeContour: 0, lipContour: 0, bangs: 0, featureInk: 0, studioLight: 0, strands: 0, streaks: 0, illustration: 0,
   } });
   assert.equal(zero.doc.asset.extras.mazatHybrid.studioLight, undefined);
   const r = surface(full, "F", "Feline", new Map()), original = surface(zero, "F", "Feline", new Map());

@@ -149,9 +149,49 @@ export function sculptCurves(p, { waistTaper = 0, hipCurve = 0, gluteLift = 0, t
   return true;
 }
 
+// An eye includes the socket, lash strips, eyeball and catchlights. Curl
+// the entire opening around its outer corner, with an independent arch
+// on the upper edge. The coordinate field also runs on the blink seam.
+function carveEyes(out, x, y, z, eye, amount) {
+  const a = Math.abs(x) * 1000, h = y * 1000 - 1394;
+  const w = amount * 0.001 * ease(0.015, 0.048, z) * ease(3, 16, a) *
+    ease(70, 54, a) * ease(30, 12, Math.abs(h));
+  if (!w) return;
+  const corner = ease(35, 55, a), inner = ease(30, 14, a);
+  const arch = bell(a - 31, 13), upper = ease(-6, 6, h);
+  const sharp = eye === "Feline", round = eye === "Soft";
+  const rise = sharp ? 1.9 : round ? -0.95 : 1.43;
+  const peak = sharp ? 1.05 : round ? 1.9 : 1.45;
+  const stretch = sharp ? 0.048 : round ? -0.045 : -0.015;
+  const lower = round ? 1.5 : sharp ? 0.15 : 0.45;
+  out[0] += w * Math.sign(x) * (stretch * (a - 34) + 1.2 * corner - 0.45 * inner);
+  out[1] += w * (rise * corner - 0.8 * inner + peak * arch * upper +
+    (lower - 1.4 * arch) * (1 - upper) + (sharp ? 0.65 : -0.3));
+  out[2] += w * (1.25 * arch - 0.95 * corner - 1.5 * upper * bell(h - 12, 6));
+}
+
+// The lip seam and the inside of the mouth share this transform. Roll
+// the lower lip forward and tuck the corners back into the cheek. Keep
+// the outer contour broad enough to follow an open vowel without a step.
+function carveLips(out, x, y, z, mouth, amount) {
+  const a = Math.abs(x) * 1000, h = y * 1000 - 1342;
+  const w = amount * 0.001 * ease(0.025, 0.059, z) * ease(31, 14, a) * ease(19, 5, Math.abs(h));
+  if (!w) return;
+  const tip = ease(5, 14, a), bow = bell(a - 4.4, 2.9) - 0.46 * bell(a, 2);
+  const fullness = bell(a, 10), upper = bell(h - 1.65, 2.2), lower = bell(h + 2.15, 2.35);
+  const lilt = mouth === "lilt", parted = mouth === "murmur";
+  const turn = lilt ? 1.22 : parted ? -0.26 : -0.68;
+  const lean = (lilt ? 0.54 : parted ? 0.05 : -0.28) * Math.tanh(x * 120);
+  out[0] += w * Math.sign(x) * a * (parted ? 0.072 : lilt ? 0.118 : 0.124);
+  out[1] += w * (turn * tip + lean + (parted ? 0.21 : 0.25) * bow * bell(h, 3.4) +
+    fullness * (0.5 * upper - 0.71 * lower) + (lilt ? 0.35 : 0.04));
+  out[2] += w * (fullness * (0.82 * upper + 1.08 * lower - 0.45 * bell(h, 1.3)) -
+    0.75 * tip - 0.63 * bell(h + 5.5, 2.5) * fullness);
+}
+
 // Evaluate all parts of the face in one continuous field. In particular
 // the inside of the eyelid and the iris must move with the cheek surface.
-function portrait(x, y, z, amount, taper) {
+function portrait(x, y, z, amount, taper, profile) {
   const a = Math.abs(x) * 1000, h = y * 1000;
   const w = amount * 0.001 * ease(-0.002, 0.032, z) * ease(88, 60, a) *
     ease(1456, 1424, h) * ease(1295, 1313, h);
@@ -166,26 +206,30 @@ function portrait(x, y, z, amount, taper) {
   const lid = taper * 0.001 * ease(0.009, 0.046, z) * ease(4, 20, a) *
     ease(71, 53, a) * bell(h - 1394, 22);
   const lift = ease(36, 57, a);
-  return [
+  const out = [
     x + lid * Math.sign(x) * (a - 34) * 0.109 +
     w * Math.sign(x) * (eye * (a - 34) * 0.135 - 4.5 * jaw - 0.9 * cheek + 0.9 * lip * ease(0, 9, a)),
     y + lid * (1.7 * lift - 1.5 - 0.372 * (h - 1394)) +
     w * (eye * ((h - 1394) * 0.285 + (a - 37) * 0.062 - 1.1) + 4.3 * chin + 0.7 * cheek),
     z + w * (1.9 * cheek + 1.6 * lip - 2.3 * nose + 1.4 * chin - 0.8 * eye),
   ];
+  if (profile.eyeContour) carveEyes(out, x, y, z, profile.eye, profile.eyeContour / 100);
+  if (profile.lipContour) carveLips(out, x, y, z, profile.mouth, profile.lipContour / 100);
+  return out;
 }
 
-export function contourFace({ pos, targets, sync, indices }, normals, strength, taper = 0) {
+export function contourFace({ pos, targets, sync, indices, eye }, normals, strength, taper = 0, options = {}) {
+  const profile = { eye, mouth: options.mouth, eyeContour: options.eyeContour, lipContour: options.lipContour };
   const skin = indices("skin"), before = geometric(pos, skin);
   const deltas = new Set(Object.values(targets));
   for (let i = 0; i < pos.length; i += 3) {
     const x = pos[i], y = pos[i + 1], z = pos[i + 2];
-    const base = portrait(x, y, z, strength, taper);
+    const base = portrait(x, y, z, strength, taper, profile);
     // Rebase each absolute endpoint, including asymmetric winks and speech.
     // Leaving a zero delta alone also keeps the compact VRM sparse.
     for (const d of deltas) {
       if (!(d[i] || d[i + 1] || d[i + 2])) continue;
-      const end = portrait(x + d[i], y + d[i + 1], z + d[i + 2], strength, taper);
+      const end = portrait(x + d[i], y + d[i + 1], z + d[i + 2], strength, taper, profile);
       for (let k = 0; k < 3; k++) d[i + k] = end[k] - base[k];
     }
     pos.set(base, i);

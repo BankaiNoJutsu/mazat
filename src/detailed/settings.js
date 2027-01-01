@@ -63,8 +63,8 @@ export const contourKeys = [...transferKeys, "lowerVolume", "lowerFit"];
 // Supply missing strengths at render time. Keeping zeroes out of starter
 // recipes preserves exact portrait matches for older saved templates.
 const strengths = {
-  proportions: 0, anatomy: 0, silhouette: 0, faceSculpt: 0, lidTaper: 0, featureInk: 0,
-  strands: 0, streaks: 0, studioLight: 0, illustration: 0,
+  proportions: 0, anatomy: 0, silhouette: 0, faceSculpt: 0, lidTaper: 0, eyeContour: 0, lipContour: 0, featureInk: 0,
+  strands: 0, bangs: 0, streaks: 0, studioLight: 0, illustration: 0,
   ...Object.fromEntries(contourKeys.map(key => [key, 0])),
 };
 
