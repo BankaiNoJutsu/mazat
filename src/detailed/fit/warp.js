@@ -197,8 +197,7 @@ function create(s, surface) {
 }
 export function field(r, surface) {
   const key =
-    r.sex +
-    "/" +
+    r.sex + "/" + (r.silhouette || 0) + "/" +
     Object.entries(r.values)
       .filter(([k]) => k !== "tone")
       .sort()

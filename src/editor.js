@@ -594,6 +594,7 @@ function change(apply, control = null) {
   const fast =
     recipe.build === detailed &&
     (control === "detailed.blend" ||
+      control === "detailed.silhouette" ||
       (control?.startsWith("detailed.body.") && control !== "detailed.body.tone") ||
       control === "hairLength" ||
       control === "hairVolume");

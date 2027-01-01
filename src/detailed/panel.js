@@ -6,9 +6,10 @@ import { hairColors } from "../hair.js";
 import { t } from "../i18n.js";
 
 const sectionFields = {
-  Body: ["values", "preset", "motion", "skinColor"],
-  Face: [...Object.keys(designs), "makeup"],
-  Hair: ["hairMotion", "tips", "reach", "saturation", "shine", "fringe"],
+  Body: ["values", "preset", "motion", "skinColor", "silhouette"],
+  Face: [...Object.keys(designs), "makeup", "faceSculpt"],
+  Hair: ["hairMotion", "tips", "reach", "saturation", "shine", "fringe", "strands"],
+  Shading: ["studioLight"],
 };
 
 export function resetDetailed(p, initial, section) {
@@ -39,7 +40,7 @@ const bodyLabels = {
 export function detailedPanel({ root, node, p, stock, change, lib, libraryUrl, options, heading, hexInput }) {
   const { body } = stock;
   const r = detailedSettings(body, p.detailed);
-  const defaults = detailedDefaults(body);
+  const defaults = detailedSettings(body);
   const update = (write, control) =>
     change((q) => write((q.detailed ??= detailedDefaults(body)), q), control && "detailed." + control);
   const ranges = new Map();
@@ -70,7 +71,16 @@ export function detailedPanel({ root, node, p, stock, change, lib, libraryUrl, o
     parent.append(label);
     return display;
   }
+  function detail(key, title) {
+    range(
+      root, key, title, r[key], [0, 100, 1],
+      (x) => update((d) => (d[key] = x), key),
+      () => update((d) => (d[key] = defaults[key])),
+      percent,
+    );
+  }
   function face(key, title) {
+    if (key === "eye" && r.sex === "F") detail("faceSculpt", "Face sculpt");
     const items = designs[key];
     heading(title, items.find((x) => x.id === r[key])?.name || "Base");
     const images = items.map(({ id, name }) => ({
@@ -105,6 +115,7 @@ export function detailedPanel({ root, node, p, stock, change, lib, libraryUrl, o
     for (const [key, label, limit] of [
       ["saturation", "Color strength", 100],
       ["shine", "Hair shine", 150],
+      ["strands", "Strand detail", 100],
       ["fringe", "Fringe shadow", 100],
     ]) {
       if (key === "fringe" && !celPreset(p.shading?.preset ?? "Anime")) continue;
@@ -153,6 +164,7 @@ export function detailedPanel({ root, node, p, stock, change, lib, libraryUrl, o
   function physique() {
     const all = detailGroups[body];
     const thumb = (name) => "models/animedetailed-" + body + "-" + name + ".webp";
+    if (r.sex === "F") detail("silhouette", "Body contour");
     heading("Physique");
     const grid = node("div", "physique-grid");
     const active = Object.keys(all).find((name) =>
@@ -287,6 +299,7 @@ export function detailedPanel({ root, node, p, stock, change, lib, libraryUrl, o
   }
   return {
     r, face, hair, physique,
+    lighting: () => detail("studioLight", "Studio shading"),
     ...makeupPanel({ root, p, r, node, change, update, range, heading, options, hexInput }),
   };
 }

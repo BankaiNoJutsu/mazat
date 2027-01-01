@@ -1,3 +1,5 @@
+import { contourBody } from "./contours.js";
+
 // Absolute blend fields. All presets and all slider positions use the same surface.
 export const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const smooth = (t) => ((t = clamp(t, 0, 1)), t * t * (3 - 2 * t));
@@ -222,7 +224,7 @@ export function sculptor(sex, { p, n, w, j, bones }, b) {
   const start = normals(initP, b, new Float64Array(p.length));
   const work = new Float64Array(p.length),
     end = new Float64Array(p.length);
-  function shape(v) {
+  function shape(v, silhouette = 0) {
     work.set(initP);
     n.set(initN);
     w.set(initW);
@@ -274,6 +276,10 @@ export function sculptor(sex, { p, n, w, j, bones }, b) {
     if (gap) {
       add(work, b.fit.id, b.fit.data, gap);
       arms += gap;
+      changed = true;
+    }
+    if (sex === "F" && silhouette) {
+      contourBody(work, silhouette / 100);
       changed = true;
     }
     p.set(work);

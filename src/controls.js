@@ -61,6 +61,7 @@ const eyeTones = [
 export { groups };
 export function resetSection(p, initial, tab) {
   if (tab === "Shading") {
+    resetDetailed(p, initial, tab);
     if (initial.shading) p.shading = structuredClone(initial.shading);
     else delete p.shading;
     return;
@@ -995,6 +996,7 @@ export function panel(root, tab, p, lib, parts, change, upload) {
         root.append(label);
       }
       if (!retro) {
+        if (current.preset === "AAA Anime") detailUI?.lighting();
         heading("Shadow intensity");
         for (const key of ["skin", "hair", "clothing"]) row(key);
         if (current.preset !== "Manga") {

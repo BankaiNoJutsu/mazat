@@ -1,3 +1,4 @@
+import { contourFace } from "../contours.js";
 import { stream, syncBounds } from "../../fit.js";
 import { image, png } from "../hair/base/ink.js";
 import { applyMakeup } from "./makeup.js";
@@ -83,12 +84,14 @@ let last;
 export function fitFace(model, p, recipe, eyes, changes, color) {
   const { sex, eye, iris, brow, mouth } = recipe;
   const rig = surface(model, sex, eye[0].toUpperCase() + eye.slice(1), changes);
+  const normals = sex === "F" && recipe.faceSculpt && stream(model, rig.prim.skin.attributes.NORMAL);
   const custom = (key) => p.textures[rig.prim[key].material];
   const lipstick = p.lip && p.lip !== naturalLip ? rgb(p.lip) : null;
   const opt = {
     brow: custom("brow") ? "base" : brow,
     iris: custom("iris") ? "base" : iris,
     mouth,
+    faceSculpt: recipe.faceSculpt,
     makeup: recipe.makeup,
     customFace: !!custom("skin"),
     customLash: !!custom("lash"),
@@ -106,6 +109,7 @@ export function fitFace(model, p, recipe, eyes, changes, color) {
     JSON.stringify([sex, eye, opt, rig.names]);
   if (key && last?.key === key && last.skin === skin) {
     rig.pos.set(last.pos);
+    if (normals) normals.set(last.normals);
     for (const name of rig.names) rig.targets[name].set(last.targets[name]);
     rig.sync();
     for (const [i, bytes] of last.maps) changes.set(i, bytes);
@@ -138,6 +142,7 @@ export function fitFace(model, p, recipe, eyes, changes, color) {
     }
   }
   apply(rig, opt);
+  if (normals) contourFace(rig, normals, opt.faceSculpt / 100);
   applyMakeup(rig, opt);
   for (const [i, pic] of rig.changed) if (!p.textures[i]) replace(i, png(pic));
   if (key)
@@ -145,6 +150,7 @@ export function fitFace(model, p, recipe, eyes, changes, color) {
       key,
       skin,
       pos: rig.pos.slice(),
+      normals: normals && normals.slice(),
       maps,
       targets: Object.fromEntries(rig.names.map((n) => [n, rig.targets[n].slice()])),
     };

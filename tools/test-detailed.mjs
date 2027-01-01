@@ -107,10 +107,12 @@ test("Tactical presets copy one tab and leave skin, motion and other tabs editab
   applyTacticalPreset(p, "Body", "vesper");
   assert.deepEqual(p.detailed.values, v.detailed.values);
   assert.equal(p.detailed.preset, "Hourglass");
+  assert.equal(p.detailed.silhouette, v.detailed.silhouette);
   assert.deepEqual(p.values, original.values);
   assert.deepEqual(p.wear, original.wear);
   applyTacticalPreset(p, "Face", "vesper");
   assert.equal(p.detailed.iris, "vector");
+  assert.equal(p.detailed.faceSculpt, v.detailed.faceSculpt);
   assert.equal(p.eyeColor, "");
   assert.ok(!Object.hasOwn(p.values, "spacing"));
   assert.equal(p.values.hairVolume, original.values.hairVolume);
@@ -118,6 +120,8 @@ test("Tactical presets copy one tab and leave skin, motion and other tabs editab
   applyTacticalPreset(p, "Hair", "kestrel");
   assert.equal(p.detailed.iris, "vector");
   assert.equal(p.locks.AllHair, "AllHair-ronin");
+  assert.equal(p.detailed.strands, fromTemplate("kestrel").detailed.strands);
+  assert.equal(p.detailed.studioLight, original.detailed.studioLight);
   assert.equal(p.values.eyeSize, v.values.eyeSize);
   assert.equal(p.detailed.hairMotion, "off");
   assert.equal(p.detailed.motion, false);
@@ -343,6 +347,66 @@ function assertFreeLengths(model) {
   }
   assert.ok(tips > 100, "Missing free lengths");
 }
+
+test("Tactical detail controls are opt-in on old projects and bounded", () => {
+  for (const key of ["silhouette", "faceSculpt", "strands", "studioLight"]) {
+    assert.equal(detailedSettings("Female", {})[key], 0);
+    for (const bad of [-1, 0.5, 101, NaN, "50"])
+      assert.throws(() => detailedSettings("Female", { [key]: bad }), /Invalid Anime detail/);
+    for (const t of tacticalTemplates) assert.ok(fromTemplate(t.id).detailed[key] > 0);
+  }
+  const legacy = fromTemplate("mika");
+  for (const key of ["silhouette", "faceSculpt", "strands", "studioLight"]) delete legacy.detailed[key];
+  assert.equal(matchingTemplate(legacy), "mika");
+  const p = fromTemplate("iona");
+  assert.equal(shadingFor(p).studioLight, p.detailed.studioLight);
+  p.shading.preset = "Simple";
+  assert.equal(shadingFor(p).studioLight, undefined);
+});
+
+test("Tactical sculpt fits clothing live, rebases expressions and binds additional hair in the VRM", async () => {
+  const p = fromTemplate("vesper");
+  let refit;
+  const full = await exportModel(p, f => { refit = f; });
+  inspect(full, true);
+  assertFreeLengths(full);
+  const hair = full.doc.nodes.find(n => n.name === "Hair");
+  const { attributes: a, indices } = full.doc.meshes[hair.mesh].primitives[0];
+  const guide = await loadGuide(p.locks.AllHair, load);
+  const normal = stream(full, a.NORMAL), weights = stream(full, a.WEIGHTS_0), joints = stream(full, a.JOINTS_0);
+  assert.ok(normal.length > guide.pos.length);
+  assert.ok(stream(full, indices).every(i => 3 * i < normal.length));
+  for (let i = guide.pos.length / 3; i < normal.length / 3; i++) {
+    assert.ok(Math.abs(Math.hypot(...normal.subarray(3 * i, 3 * i + 3)) - 1) < 0.0001);
+    assert.ok(joints.subarray(4 * i, 4 * i + 4).every(j => j < full.doc.skins[hair.skin].joints.length));
+    assert.ok(Math.abs(weights.subarray(4 * i, 4 * i + 4).reduce((a, b) => a + b, 0) - 1) < 0.0001);
+  }
+  assert.equal(full.doc.asset.extras.mazatHybrid.studioLight, p.detailed.studioLight);
+  const settings = { ...p.detailed, silhouette: 0 };
+  const preview = detailed => refit({ settings: detailed, ...p.values });
+  assert.equal(await preview({ ...settings, strands: 0 }), undefined);
+  const { patch } = await preview(settings);
+  const zero = await exportModel({ ...p, detailed: { ...settings, faceSculpt: 0, studioLight: 0, strands: 0 } });
+  assert.equal(zero.doc.asset.extras.mazatHybrid.studioLight, undefined);
+  const r = surface(full, "F", "Feline", new Map()), original = surface(zero, "F", "Feline", new Map());
+  assert.ok(r.pos.some((v, i) => Math.abs(v - original.pos[i]) > 0.002));
+  for (const key of ["Fcl_EYE_Close", "Fcl_MTH_A"]) {
+    assert.ok(r.targets[key].every(Number.isFinite));
+    assert.ok(r.targets[key].some((v, i) => Math.abs(v - original.targets[key][i]) > 0.0001));
+  }
+  const body = full.doc.nodes.find(n => n.name === "Body").mesh;
+  let moved = false;
+  for (const [i, piece] of patch.geometry[body].entries()) {
+    const after = piece.attributes.position;
+    const positions = model => stream(model, model.doc.meshes[body].primitives[i].attributes.POSITION);
+    const before = positions(full), rebuilt = positions(zero);
+    assert.equal(after.length, rebuilt.length);
+    assert.ok(after.every((v, j) => v === rebuilt[j]), "refit positions differ from export");
+    if (full.doc.materials[piece.material].extras?.mazatFabric?.slot === "Bottoms")
+      moved ||= after.some((v, j) => Math.abs(v - before[j]) > 0.004);
+  }
+  assert.ok(moved, "clothing must follow a contour-only edit");
+});
 
 test("Detailed wardrobe, custom face and dye survive save and live fitting matches the VRM", async () => {
   const p = detailedStarter("Yvette-Proto");

@@ -33,6 +33,7 @@ test("every supported translation has matching keys and placeholders", async () 
       ...Object.entries(wardrobe)
         .filter(([id]) => /^Accessory(Arm|Band|Shoulder|Leg|Waist|Charm|Neck)-[A-Za-z]+$/.test(id))
         .map(([, [label]]) => label),
+      "Body contour", "Face sculpt", "Strand detail", "Studio shading",
       "Hair accessories", "Charms", "Wear on", "Edit side", "Placement",
       "Accessory size", "Low", "Standard", "High", "Both", "Left", "Right",
       ...Object.values(hairstyles.AllHair).flatMap(Object.keys),

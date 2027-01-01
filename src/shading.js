@@ -114,7 +114,11 @@ export function shadingFor(p) {
     )
       throw Error("Invalid shading control: " + key);
   }
-  return { ...presets[preset], ...s, preset };
+  const settings = { ...presets[preset], ...s, preset };
+  // Use the same light response for interactive edits and the saved VRM.
+  if (p.build === "AnimeDetailed" && preset === "AAA Anime" && p.detailed?.studioLight)
+    settings.studioLight = p.detailed.studioLight;
+  return settings;
 }
 export function setLight(key, settings) {
   const { azimuth, elevation, intensity } = settings ?? light;
@@ -157,6 +161,7 @@ export function surface(name, s, anime = false) {
   const strength = s[group] / 100;
   const face = /_Face_\d+_SKIN|^face$/i.test(name);
   const hair = group === "hair" && !/hairback/i.test(name);
+  const studio = (s.studioLight || 0) / 100;
   const hybrid = s.preset === "AAA Anime" && (group === "skin" || hair);
   const palette = hair ? [0.528, 0.48, 0.65] :
     face ? [0.695, 0.395, 0.43] : [0.715, 0.505, 0.51];
@@ -177,15 +182,15 @@ export function surface(name, s, anime = false) {
     const offset = hair ? -0.095 : face ? 0.018 : 0.031;
     return {
       shadeColorFactor: shade,
-      shadingToonyFactor: hair ? 0.929 : face ? 0.957 : 0.93,
-      shadingShiftFactor: Math.max(-1, Math.min(1, offset + (presets.Anime.threshold - s.threshold) / 50)),
+      shadingToonyFactor: (hair ? 0.929 : face ? 0.957 : 0.93) - studio * (face ? 0.17 : hair ? 0.29 : 0.49),
+      shadingShiftFactor: Math.max(-1, Math.min(1, offset - studio * (face ? 0.05 : 0.11) + (presets.Anime.threshold - s.threshold) / 50)),
       outlineWidthFactor: (hair ? 0.00123 : 0.0008) * s.outline / 100,
     };
   }
   if (fabric) return {
     shadeColorFactor: shade,
-    shadingToonyFactor: 0.984,
-    shadingShiftFactor: shift - 0.145 * (1 - Math.abs(shift)) / 0.9,
+    shadingToonyFactor: 0.984 - 0.32 * studio,
+    shadingShiftFactor: shift - studio * 0.06 - 0.145 * (1 - Math.abs(shift)) / 0.9,
     outlineColorFactor: [0.005, 0.004, 0.009],
     outlineWidthFactor: 0.00118 * s.outline / 100,
   };

@@ -6,10 +6,21 @@ Use **New character → Anime** for the detailed model with **AAA Anime** shadin
 
 Start with **Vesper**, **Kestrel** or **Iona** in Templates. All three use AAA Anime shading and automatic hair motion. On any female Anime project, open **Tactical presets** at the top of a tab to borrow one part of a look.
 
-- **Body** copies the physique and its slider adjustments. Your skin color and motion settings stay in place.
+- **Body** copies the physique, its slider adjustments and the body contour. Your skin color and motion settings stay in place.
 - **Face** copies the features, makeup and facial sliders. **Vector** is also available as an individual iris on both Anime rigs.
-- **Hair** copies the cut, colors, length, volume and highlights. Your hair motion setting stays in place.
+- **Hair** copies the cut, colors, length, volume, highlights and strand detail. Your hair motion setting stays in place.
 - **Clothes** replaces the entire outfit, including its gear, dyes and garment textures. Use **Undo** to recover the previous outfit.
+
+The following sliders accept whole numbers from 0 to 100. Older projects open with all four at zero. To upgrade a saved character, adjust the sliders and save a copy. The shading setting stays independent when you borrow a preset.
+
+| Editor control | Recipe field | Effect |
+| --- | --- | --- |
+| Body → Body contour | `detailed.silhouette` | Reshapes the female Anime waist, hips, thighs, knees and calves before fitting clothes. |
+| Face → Features → Face sculpt | `detailed.faceSculpt` | Shapes the female Anime eyes, cheeks, nose, lips and jaw. Expressions follow the new face. |
+| Hair → Strand detail | `detailed.strands` | Adds fine tapered locks and painted highlights on compatible full cuts. The new locks share the parent hair motion. Custom hair textures keep their paint. |
+| Shading → AAA Anime → Studio shading | `detailed.studioLight` | Softens the cel shadows, adds warm facial shading and separates skin, hair and fabric highlights. The female rig also gets fitted body shading. |
+
+The extra locks and painted detail increase the size of a VRM. Set **Strand detail** to zero to keep the original hair geometry. Thin strands can intersect hats or collars during extreme turns. Check your chosen cut and gear together in Motion.
 
 For example, open Iona, choose Kestrel under **Body → Tactical presets** and Vesper under **Face → Tactical presets**. Save a separate project to keep the combination. Check the collar and shoulders in motion after mixing different looks.
 

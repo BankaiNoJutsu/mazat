@@ -18,7 +18,9 @@ export function refitter(model, recipe, art, garments, lib, load, { hat, hood })
       values: { ...recipe.values, hairLength, hairVolume },
       detailed: detailedSettings(sex === "F" ? "Female" : "Male", settings),
     };
-    if (p.detailed.motion !== recipe.detailed.motion || p.detailed.hairMotion !== recipe.detailed.hairMotion) return;
+    if (["motion", "hairMotion", "strands", "faceSculpt", "studioLight"].some(
+      key => p.detailed[key] !== recipe.detailed[key],
+    )) return;
     const work = structuredClone(source);
     fitBody(work, p.detailed, art, garments, p.wear);
     await install(work, p, lib, load, { hat, hood });

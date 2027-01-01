@@ -57,11 +57,15 @@ export function detailedDefaults(body, preset = "Athletic") {
   };
 }
 
+// Supply missing strengths at render time. Keeping zeroes out of starter
+// recipes preserves exact portrait matches for older saved templates.
+const strengths = { silhouette: 0, faceSculpt: 0, strands: 0, studioLight: 0 };
+
 export function detailedSettings(body, input, hair) {
   const sex = body === "Female" ? "F" : "M";
   const valid = (x) => x && typeof x === "object" && !Array.isArray(x);
   if (input !== undefined && !valid(input)) throw Error("Invalid Anime settings.");
-  const r = { ...detailedDefaults(body), ...input };
+  const r = { ...detailedDefaults(body), ...strengths, ...input };
   if (r.skinColor !== undefined && r.skinColor !== "" && !customColor(r.skinColor))
     throw Error("Invalid Detailed skin color.");
   if (r.makeup !== undefined) r.makeup = makeupSettings(r.makeup);
@@ -80,6 +84,8 @@ export function detailedSettings(body, input, hair) {
   if (typeof r.motion !== "boolean") throw Error("Invalid Detailed motion setting.");
   if (typeof r.tips !== "string" || (r.tips && hair && !hair.some((x) => x.label === r.tips)))
     throw Error("Unknown hair tip color.");
+  for (const key of Object.keys(strengths))
+    if (!Number.isInteger(r[key]) || r[key] < 0 || r[key] > 100) throw Error("Invalid Anime detail: " + key);
   for (const [key, maximum] of Object.entries({ reach: 1, saturation: 100, shine: 150, fringe: 100 }))
     if (!Number.isFinite(r[key]) || r[key] < 0 || r[key] > maximum)
       throw Error("Invalid Detailed hair control: " + key);

@@ -828,7 +828,7 @@ export async function compose(p, lib, load, beforeSculpt, beforeDetailed) {
   // MToon palette only. Never bake Mazat's facial field into a foreign rig.
   if (shading?.preset === "AAA Anime" && !imported) {
     const { hybrid } = await import("./detailed/hybrid.js");
-    length = hybrid(model, shading, changes, chunks, length, imageAt);
+    length = hybrid(model, shading, changes, chunks, length, imageAt, p);
   }
   const packed = packAvatar(doc, chunks, length, portrait);
   const result = changes.size ? replaceTextures(packed, changes) : packed;

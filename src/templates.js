@@ -145,6 +145,7 @@ export const templates = [
       shading: { preset: "AAA Anime" },
       detailed: {
         ...detailedDefaults("Female", templatePhysiques.vesper),
+        silhouette: 94, faceSculpt: 90, strands: 96, studioLight: 91,
         values: { bust: 525, lift: 21, waist: -56, hips: 69, seat: 67, thighs: 68, frame: 22 },
         eye: "feline", iris: "vector", brow: "glide", mouth: "quiet",
         makeup: {
@@ -201,6 +202,7 @@ export const templates = [
       shading: { preset: "AAA Anime" },
       detailed: {
         ...detailedDefaults("Female", templatePhysiques.kestrel),
+        silhouette: 68, faceSculpt: 78, strands: 92, studioLight: 84,
         values: { bust: 380, waist: -38, hips: 47, seat: 65, thighs: 61, frame: 32, delts: 31 },
         eye: "sharp", iris: "lagoon", brow: "saber", mouth: "slant",
         makeup: {
@@ -256,6 +258,7 @@ export const templates = [
       shading: { preset: "AAA Anime" },
       detailed: {
         ...detailedDefaults("Female", templatePhysiques.iona),
+        silhouette: 78, faceSculpt: 70, strands: 97, studioLight: 89,
         values: { bust: 366, waist: -43, hips: 74, seat: 69, thighs: 73, frame: 12, tone: 80 },
         eye: "almond", iris: "binary", brow: "willow", mouth: "bow",
         makeup: {

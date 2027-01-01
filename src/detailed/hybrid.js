@@ -1,5 +1,6 @@
 // Bake AAA Anime into the same VRM that goes to the viewport and the exporter.
 // Only Mazat rigs have the face layout and head-space coordinates used here.
+import { bodyLight } from "./skin-light.js";
 import { reflect } from "./reflect.js";
 import { decode, encode } from "fast-png";
 import { stream } from "../fit.js";
@@ -38,8 +39,9 @@ function generated(n, channels, f) {
 // Hue and saturation stay in the base maps, so unlit and MToon clients
 // agree on the complexion. Keep alpha, beauty marks and existing UVs.
 const warmed = new WeakMap();
-function warmSkin(source) {
-  if (warmed.has(source)) return warmed.get(source);
+function warmSkin(source, portrait, body) {
+  const cached = warmed.get(source);
+  if (!body && cached?.portrait === portrait) return cached.result;
   const { data, channels, width, height } = decode(source);
   if (channels < 3 || !(data instanceof Uint8Array)) return source;
   for (let i = 0; i < data.length; i += channels) {
@@ -55,9 +57,39 @@ function warmSkin(source) {
     data[i + 1] = Math.min(255, Math.round(g * (1 + 0.016 * amount)));
     data[i + 2] = Math.min(255, Math.round(b * (1 - 0.002 * amount)));
   }
+  if (body) bodyLight(body.model, body.prim, { data, width, height, channels }, body.studio);
+  if (portrait) portraitLight(data, width, height, channels, portrait);
   const result = encode({ width, height, data, channels, depth: 8 });
-  warmed.set(source, result);
+  if (!body) warmed.set(source, { portrait, result });
   return result;
+}
+
+// Keep the light accents on the original face atlas. The outer cheek
+// grades into warm shadow and the bridge, lower lid and lip catch light.
+// Work relative to the local skin color so deeper complexions keep their hue.
+function portraitLight(data, width, height, channels, amount) {
+  for (let y = Math.floor(0.34 * height); y < 0.89 * height; y++) {
+    const v = (y + 0.5) / height;
+    for (let x = Math.floor(0.21 * width); x < 0.79 * width; x++) {
+      const u = Math.abs((x + 0.5) / width - 0.5);
+      const spot = (cx, cy, rx, ry) => gaussian((u - cx) / rx) * gaussian((v - cy) / ry);
+      const edge = smooth(0.145, 0.265, u) * smooth(0.29, 0.246, u) * smooth(0.34, 0.49, v) * smooth(0.89, 0.77, v);
+      const socket = spot(0.142, 0.519, 0.084, 0.044);
+      const cheek = spot(0.167, 0.628, 0.066, 0.033);
+      const shade = 0.135 * edge + 0.13 * socket + 0.19 * spot(0, 0.671, 0.015, 0.007) +
+        0.12 * spot(0, 0.787, 0.031, 0.007) + 0.073 * spot(0.011, 0.651, 0.009, 0.019);
+      const light = 0.31 * spot(0, 0.648, 0.006, 0.004) + 0.074 * spot(0, 0.625, 0.016, 0.025) +
+        0.26 * spot(0.011, 0.766, 0.007, 0.0028) + 0.23 * spot(0.158, 0.61, 0.011, 0.0037) +
+        0.055 * spot(0.134, 0.661, 0.061, 0.036);
+      const k = (y * width + x) * channels;
+      for (let c = 0; c < 3; c++) {
+        const base = data[k + c];
+        const shadow = shade * [0.65, 1.1, 0.91][c] + cheek * [-0.021, 0.093, 0.064][c];
+        const value = base - base * shadow + (255 - 0.73 * base) * light;
+        data[k + c] = Math.round(Math.min(255, base + (value - base) * amount));
+      }
+    }
+  }
 }
 
 // Lighting field authored for Mazat's face UVs. At each point, estimate
@@ -161,7 +193,23 @@ function fabric(u, v) {
   return [0.104 * rim, 0.218 * rim, 0.363 * rim];
 }
 const mt = (m) => m.extensions?.VRMC_materials_mtoon;
-export function hybrid(model, shading, changes, chunks, length, imageAt) {
+// A large warm softbox and narrow blue kicker. Encode them as standard
+// view-dependent MToon matcaps for both the viewport and VRM players.
+function studioMap(base, skin, amount) {
+  return (u, v) => {
+    const x = 2 * u - 1, y = 1 - 2 * v;
+    const r = Math.hypot(x, y);
+    const soft = gaussian((x - 0.31) / 0.34) * gaussian((y - 0.24) / 0.54);
+    const strip = gaussian((x + 0.69 - y * 0.13) / 0.097) * gaussian((y - 0.1) / 0.71);
+    const rim = smooth(0.72, 0.98, r) * smooth(-0.77, 0.18, y);
+    const key = soft * (skin ? 0.068 : 0.021);
+    const cool = (rim * 0.075 + strip * 0.039) * (skin ? 0.63 : 1);
+    return base(u, v).map((a, i) => a + amount * (key * [1, 0.82, 0.72][i] + cool * [0.44, 0.69, 1][i]));
+  };
+}
+export function hybrid(model, shading, changes, chunks, length, imageAt, project = {}) {
+  const overrides = project.textures ?? {};
+  const studio = (shading.studioLight || 0) / 100;
   const { doc } = model;
   const extra = (doc.asset.extras ??= {});
   function add(data, more = {}) {
@@ -202,18 +250,31 @@ export function hybrid(model, shading, changes, chunks, length, imageAt) {
   for (const m of skin) {
     const i = doc.materials.indexOf(m);
     const png = changes.get(i) ?? imageAt(model, i);
-    if (png?.[0] === 137) changes.set(i, warmSkin(png));
+    const portrait = m.name.includes("_Face_") && !overrides[i] && !overrides.face ? studio : 0;
+    const body = studio && project.detailed?.sex === "F" && m.name.includes("_Body_") &&
+      !overrides[i] && !overrides.body && { model, prim: active.find(p => p.material === i), studio };
+    if (png?.[0] === 137) changes.set(i, warmSkin(png, portrait, body));
+  }
+  // Keep at most the last adjustable matcap per surface. Dragging a
+  // slider should not retain a new PNG for every intermediate value.
+  function litMap(key, base) {
+    if (!studio) return cached(key, 192, 3, base);
+    const slot = key + "-studio";
+    const last = staticMaps.get(slot);
+    if (last?.studio === studio) return last.png;
+    const png = generated(192, 3, studioMap(base, key === "skin", studio));
+    staticMaps.set(slot, { studio, png });
+    return png;
   }
   let veil;
   for (const m of skin) {
     const t = mt(m),
       face = m.name.includes("_Face_");
     if (!face) {
-      // Preserve the outline completely. Add only a faint, cool edge
-      // where a shoulder or arm turns away from the viewer.
+      // Preserve the outline as the shoulder or arm turns away.
       veil ??= texture(
         "skin edge",
-        cached("skin", 192, 3, (u, v) =>
+        litMap("skin", (u, v) =>
           fabric(u, v).map((k, i) => k * [0.66, 0.44, 0.38][i]),
         ),
       );
@@ -226,7 +287,7 @@ export function hybrid(model, shading, changes, chunks, length, imageAt) {
       faceNormals(model, add, prim);
       t.shadingShiftTexture = {
         ...bind(texture("facial accents", cached("face", 512, 1, shift))),
-        scale: -0.092,
+        scale: -0.092 - studio * 0.21,
       };
     }
   }
@@ -245,7 +306,7 @@ export function hybrid(model, shading, changes, chunks, length, imageAt) {
         t.rimMultiplyTexture = bind(texture("lock reflectance", map));
       }
       t.matcapFactor = [1, 1, 1];
-      t.parametricRimColorFactor = [0.051, 0.046, 0.074];
+      t.parametricRimColorFactor = [0.051, 0.046, 0.074].map(c => c * (1 + studio * 1.9));
       t.parametricRimFresnelPowerFactor = 1;
       t.parametricRimLiftFactor = 1;
       t.rimLightingMixFactor = 0.74;
@@ -268,7 +329,7 @@ export function hybrid(model, shading, changes, chunks, length, imageAt) {
       if (m.normalTexture) m.normalTexture.scale = 0.14;
     }
     if (m.extras?.mazatFabric?.slot) {
-      edge ??= texture("textile edge", cached("fabric", 192, 3, fabric));
+      edge ??= texture("textile edge", litMap("fabric", fabric));
       t.matcapTexture = bind(edge);
       t.matcapFactor = [1, 1, 1];
       t.rimLightingMixFactor = 0.77;
@@ -276,6 +337,9 @@ export function hybrid(model, shading, changes, chunks, length, imageAt) {
   }
   // Keep the original Anime style tag so production kit readers retain
   // garment grouping, perimeter outlines and the directional shadow pass.
-  extra.mazatHybrid = { version: 1, name: "AAA Anime", source: "Anime" };
+  extra.mazatHybrid = {
+    version: 1, name: "AAA Anime", source: "Anime",
+    ...(studio && { studioLight: shading.studioLight }),
+  };
   return length;
 }
