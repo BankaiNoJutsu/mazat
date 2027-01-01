@@ -600,7 +600,8 @@ test("Tactical sculpt fits clothing live, rebases expressions and binds addition
   const shorts = patch.geometry[body].findIndex(piece =>
     full.doc.materials[piece.material].extras?.mazatFabric?.slot === "Bottoms");
   for (const key of ["hipCurve", "gluteLift", "lowerVolume", "lowerFit"]) {
-    const edit = await preview({ ...settings, [key]: 0 });
+    // Choose the farther endpoint so a subtle starting value still gives a measurable change.
+    const edit = await preview({ ...settings, [key]: settings[key] < 50 ? 100 : 0 });
     const before = patch.geometry[body][shorts].attributes.position;
     const after = edit.patch.geometry[body][shorts].attributes.position;
     assert.ok(after.some((v, j) => Math.abs(v - before[j]) > 0.005), key);

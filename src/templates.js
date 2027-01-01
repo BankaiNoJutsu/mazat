@@ -145,10 +145,10 @@ export const templates = [
       shading: { preset: "AAA Anime" },
       detailed: {
         ...detailedDefaults("Female", templatePhysiques.vesper),
-        lowerVolume: 94, lowerFit: 96,
-        waistTaper: 80, hipCurve: 94, gluteLift: 94, thighSweep: 76,
+        lowerVolume: 12, lowerFit: 96,
+        waistTaper: 45, hipCurve: 27, gluteLift: 75, thighSweep: 7,
         proportions: 97, anatomy: 88, silhouette: 94, faceSculpt: 90, strands: 96, studioLight: 91, illustration: 98,
-        values: { bust: 525, lift: 21, waist: -56, hips: 69, seat: 67, thighs: 68, frame: 22 },
+        values: { bust: 525, lift: 21, waist: -27, hips: 22, seat: 60, thighs: -44, frame: 22 },
         eye: "feline", iris: "vector", brow: "glide", mouth: "quiet",
         makeup: {
           ...looks.dusk.makeup, shadowColor: "#ad415d", lashColor: "#312036",
@@ -204,10 +204,10 @@ export const templates = [
       shading: { preset: "AAA Anime" },
       detailed: {
         ...detailedDefaults("Female", templatePhysiques.kestrel),
-        lowerVolume: 81, lowerFit: 88,
-        waistTaper: 52, hipCurve: 68, gluteLift: 87, thighSweep: 100,
+        lowerVolume: 8, lowerFit: 88,
+        waistTaper: 38, hipCurve: 28, gluteLift: 58, thighSweep: 12,
         proportions: 91, anatomy: 100, silhouette: 68, faceSculpt: 78, strands: 92, studioLight: 84, illustration: 93,
-        values: { bust: 380, waist: -38, hips: 47, seat: 65, thighs: 61, frame: 32, delts: 31 },
+        values: { bust: 380, waist: -15, hips: 10, seat: 45, thighs: -39, frame: 32, delts: 31 },
         eye: "sharp", iris: "lagoon", brow: "saber", mouth: "slant",
         makeup: {
           ...looks.umber.makeup, lashes: "tapered", liner: "wing", shadow: "sunset",
@@ -262,10 +262,10 @@ export const templates = [
       shading: { preset: "AAA Anime" },
       detailed: {
         ...detailedDefaults("Female", templatePhysiques.iona),
-        lowerVolume: 78, lowerFit: 87,
-        waistTaper: 64, hipCurve: 99, gluteLift: 83, thighSweep: 82,
+        lowerVolume: 12, lowerFit: 38,
+        waistTaper: 48, hipCurve: 29, gluteLift: 64, thighSweep: 8,
         proportions: 83, anatomy: 84, silhouette: 78, faceSculpt: 70, strands: 97, studioLight: 89, illustration: 100,
-        values: { bust: 366, waist: -43, hips: 74, seat: 69, thighs: 73, frame: 12, tone: 80 },
+        values: { bust: 366, waist: -19, hips: 25, seat: 53, thighs: -30, frame: 12, tone: 80 },
         eye: "almond", iris: "binary", brow: "willow", mouth: "bow",
         makeup: {
           ...looks.petal.makeup, lashes: "wisp", shadowColor: "#8e578c",
