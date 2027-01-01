@@ -57,9 +57,14 @@ export function detailedDefaults(body, preset = "Athletic") {
   };
 }
 
+export const contourKeys = ["waistTaper", "hipCurve", "gluteLift", "thighSweep"];
+
 // Supply missing strengths at render time. Keeping zeroes out of starter
 // recipes preserves exact portrait matches for older saved templates.
-const strengths = { proportions: 0, anatomy: 0, silhouette: 0, faceSculpt: 0, strands: 0, studioLight: 0, illustration: 0 };
+const strengths = {
+  proportions: 0, anatomy: 0, silhouette: 0, faceSculpt: 0, strands: 0, studioLight: 0, illustration: 0,
+  ...Object.fromEntries(contourKeys.map(key => [key, 0])),
+};
 
 export function detailedSettings(body, input, hair) {
   const sex = body === "Female" ? "F" : "M";

@@ -6,7 +6,7 @@ Use **New character → Anime** for the detailed model with **AAA Anime** shadin
 
 Start with **Vesper**, **Kestrel** or **Iona** in Templates. All three use AAA Anime shading and automatic hair motion. On any female Anime project, open **Tactical presets** at the top of a tab to borrow one part of a look.
 
-- **Body** copies the physique, its slider adjustments, figure proportions, anatomy detail and body contour. Your skin color and motion settings stay in place.
+- **Body** copies the physique, its slider adjustments, figure proportions, anatomy detail and local contours. Your skin color and motion settings stay in place.
 - **Face** copies the features, makeup and facial sliders. **Vector** is also available as an individual iris on both Anime rigs.
 - **Hair** copies the cut, colors, length, volume, highlights and strand detail. Your hair motion setting stays in place.
 - **Clothes** replaces the entire outfit, including its gear, dyes and garment textures. Use **Undo** to recover the previous outfit.
@@ -18,12 +18,18 @@ The following sliders accept whole numbers from 0 to 100. A project saved before
 | Body → Figure proportions | `detailed.proportions` | Lengthens the arms, legs and torso on the female Anime rig and reduces the size of the head. The feet stay planted in the rest pose. |
 | Body → Anatomy detail | `detailed.anatomy` | Shapes the collarbones, shoulders, arms, rib cage, pelvis and leg muscles before fitting the outfit on the female Anime rig. |
 | Body → Body contour | `detailed.silhouette` | Reshapes the female Anime waist, hips, thighs, knees and calves before fitting clothes. |
+| Body → Torso → Waist taper | `detailed.waistTaper` | Draws in the flanks above the hips and curves the lower back. |
+| Body → Lower body → Hip curve | `detailed.hipCurve` | Rounds the transition from the high hip to the outer thigh. |
+| Body → Lower body → Glute lift | `detailed.gluteLift` | Lifts and rounds each side of the seat and blends the lower edge into the hamstrings. |
+| Body → Lower body → Thigh sweep | `detailed.thighSweep` | Shapes the outer quads and hamstrings while keeping the knee and inner thigh clearance. |
 | Face → Features → Face sculpt | `detailed.faceSculpt` | Shapes the female Anime eyes, cheeks, nose, lips and jaw. Expressions follow the new face. |
 | Hair → Strand detail | `detailed.strands` | Adds fine tapered locks and painted highlights on compatible full cuts. The new locks share the parent hair motion. Custom hair textures keep their paint. |
 | Shading → AAA Anime → Illustration | `detailed.illustration` | Paints the iris, lids, cheeks, lips and hair, tints outlines and narrows the cel shadow transition. It also shades exposed skin on the female rig. |
 | Shading → AAA Anime → Studio shading | `detailed.studioLight` | Softens the cel shadows, adds warm facial shading and separates skin, hair and fabric highlights. The female rig also gets fitted body shading. |
 
-For a taller silhouette on an existing character, start with **Figure proportions** at 90 and **Anatomy detail** at 85. The three tactical templates use different strengths. Set both sliders to zero for the earlier proportions. The exported VRM contains the new rest pose, joint positions, spring colliders and expression shapes. Recheck motions that bring a hand to the face or hip because the longer arms change where it lands.
+On the female Anime rig, set the overall waist, hip, seat and thigh sizes first. Each size slider has a second slider below it for the local shape. Check **Waist taper** and **Hip curve** from the front, then turn to the side to adjust **Glute lift** and **Thigh sweep**. Clothes refit as you edit. The illustrated finish adds soft shadows to exposed skin. Zero all four controls to return to the previous contours.
+
+For a taller silhouette on an existing character, start with **Figure proportions** at 90 and **Anatomy detail** at 85. The three tactical templates use different strengths. Set both to zero to remove their effects. The exported VRM contains the new rest pose, joint positions, spring colliders and expression shapes. Recheck motions that bring a hand to the face or hip because the longer arms change where it lands.
 
 To compare finishes, set **Illustration** to zero, then raise it to 90–100 while keeping the pose and light fixed. **Studio shading** still controls the underlying fill. Higher illustration values reduce moving reflections in favor of painted light on the model. Other shading presets ignore the slider and retain its value for the next time you choose AAA Anime.
 

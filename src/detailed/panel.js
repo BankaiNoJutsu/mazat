@@ -1,12 +1,12 @@
 import { celPreset } from "../shading.js";
-import { detailedDefaults, detailedSettings, detailedLimits, designs, detailGroups, fullCut, hairMotionFor, hairMotions } from "./settings.js";
+import { contourKeys, detailedDefaults, detailedSettings, detailedLimits, designs, detailGroups, fullCut, hairMotionFor, hairMotions } from "./settings.js";
 import { makeupPanel } from "./makeup-panel.js";
 import { sculptLabels } from "../physiques.js";
 import { hairColors } from "../hair.js";
 import { t } from "../i18n.js";
 
 const sectionFields = {
-  Body: ["values", "preset", "motion", "skinColor", "silhouette", "proportions", "anatomy"],
+  Body: ["values", "preset", "motion", "skinColor", "silhouette", "proportions", "anatomy", ...contourKeys],
   Face: [...Object.keys(designs), "makeup", "faceSculpt"],
   Hair: ["hairMotion", "tips", "reach", "saturation", "shine", "fringe", "strands"],
   Shading: ["studioLight", "illustration"],
@@ -276,6 +276,12 @@ export function detailedPanel({ root, node, p, stock, change, lib, libraryUrl, o
             key === "bust" ? cupSize : key === "tone" ? percent : String,
           ),
         );
+        if (r.sex === "F") {
+          if (key === "waist") detail("waistTaper", "Waist taper");
+          if (key === "hips") detail("hipCurve", "Hip curve");
+          if (key === "seat") detail("gluteLift", "Glute lift");
+          if (key === "thighs") detail("thighSweep", "Thigh sweep");
+        }
         if (key === "bust") {
           const labels = node("div", "detail-range-labels cups");
           for (const [i, name] of [...sizes].entries()) {

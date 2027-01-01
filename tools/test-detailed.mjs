@@ -8,6 +8,7 @@ import { readAvatar, detailedHairReport } from "../src/avatar.js";
 import { stream } from "../src/fit.js";
 import { bindMatrices } from "../src/sculpt.js";
 import { normalizeHair } from "../src/hair.js";
+import { sculptCurves } from "../src/detailed/contours.js";
 import { loadGuide } from "../src/detailed/hair/guide.js";
 import { applyTacticalPreset, tacticalTemplates } from "../src/appearance.js";
 import { irises, paintEye } from "../src/detailed/face/iris.js";
@@ -17,6 +18,7 @@ import { builds, buildLabel } from "../src/physiques.js";
 import { detailedStarter, sculptStarter, validate } from "../src/catalog.js";
 import {
   detailed,
+  contourKeys,
   detailedRender,
   detailedSettings,
   detailGroups,
@@ -112,6 +114,7 @@ test("Tactical presets copy one tab and leave skin, motion and other tabs editab
   assert.equal(p.detailed.silhouette, v.detailed.silhouette);
   assert.equal(p.detailed.proportions, v.detailed.proportions);
   assert.equal(p.detailed.anatomy, v.detailed.anatomy);
+  for (const key of contourKeys) assert.equal(p.detailed[key], v.detailed[key]);
   assert.deepEqual(p.values, original.values);
   assert.deepEqual(p.wear, original.wear);
   applyTacticalPreset(p, "Face", "vesper");
@@ -353,14 +356,14 @@ function assertFreeLengths(model) {
 }
 
 test("Tactical detail controls are opt-in on old projects and bounded", () => {
-  for (const key of ["proportions", "anatomy", "silhouette", "faceSculpt", "strands", "studioLight", "illustration"]) {
+  for (const key of [...contourKeys, "proportions", "anatomy", "silhouette", "faceSculpt", "strands", "studioLight", "illustration"]) {
     assert.equal(detailedSettings("Female", {})[key], 0);
     for (const bad of [-1, 0.5, 101, NaN, "50"])
       assert.throws(() => detailedSettings("Female", { [key]: bad }), /Invalid Anime detail/);
     for (const t of tacticalTemplates) assert.ok(fromTemplate(t.id).detailed[key] > 0);
   }
   const legacy = fromTemplate("mika");
-  for (const key of ["proportions", "anatomy", "silhouette", "faceSculpt", "strands", "studioLight", "illustration"]) delete legacy.detailed[key];
+  for (const key of [...contourKeys, "proportions", "anatomy", "silhouette", "faceSculpt", "strands", "studioLight", "illustration"]) delete legacy.detailed[key];
   assert.equal(matchingTemplate(legacy), "mika");
   const p = fromTemplate("iona");
   assert.equal(shadingFor(p).illustration, p.detailed.illustration);
@@ -409,6 +412,39 @@ test("Illustration changes the paint and light response without changing the ani
           if (oldImage.data[k] !== newImage.data[k]) assert.fail(role + " changed coverage");
     }
   }
+});
+
+test("Lower body controls isolate the waist, pelvis and thighs and preserve the centreline", () => {
+  const point = (x, y, z, settings) => {
+    const p = [x, y, z];
+    sculptCurves(p, settings);
+    return p;
+  };
+  const all = Object.fromEntries(contourKeys.map(key => [key, 100]));
+  const off = Object.fromEntries(contourKeys.map(key => [key, 0]));
+  const checks = [
+    ["waistTaper", [0.09, 1.016, 0], ([x]) => x < 0.084],
+    ["hipCurve", [0.155, 0.907, 0], ([x]) => x > 0.165],
+    ["gluteLift", [0.083, 0.823, -0.14], ([, y, z]) => y > 0.831 && z < -0.166],
+    ["thighSweep", [0.17, 0.661, 0.051], ([x, , z]) => x > 0.18 && z > 0.055],
+  ];
+  for (const [key, [x, y, z], test] of checks) {
+    const result = point(x, y, z, { [key]: 100 });
+    assert.ok(test(result), key);
+    assert.deepEqual(point(-x, y, z, { [key]: 100 }), [-result[0], result[1], result[2]]);
+    assert.deepEqual(point(x, y, z, off), [x, y, z]);
+    assert.deepEqual(point(x, y, z, {}), [x, y, z]);
+    // Adjacent fields overlap. Removing one should subtract only its
+    // own contribution, even when the other three are at full strength.
+    const full = point(x, y, z, all), rest = point(x, y, z, { ...all, [key]: 0 });
+    for (const [i, v] of [x, y, z].entries())
+      assert.ok(Math.abs((full[i] - rest[i]) - (result[i] - v)) < 1e-9, key);
+  }
+  for (const xyz of [[0.1, 0.505, 0.05], [0.13, 1.18, 0.05]])
+    assert.deepEqual(point(...xyz, all), xyz);
+  assert.equal(point(0, 0.82, -0.11, all)[0], 0);
+  for (const y of [0.59, 0.66, 0.72, 0.76])
+    assert.equal(point(0.008, y, -0.043, all)[0], 0.008, "inner thigh clearance");
 });
 
 test("Figure proportions move the fitted body, joints and face together while keeping the feet planted", async () => {
@@ -525,6 +561,16 @@ test("Tactical sculpt fits clothing live, rebases expressions and binds addition
       moved ||= after.some((v, j) => Math.abs(v - before[j]) > 0.004);
   }
   assert.ok(moved, "clothing must follow a contour-only edit");
+
+  // A warm wardrobe cache must still refit when only one local slider moves.
+  const shorts = patch.geometry[body].findIndex(piece =>
+    full.doc.materials[piece.material].extras?.mazatFabric?.slot === "Bottoms");
+  for (const key of ["hipCurve", "gluteLift"]) {
+    const edit = await preview({ ...settings, [key]: 0 });
+    const before = patch.geometry[body][shorts].attributes.position;
+    const after = edit.patch.geometry[body][shorts].attributes.position;
+    assert.ok(after.some((v, j) => Math.abs(v - before[j]) > 0.005), key);
+  }
 });
 
 test("Detailed wardrobe, custom face and dye survive save and live fitting matches the VRM", async () => {

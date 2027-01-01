@@ -33,6 +33,23 @@ function planes(x, y, z, nx, ny, nz) {
     front * 0.12 * spot(y - 1.064, 0.036);
 }
 
+// Model the oblique and quadriceps planes with soft reflected light.
+// Use the fitted normals so the accents follow the sides as width changes.
+function contourLight(x, y, z, nx, nz, contours) {
+  const { waistTaper = 0, hipCurve = 0, gluteLift = 0, thighSweep = 0 } = contours;
+  if (y <= 0.516 || y >= 1.11) return 0;
+  const lateral = Math.sign(x) * nx;
+  const front = smooth(0.12, 0.85, nz);
+  const side = spot(lateral - 0.63, 0.27);
+  const waist = waistTaper * spot(y - 0.996, 0.061) * front *
+    (0.071 * side - 0.034 * spot(Math.abs(x) - 0.035, 0.024));
+  const crest = hipCurve * front * side * spot(y - 0.937 + 0.36 * Math.abs(x), 0.026);
+  const fold = gluteLift * smooth(-0.018, -0.1, z) * spot(y - 0.737 - 0.16 * (Math.abs(x) - 0.083), 0.036);
+  const thigh = thighSweep * front * spot(y - 0.656 - 0.048 * lateral, 0.091);
+  const quad = 0.094 * side - 0.06 * spot(lateral - 0.16, 0.28);
+  return (waist - 0.047 * crest + 0.105 * fold + thigh * quad) * 0.01;
+}
+
 // Spread color beyond UV boundaries to avoid bright stitches between
 // the thigh islands once the texture is minified by a player.
 function padIslands(key, mask, width) {
@@ -51,7 +68,7 @@ function padIslands(key, mask, width) {
   }
 }
 
-export function bodyLight(model, prim, image, strength, illustration = 0) {
+export function bodyLight(model, prim, image, strength, illustration = 0, contours) {
   const { width, height, channels, data } = image;
   const p = stream(model, prim.attributes.POSITION), uv = stream(model, prim.attributes.TEXCOORD_0);
   const triangles = stream(model, prim.indices);
@@ -65,6 +82,8 @@ export function bodyLight(model, prim, image, strength, illustration = 0) {
       const elbow = spot(Math.abs(x) - 0.365, 0.058) * spot(y - 1.202, 0.074);
       const fingers = smooth(0.543, 0.65, Math.abs(x));
       weights[i] += illustration * (0.073 * elbow + 0.066 * fingers);
+      if (contours)
+        weights[i] += illustration * contourLight(x, y, z, normals[j], normals[j + 2], contours);
       light[i] = planes(x, y, z, normals[j], normals[j + 1], normals[j + 2]);
     }
   }

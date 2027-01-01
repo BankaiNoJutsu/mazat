@@ -57,7 +57,7 @@ import {
 } from "lucide";
 import { templates as characters, fromTemplate } from "./templates.js";
 import { builds, buildDescriptions, buildLabel, usesSculpt } from "./physiques.js";
-import { detailed, detailedDefaults } from "./detailed/settings.js";
+import { contourKeys, detailed, detailedDefaults } from "./detailed/settings.js";
 import { findModel, project, validate, sculptStarter, detailedStarter } from "./catalog.js";
 import { readAvatar, packAvatar, projectSource } from "./avatar.js";
 import { editableParts, fromBase64 } from "./compose.js";
@@ -596,6 +596,7 @@ function change(apply, control = null) {
     (control === "detailed.blend" ||
       control === "detailed.silhouette" ||
       control === "detailed.anatomy" ||
+      contourKeys.some(key => control === "detailed." + key) ||
       (control?.startsWith("detailed.body.") && control !== "detailed.body.tone") ||
       control === "hairLength" ||
       control === "hairVolume");

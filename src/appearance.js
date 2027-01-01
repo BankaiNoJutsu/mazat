@@ -1,5 +1,5 @@
 import { findModel } from "./catalog.js";
-import { detailed, designs } from "./detailed/settings.js";
+import { contourKeys, detailed, designs } from "./detailed/settings.js";
 import { bodyKeys } from "./physiques.js";
 import { fromTemplate, templates } from "./templates.js";
 
@@ -20,7 +20,7 @@ export const gearFields = [
 export const tacticalTemplates = templates.filter((item) => item.collection === "tactical");
 
 const sections = {
-  Body: { detail: ["preset", "values", "silhouette", "proportions", "anatomy"] },
+  Body: { detail: ["preset", "values", "silhouette", "proportions", "anatomy", ...contourKeys] },
   Face: { detail: [...Object.keys(designs), "makeup", "faceSculpt"], fields: ["eyeColor", "lip", "browColor"] },
   Hair: { detail: ["tips", "reach", "saturation", "shine", "fringe", "strands"], fields: ["hair", "locks"] },
   Clothes: { fields: gearFields },

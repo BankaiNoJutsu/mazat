@@ -71,7 +71,7 @@ export function fitBody(model, recipe, data, garments, wear) {
   const mesh = d.meshes[node.mesh];
   const body = mesh.primitives.find((q) => /_Body_\d+_SKIN/.test(d.materials[q.material].name));
   const { body: b, grid } = data,
-    { sex, values } = recipe;
+    { sex } = recipe;
   const motion = recipe.motion && b.motion;
   const skin = {
     POSITION: b.geom.POSITION.slice(),
@@ -86,7 +86,7 @@ export function fitBody(model, recipe, data, garments, wear) {
     { p: skin.POSITION, n: skin.NORMAL, w: skin.WEIGHTS_0, j: skin.JOINTS_0, bones: b.bones },
     b.basis,
   );
-  const offsets = tool.shape(values, recipe.silhouette, recipe.anatomy);
+  const offsets = tool.shape(recipe);
   const { replace, commit } = buffers(model);
   const parts = [],
     clothes = [],

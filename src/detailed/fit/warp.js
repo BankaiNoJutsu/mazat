@@ -1,3 +1,5 @@
+import { contourKeys } from "../settings.js";
+
 export const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 export const sat = (x) => clamp(x, 0, 1);
 export const smooth = (a, b, x) => {
@@ -198,6 +200,7 @@ function create(s, surface) {
 export function field(r, surface) {
   const key =
     r.sex + "/" + (r.silhouette || 0) + "/" + (r.anatomy || 0) + "/" +
+    contourKeys.map(key => r[key] || 0).join("/") + "/" +
     Object.entries(r.values)
       .filter(([k]) => k !== "tone")
       .sort()

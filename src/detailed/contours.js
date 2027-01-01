@@ -89,6 +89,66 @@ export function sculptAnatomy(p, amount) {
   }
 }
 
+// Local contours on the female rest mesh. These are offsets in millimetres
+// after physique and stance, before wardrobe transfer. X mirrors across the
+// centreline. The rear of the pelvis is in the negative Z direction.
+export function sculptCurves(p, { waistTaper = 0, hipCurve = 0, gluteLift = 0, thighSweep = 0 }) {
+  if (!(waistTaper || hipCurve || gluteLift || thighSweep)) return false;
+  for (let i = 0; i < p.length; i += 3) {
+    const y = p[i + 1] * 1000;
+    if (y <= 516 || y >= 1110) continue;
+    const x = Math.abs(p[i]) * 1000, z = p[i + 2] * 1000;
+    const front = ease(-15, 68, z), rear = ease(8, -86, z);
+    let dx = 0, dy = 0, dz = 0;
+
+    if (waistTaper && y > 885) {
+      // Tuck the sides a little higher than the small of the back. Keep
+      // the rib margin and lower abdomen round in profile.
+      const waist = waistTaper * ease(885, 956, y) * ease(1110, 1060, y);
+      const flank = bell(y - 1016 + 10 * front, 55);
+      dx -= waist * 10 * flank * ease(0, 111, x);
+      dz += waist * (6 * ease(0, -39, z) * bell(y - 985, 56) -
+        front * (5 * flank - 3 * bell(y - 940, 35)));
+    }
+    if (hipCurve && y > 695 && y < 1015) {
+      // Carry the high hip down the side of the pelvis, ending above
+      // the widest part of the thigh. Leave the leg roots in place.
+      const hip = hipCurve * ease(695, 761, y) * ease(1015, 970, y);
+      const crest = bell(y - 921 + 15 * rear, 56);
+      const arc = bell(y - 839, 72);
+      dx += hip * ease(38, 125, x) * (14 * crest + 15 * arc);
+      dz += hip * ease(20, 100, x) * (3 * front * crest - 5 * rear * arc);
+    }
+    if (gluteLift && y > 660 && y < 994 && z < 8) {
+      // Lift each side around its own peak. Tilt the lower edge up
+      // laterally and soften the return into the hamstrings.
+      const lift = gluteLift * rear * ease(660, 714, y) * ease(994, 945, y);
+      const peak = bell(x - 83, 62) * ease(0, 61, x);
+      const seat = bell(y - 823 - 0.11 * (x - 83), 80);
+      const fold = bell(y - 733 - 0.17 * (x - 83), 41);
+      dx += lift * 4 * seat * bell(x - 138, 48) * ease(30, 95, x);
+      dy += lift * peak * (11 * seat + 4 * fold);
+      dz += lift * (5 * fold * bell(x - 83, 61) - seat * (33 * peak + 4));
+    }
+    if (thighSweep && y < 841) {
+      // Offset the outside quad above the inner teardrop. The back
+      // tapers earlier so the knee can flex. Preserve inner clearance.
+      const sweep = thighSweep * ease(516, 574, y) * ease(841, 772, y);
+      const lateral = ease(66, 151, x);
+      const quad = bell(y - 625 - 41 * lateral, 92);
+      dx += sweep * lateral * (14 * quad - 3 * bell(y - 757, 46));
+      const inner = bell(y - 581, 48) * bell(x - 64, 30);
+      dz += sweep * ease(14, 57, x) * (front * (16 * quad * bell(x - 115, 60) + 5 * inner) -
+        9 * rear * bell(y - 649, 78) * bell(x - 106, 68));
+    }
+    // Millimetres times a 0–100 strength to metres.
+    p[i] += Math.sign(p[i]) * dx * 0.00001;
+    p[i + 1] += dy * 0.00001;
+    p[i + 2] += dz * 0.00001;
+  }
+  return true;
+}
+
 // Evaluate all parts of the face in one continuous field. In particular
 // the inside of the eyelid and the iris must move with the cheek surface.
 function portrait(x, y, z, amount) {

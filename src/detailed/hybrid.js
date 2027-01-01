@@ -1,5 +1,6 @@
 // Bake AAA Anime into the same VRM that goes to the viewport and the exporter.
 // Only Mazat rigs have the face layout and head-space coordinates used here.
+import { contourKeys } from "./settings.js";
 import { bodyLight } from "./skin-light.js";
 import { reflect } from "./reflect.js";
 import { decode, encode } from "fast-png";
@@ -57,7 +58,7 @@ function warmSkin(source, portrait, body) {
     data[i + 1] = Math.min(255, Math.round(g * (1 + 0.016 * amount)));
     data[i + 2] = Math.min(255, Math.round(b * (1 - 0.002 * amount)));
   }
-  if (body) bodyLight(body.model, body.prim, { data, width, height, channels }, body.studio, body.ink);
+  if (body) bodyLight(body.model, body.prim, { data, width, height, channels }, body.studio, body.ink, body.contours);
   if (portrait) portraitLight(data, width, height, channels, portrait);
   const result = encode({ width, height, data, channels, depth: 8 });
   if (!body) warmed.set(source, { portrait, result });
@@ -247,13 +248,15 @@ export function hybrid(model, shading, changes, chunks, length, imageAt, project
   const mats = [
     ...new Set(active.map((prim) => doc.materials[prim.material])),
   ].filter((m) => m && mt(m));
+  const contours = contourKeys.some(key => project.detailed?.[key]) && project.detailed;
   const skin = mats.filter((m) => /_(Face|Body)_\d+_SKIN/.test(m.name));
   for (const m of skin) {
     const i = doc.materials.indexOf(m);
     const png = changes.get(i) ?? imageAt(model, i);
     const portrait = m.name.includes("_Face_") && !overrides[i] && !overrides.face ? studio * (1 - 0.79 * ink) : 0;
     const body = (studio || ink) && project.detailed?.sex === "F" && m.name.includes("_Body_") &&
-      !overrides[i] && !overrides.body && { model, prim: active.find(p => p.material === i), studio, ink };
+      !overrides[i] && !overrides.body &&
+      { model, prim: active.find(p => p.material === i), studio, ink, contours };
     if (png?.[0] === 137) changes.set(i, warmSkin(png, portrait, body));
   }
   // Keep at most the last adjustable matcap per surface. Dragging a

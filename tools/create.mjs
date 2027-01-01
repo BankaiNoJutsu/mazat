@@ -28,7 +28,7 @@ import {
   detailedStarter,
   fantasyTones,
 } from "../src/catalog.js";
-import { detailed, detailedDefaults, detailedLimits, detailGroups, designs, fullCuts, hairMotions } from "../src/detailed/settings.js";
+import { contourKeys, detailed, detailedDefaults, detailedLimits, detailGroups, designs, fullCuts, hairMotions } from "../src/detailed/settings.js";
 import { cosmeticChoices, cosmeticStrengths, cosmeticColors, makeupDefaults, looks } from "../src/detailed/cosmetics.js";
 import { compose } from "../src/compose.js";
 import { readAvatar, projectSource, detailedHairReport } from "../src/avatar.js";
@@ -116,6 +116,7 @@ async function catalog() {
       styles: [...fullCuts.values()].filter((c) => !c.alt).map(({ id, label, motion }) => ({ id, label, hairMotion: motion })),
       controls: {
         saturation: [0, 100], shine: [0, 150], fringe: [0, 100], reach: [0, 1],
+        ...Object.fromEntries(contourKeys.map(key => [key, [0, 100]])),
         proportions: [0, 100], anatomy: [0, 100], silhouette: [0, 100], faceSculpt: [0, 100], strands: [0, 100], studioLight: [0, 100], illustration: [0, 100],
       },
       ...Object.fromEntries(
