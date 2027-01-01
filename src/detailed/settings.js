@@ -57,7 +57,8 @@ export function detailedDefaults(body, preset = "Athletic") {
   };
 }
 
-export const contourKeys = ["waistTaper", "hipCurve", "gluteLift", "thighSweep"];
+export const transferKeys = ["waistTaper", "hipCurve", "gluteLift", "thighSweep"];
+export const contourKeys = [...transferKeys, "lowerVolume", "lowerFit"];
 
 // Supply missing strengths at render time. Keeping zeroes out of starter
 // recipes preserves exact portrait matches for older saved templates.

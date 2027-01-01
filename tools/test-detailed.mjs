@@ -8,6 +8,7 @@ import { readAvatar, detailedHairReport } from "../src/avatar.js";
 import { stream } from "../src/fit.js";
 import { bindMatrices } from "../src/sculpt.js";
 import { normalizeHair } from "../src/hair.js";
+import { expandLower, snugShell } from "../src/detailed/fit/lower.js";
 import { sculptCurves } from "../src/detailed/contours.js";
 import { loadGuide } from "../src/detailed/hair/guide.js";
 import { applyTacticalPreset, tacticalTemplates } from "../src/appearance.js";
@@ -447,6 +448,39 @@ test("Lower body controls isolate the waist, pelvis and thighs and preserve the 
     assert.equal(point(0.008, y, -0.043, all)[0], 0.008, "inner thigh clearance");
 });
 
+test("Lower body volume keeps the knee fixed, bridges skirts and moves a mount as one piece", () => {
+  const p = [0.21, 0.82, 0, -0.21, 0.82, 0, 0.094, 0.8, -0.16, 0.11, 0.65, 0.1,
+    0.008, 0.65, 0, 0.1, 0.505, 0.05, 0.093, 1.02, 0];
+  const before = p.slice();
+  expandLower(p, 0);
+  assert.deepEqual(p, before);
+  expandLower(p, 100);
+  assert.ok(p[0] > 0.23 && p[0] === -p[3]);
+  assert.ok(p[8] < -0.19 && p[11] > 0.115);
+  assert.ok(p[12] > 0.007);
+  assert.deepEqual(p.slice(15), before.slice(15));
+  const skirt = [0, 0.8, -0.17];
+  expandLower(skirt, 100, { mat: { extras: { mazatFabric: { skirt: true } } } });
+  assert.ok(skirt[2] < -0.2);
+
+  const clip = [0.19, 0.84, -0.08, 0.22, 0.9, -0.13];
+  const initial = clip.slice();
+  expandLower(clip, 100, { rigid: [[0, 2]] });
+  assert.ok(clip[0] > initial[0] + 0.01);
+  for (let k = 0; k < 3; k++)
+    assert.ok(Math.abs((clip[k] - clip[k + 3]) - (initial[k] - initial[k + 3])) < 1e-10);
+});
+
+test("Lower body fit takes in stretch fabric without dragging a seam or an unmatched vertex", () => {
+  const skin = { POSITION: [0.18, 0.8, 0.07], NORMAL: [1, 0, 0] };
+  const panel = [0.195, 0.8, 0.073, 0.183, 0.8, 0.07, 0.19, 0.8, 0.07];
+  const before = panel.slice();
+  snugShell(panel, skin, [0, 0, -1], 100);
+  assert.ok(panel[0] > 0.184 && panel[0] < 0.19);
+  assert.deepEqual(panel.slice(1), before.slice(1));
+  assert.deepEqual(skin.POSITION, [0.18, 0.8, 0.07]);
+});
+
 test("Figure proportions move the fitted body, joints and face together while keeping the feet planted", async () => {
   const p = fromTemplate("vesper");
   let refit;
@@ -565,11 +599,21 @@ test("Tactical sculpt fits clothing live, rebases expressions and binds addition
   // A warm wardrobe cache must still refit when only one local slider moves.
   const shorts = patch.geometry[body].findIndex(piece =>
     full.doc.materials[piece.material].extras?.mazatFabric?.slot === "Bottoms");
-  for (const key of ["hipCurve", "gluteLift"]) {
+  for (const key of ["hipCurve", "gluteLift", "lowerVolume", "lowerFit"]) {
     const edit = await preview({ ...settings, [key]: 0 });
     const before = patch.geometry[body][shorts].attributes.position;
     const after = edit.patch.geometry[body][shorts].attributes.position;
     assert.ok(after.some((v, j) => Math.abs(v - before[j]) > 0.005), key);
+    if (key === "lowerFit") {
+      const parts = patch.geometry[body];
+      for (const [i, q] of parts.entries()) {
+        const mat = full.doc.materials[q.material];
+        const a = q.attributes.position, b = edit.patch.geometry[body][i].attributes.position;
+        if (mat.name.includes("_Body_00_SKIN")) assert.equal(a.findIndex((x, j) => x !== b[j]), -1);
+        if (["AccessoryWaist", "AccessoryLeg"].includes(mat.extras?.mazatFabric?.slot))
+          assert.ok(a.some((x, j) => Math.abs(x - b[j]) > 0.002), mat.name);
+      }
+    }
   }
 });
 

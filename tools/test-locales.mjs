@@ -34,6 +34,7 @@ test("every supported translation has matching keys and placeholders", async () 
         .filter(([id]) => /^Accessory(Arm|Band|Shoulder|Leg|Waist|Charm|Neck)-[A-Za-z]+$/.test(id))
         .map(([, [label]]) => label),
       "Figure proportions", "Anatomy detail", "Body contour",
+      "Hip and thigh volume", "Lower body fit",
       "Waist taper", "Hip curve", "Glute lift", "Thigh sweep", "Face sculpt", "Strand detail", "Studio shading", "Illustration",
       "Hair accessories", "Charms", "Wear on", "Edit side", "Placement",
       "Accessory size", "Low", "Standard", "High", "Both", "Left", "Right",

@@ -75,11 +75,11 @@ function leftShare(kind, dress, x, z, drop, ratio) {
   return sharing(x, mix(width, 0.87, hem), rate);
 }
 
-function skirtWeights(kind, dress, x, z, drop, ratio) {
+function skirtWeights(kind, dress, x, z, drop, ratio, lowerFit) {
   const { frontEnd, power, lift, start, end } = cuts[kind];
   const bell = kind === "bell", straight = kind === "straight", train = dress && !bell;
   const front = smooth(-0.28, 0.86, z), ax = Math.abs(x);
-  const left = leftShare(kind, dress, x, z, drop, ratio);
+  let left = leftShare(kind, dress, x, z, drop, ratio);
 
   // Ramp from pelvis to legs. Keep the back anchored longer so the cloth
   // stays over the seat as the front is lifted by the advancing knee.
@@ -90,7 +90,15 @@ function skirtWeights(kind, dress, x, z, drop, ratio) {
   if (straight)
     seat = 1 - 0.42 * smooth(0.4, 1.3, drop) * smooth(1.75, 1.32, drop) * smooth(1.36, 0, ax);
   if (train) seat = mix(seat, 1, smooth(0.26, 0.63, drop));
-  const leg = mix(seat * smooth(-0.01, 0.43, drop), forward, front);
+  let leg = mix(seat * smooth(-0.01, 0.43, drop), forward, front);
+  if (straight && !dress && lowerFit && leg) {
+    // With less room in front, the advancing thigh must carry its own
+    // panel sooner. Keep the centre shared and anchor the back longer
+    // on the pelvis so the opposite leg cannot drag it across the seat.
+    const snug = lowerFit * 0.01 * smooth(-0.26, 0.04, drop) * smooth(1.3, 0.66, drop);
+    left = sat(left + (left - 0.5) * 0.63 * snug * front * smooth(0, 0.45, ax));
+    leg = sat(leg + snug * mix(-0.25, 0.023, front));
+  }
 
   // Transfer part of each leg's influence to the shin, even above the
   // joint. The broad front panels can then swing clear of a bent knee.
@@ -136,7 +144,7 @@ function writeWeights(weights, ids, target, fade, j, w, a) {
 
 // Add local clearance where the cut would otherwise meet the moving leg.
 // Keep the silhouette of full skirts. Only ease pleats at wider hips.
-function addEase({ kind, dress, reduced, ratio, unit }, p, k, x, z, d) {
+function addEase({ kind, dress, reduced, ratio, unit, lowerFit }, p, k, x, z, d) {
   const ax = Math.abs(x);
   if (kind === "pleated") {
     // A high waistband on the upper hip needs room for the opposite thigh
@@ -157,7 +165,10 @@ function addEase({ kind, dress, reduced, ratio, unit }, p, k, x, z, d) {
       const depth = reduced
         ? 0.445 * (1 + 0.3 * smooth(0.47, 1, d))
         : 0.48 + 0.07 * smooth(0.37, 0.65, d) + 0.16 * smooth(0.65, 1.14, d);
-      p[k + 2] += unit * (ease * depth - 0.13 * seat);
+      // A fitted straight skirt already follows the projected thigh.
+      // Retain movement ease near the knees and leave loose cuts alone.
+      const snug = lowerFit * 0.01 * smooth(1.05, 0.52, d);
+      p[k + 2] += unit * (ease * depth * (1 - 0.67 * snug) - 0.13 * seat);
     }
   }
   if (dress) {
@@ -171,20 +182,20 @@ function addEase({ kind, dress, reduced, ratio, unit }, p, k, x, z, d) {
   }
 }
 
-function panel(kind, vertices, g, hip, length, ids, dress, reduced) {
+function panel(kind, vertices, g, hip, length, ids, dress, reduced, lowerFit) {
   const { POSITION: p, WEIGHTS_0: w, JOINTS_0: j } = g;
   const unit = Math.max(hip.x, length * 0.233);
   const ratio = smooth(0.238, 0.27, unit / length);
   // The mobile and retro exporters collapse rows of vertices. Smaller
   // offsets keep long triangles from forming creases across those rows.
-  const fit = { kind, dress, reduced, ratio, unit };
+  const fit = { kind, dress, reduced, ratio, unit, lowerFit };
   const weights = new Map();
   for (const i of vertices) {
     const k = i * 3, drop = (hip.y - p[k + 1]) / length;
     const fade = smooth(-0.29, -0.14, drop);
     if (!fade) continue;
     const x = p[k] / unit, z = (p[k + 2] - hip.z) / unit;
-    const target = skirtWeights(kind, dress, x, z, drop, ratio);
+    const target = skirtWeights(kind, dress, x, z, drop, ratio, lowerFit);
     writeWeights(weights, ids, target, fade, j, w, i * 4);
     addEase(fit, p, k, x, z, drop);
   }
@@ -193,7 +204,7 @@ function panel(kind, vertices, g, hip, length, ids, dress, reduced) {
 // Run once on fresh, fitted geometry. Use the actual joint slots and
 // inverse binds so a different body, rig or slider preset scales the field.
 // Only standard glTF vertex attributes change. No pose-time correction.
-export function fitSkirts(model, { reduced = false } = {}) {
+export function fitSkirts(model, { reduced = false, lowerFit = 0 } = {}) {
   const { doc } = model;
   const node = doc.nodes.find((n) => n.name === "Body" && n.mesh != null);
   const parts = doc.meshes[node.mesh].primitives.filter((q) => {
@@ -218,7 +229,7 @@ export function fitSkirts(model, { reduced = false } = {}) {
     const before = (kind !== "bell" || !info.skirt) && geometric(p, t);
     panel(kind, vertices, {
       POSITION: p, WEIGHTS_0: stream(model, a.WEIGHTS_0), JOINTS_0: stream(model, a.JOINTS_0),
-    }, hip, length, ids, !info.skirt, reduced);
+    }, hip, length, ids, !info.skirt, reduced, lowerFit);
     if (before) {
       const n = stream(model, a.NORMAL);
       liftNormals(n, n, before, geometric(p, t));

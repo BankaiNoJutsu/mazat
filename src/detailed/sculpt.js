@@ -1,3 +1,4 @@
+import { expandLower } from "./fit/lower.js";
 import { contourBody, sculptAnatomy, sculptCurves } from "./contours.js";
 
 // Absolute blend fields. All presets and all slider positions use the same surface.
@@ -293,5 +294,13 @@ export function sculptor(sex, { p, n, w, j, bones }, b) {
     if (b.soften && v.bust < 500) rollNormals(n, end, b.soften, 0.96 * (1 - smooth((v.bust - 116) / 384)));
     return [arms, legs];
   }
-  return { shape, springs: slots.length / 2 };
+  // Apply the same final displacement as the fitted wardrobe. Reuse the
+  // weld groups to keep shading continuous across the body UV islands.
+  function volume(strength) {
+    if (sex !== "F" || !strength) return;
+    normals(p, b, work);
+    expandLower(p, strength);
+    rotate(n, n, work, normals(p, b, end), b);
+  }
+  return { shape, volume, springs: slots.length / 2 };
 }

@@ -132,13 +132,14 @@ export function fitBody(model, recipe, data, garments, wear) {
     d.skins[node.skin].joints.indexOf(bones[name]?.node),
   );
   adapt({ ...recipe, grid }, { change, parts, shoes: wear?.Shoes, hoodJoints }, skin, clothes);
+  tool.volume(recipe.lowerVolume);
   parts.forEach((part, i) => syncBounds(d.accessors[part.attr], clothes[i].POSITION));
   rig(model, node, b, motion, offsets, replace);
   for (const [key, id] of Object.entries(body.attributes)) if (skin[key]) replace(id, skin[key]);
   syncBounds(d.accessors[body.attributes.POSITION], skin.POSITION);
   commit();
   // Use the fitted hip positions in the live refit and the saved model.
-  fitSkirts(model);
+  fitSkirts(model, { lowerFit: sex === "F" ? recipe.lowerFit : 0 });
   d.asset.extras = { ...d.asset.extras, mazatBuild: "AnimeDetailed" };
 }
 

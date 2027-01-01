@@ -252,6 +252,10 @@ export function detailedPanel({ root, node, p, stock, change, lib, libraryUrl, o
     };
     for (const [label, keys] of Object.entries(groups)) {
       if (label !== "Skin detail") heading(label);
+      if (r.sex === "F" && label === "Lower body") {
+        detail("lowerVolume", "Hip and thigh volume");
+        detail("lowerFit", "Lower body fit");
+      }
       for (const key of keys) {
         ranges.set(
           key,

@@ -1,4 +1,4 @@
-import { contourKeys } from "../settings.js";
+import { transferKeys } from "../settings.js";
 
 export const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 export const sat = (x) => clamp(x, 0, 1);
@@ -200,7 +200,7 @@ function create(s, surface) {
 export function field(r, surface) {
   const key =
     r.sex + "/" + (r.silhouette || 0) + "/" + (r.anatomy || 0) + "/" +
-    contourKeys.map(key => r[key] || 0).join("/") + "/" +
+    transferKeys.map(key => r[key] || 0).join("/") + "/" +
     Object.entries(r.values)
       .filter(([k]) => k !== "tone")
       .sort()

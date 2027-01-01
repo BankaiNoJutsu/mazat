@@ -1,3 +1,4 @@
+import { snugShell } from "./lower.js";
 import { smooth } from "./warp.js";
 // Several legacy garments are body UV shells. Find their corresponding
 // anatomical vertices once in donor space. Two sides of a seam must share
@@ -69,6 +70,8 @@ export function conform(r, kit, skin, g, part) {
     if (!memo.has(src.POSITION)) memo.set(src.POSITION, match(s, skin, src));
     const links = memo.get(src.POSITION);
     if (!links) return;
+    if (s === "F" && r.lowerFit && (part.slot === "Bottoms" || part.slot === "Onepiece"))
+      snugShell(g.POSITION, skin, links, r.lowerFit);
     for (let i = 0; i < links.length; i++) {
       const a = links[i];
       if (a < 0) continue;

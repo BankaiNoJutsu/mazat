@@ -1,3 +1,4 @@
+import { bandSurface, expandLower } from "./lower.js";
 import { finishCut } from "./tailoring.js";
 import { seatHarness } from "./pack.js";
 import { conform, skirts } from "./binding.js";
@@ -202,6 +203,8 @@ export function adapt(r, kit, skin, clothes) {
   }
   press(r.sex, skin, kit.parts, clothes);
   seatHarness(r, skin, kit.parts, clothes);
+  const band = part => part.slot === "AccessoryLeg" || part.slot === "AccessoryWaist";
+  const surface = r.sex === "F" && r.lowerFit && kit.parts.some(band) && bandSurface(skin, kit.parts, clothes);
   for (let i = 0; i < kit.parts.length; i++) {
     const part = kit.parts[i],
       src = part.src,
@@ -209,6 +212,7 @@ export function adapt(r, kit, skin, clothes) {
     if (!g || part.mesh !== 1 || !src) continue;
     const p = g.POSITION,
       base = src.POSITION;
+    if (r.sex === "F") expandLower(p, r.lowerVolume, part, band(part) && surface, r.lowerFit);
     tailorPoncho(r.sex, part, g);
     if (part.row.id === "Outerwear-Rain" || part.row.id === "Outerwear-Ghillie")
       seatMantle(g, kit.hoodJoints, part.row.id === "Outerwear-Ghillie");

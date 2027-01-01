@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { Euler, MathUtils, Quaternion } from "three";
 import { readAvatar } from "../src/avatar.js";
+import { fromTemplate } from "../src/templates.js";
 import { detailedStarter } from "../src/catalog.js";
 import { compose } from "../src/compose.js";
 import { detailedSettings } from "../src/detailed/settings.js";
@@ -92,6 +93,16 @@ test("Exported pleats, bell, fitted hem and dress hold together through inward t
   }
 });
 
+test("Fitted tactical skirt clears the new thigh profile through both idles, walking and running", async () => {
+  const bytes = await compose(fromTemplate("iona"), library, load);
+  const moves = (await skirtPoses()).filter(f =>
+    ["Bind", "Breathing", "Relaxed idle", "Standing", "Walk", "Run"].includes(f.label));
+  for (const [i, score] of scoreSkirt(bytes, moves).entries()) {
+    const { label, frame } = moves[i];
+    assert.ok(!needsReview(score), [label, frame, JSON.stringify(score)].join(" "));
+  }
+});
+
 test("Changing hips in the editor yields the same skirt geometry and weights as a fresh VRM", async () => {
   const p = detailedStarter("Yvette-Proto");
   p.tints = {};
@@ -100,6 +111,9 @@ test("Changing hips in the editor yields the same skirt geometry and weights as 
   await compose(p, library, load, null, (fn) => { refit = fn; });
   for (const hips of [32, -19, 32]) {
     p.detailed.values.hips = hips;
+    // Move into and back out of the fitted, higher volume shape.
+    p.detailed.lowerVolume = hips < 0 ? 100 : 0;
+    p.detailed.lowerFit = hips < 0 ? 90 : 0;
     const { patch } = await refit({ settings: p.detailed, ...p.values });
     const model = readAvatar(await compose(p, library, load));
     const node = model.doc.nodes.find((n) => n.name === "Body" && n.mesh != null);
