@@ -4,11 +4,17 @@ Use **New character → Anime** for the detailed model with **AAA Anime** shadin
 
 ## Tactical presets
 
+| Template | Iris | Mouth | Hair |
+| --- | --- | --- | --- |
+| Vesper | Saffron (`saffron`) | Murmur (`murmur`) | Silver layers |
+| Kestrel | Cinder (`cinder`) | Resolve (`resolve`) | Black ponytail with coral streaks |
+| Iona | Wisteria (`wisteria`) | Lilt (`lilt`) | Peach with berry tips |
+
 Start with **Vesper**, **Kestrel** or **Iona** in Templates. All three use AAA Anime shading and automatic hair motion. On any female Anime project, open **Tactical presets** at the top of a tab to borrow one part of a look.
 
 - **Body** copies the physique, its slider adjustments, figure proportions, anatomy detail and local contours. Your skin color and motion settings stay in place.
-- **Face** copies the features, makeup and facial sliders. **Vector** is also available as an individual iris on both Anime rigs.
-- **Hair** copies the cut, colors, length, volume, highlights and strand detail. Your hair motion setting stays in place.
+- **Face** copies the features, makeup and facial sliders. You can choose each iris and mouth separately on both Anime rigs.
+- **Hair** copies the cut, colors, length, volume, highlights, streaks and strand detail. Your hair motion setting stays in place.
 - **Clothes** replaces the entire outfit, including its gear, dyes and garment textures. Use **Undo** to recover the previous outfit.
 
 The following sliders accept whole numbers from 0 to 100. A project saved before a control was added opens with that control at zero. To upgrade a saved character, adjust the sliders and save a copy. The shading setting stays independent when you borrow a preset.
@@ -24,7 +30,10 @@ The following sliders accept whole numbers from 0 to 100. A project saved before
 | Body → Lower body → Hip curve | `detailed.hipCurve` | Rounds the transition from the high hip to the outer thigh. |
 | Body → Lower body → Glute lift | `detailed.gluteLift` | Lifts and rounds each side of the seat and blends the lower edge into the hamstrings. |
 | Body → Lower body → Thigh sweep | `detailed.thighSweep` | Shapes the outer quads and hamstrings while keeping the knee and inner thigh clearance. |
+| Face → Features → Eyelid taper | `detailed.lidTaper` | Narrows and lengthens the eye opening on the female Anime rig. Check the blink after changing the eye shape. |
+| Face → Features → Facial accents | `detailed.featureInk` | Controls the painted nose plane and lip line on the female Anime rig. Uses AAA Anime and scales with Illustration. |
 | Face → Features → Face sculpt | `detailed.faceSculpt` | Shapes the female Anime eyes, cheeks, nose, lips and jaw. Expressions follow the new face. |
+| Hair → Color streaks | `detailed.streaks` | Select a tip color first. This slider extends that color up selected locks on cuts with individual comb maps. |
 | Hair → Strand detail | `detailed.strands` | Adds fine tapered locks and painted highlights on compatible full cuts. The new locks share the parent hair motion. Custom hair textures keep their paint. |
 | Shading → AAA Anime → Illustration | `detailed.illustration` | Paints the iris, lids, cheeks, lips and hair, tints outlines and narrows the cel shadow transition. It also shades exposed skin on the female rig. |
 | Shading → AAA Anime → Studio shading | `detailed.studioLight` | Softens the cel shadows, adds warm facial shading and separates skin, hair and fabric highlights. The female rig also gets fitted body shading. |
@@ -52,7 +61,7 @@ The CLI and MCP accept the template IDs `vesper`, `kestrel` and `iona`. To expor
 ## Editing
 
 - Both new starters open in Athletic. Female also offers Slim, Curvy and Hourglass. Male also offers Slim, Muscular and Heavyweight. Named templates can open with other physiques. Choose a physique, move individual sliders, or open **Blend presets**. The blend saves absolute slider values so the result survives reopening. A–H are visual landmarks on a continuous slider. They are not clothing measurements.
-- Choose an eye shape, iris, brow and mouth independently. In addition to Base, Anime has six eye shapes, thirteen iris designs, twelve brows and eleven mouths. **Base** restores that feature's original controls. Set `"eye": "base"` inside `detailed` for the original eye shape. Selecting a new iris restores its own palette. A subsequent color choice tints that design.
+- Choose an eye shape, iris, brow and mouth independently. In addition to Base, Anime has six eye shapes, sixteen iris designs, twelve brows and fourteen mouths. **Base** restores that feature's original controls. Set `"eye": "base"` inside `detailed` for the original eye shape. Selecting a new iris restores its own palette. A subsequent color choice tints that design.
 - Open **Face → Makeup** and start with a look, or edit **Lashes**, **Eyes**, **Cheeks** and **Lips** individually. A look fills those controls and the lip color. Choosing **Base** under **Looks** clears those changes. Skin color, facial features and **Face paint** stay independent.
 - Choose a human or fantasy skin tone under **Body** or **Makeup → Looks**. Use the color chip or enter a six-digit hex value to override it on the face and body together. Select a swatch or the **Base** button beside the hex field to go back to a palette tone.
 - Choose one of 60 complete cuts or Bald under **Hair → Styles**. Move **Color strength** from Natural toward Classic for a more vivid palette. Select a second color under **Dyed tips** and adjust **Color reach**. **Fringe shadow** is available with Simple and AAA Anime shading.

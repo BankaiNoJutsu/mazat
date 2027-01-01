@@ -17,6 +17,9 @@ export const irises = [
   ["star", "Northstar", "7545c6", "fa98d0", "ffd970", 1, 0.975],
   ["vector", "Vector", "df2356", "ff9348", "9afff1", 0.96, 0.98],
   ["opal", "Opal", "d490a3", "fff0c1", "75e6ed", 0.985, 0.994],
+  ["saffron", "Saffron", "d77d21", "ffcf46", "fffdc8", 0.926, 0.946],
+  ["cinder", "Cinder", "b23435", "ff8441", "ffc96e", 0.923, 0.944],
+  ["wisteria", "Wisteria", "70518c", "f09cc5", "b6eaff", 0.95, 0.959],
 ].map(([id, name, base, light, spark, rx, ry]) => ({
   id,
   name,
@@ -56,6 +59,50 @@ function teeth(theta, n) {
 function glow(x, y) {
   return bell(x, 0.72) * bell(y - 0.59, 0.43);
 }
+// Broad graphic planes read at portrait scale. Each design has a different
+// pupil and lower reflection, so keep them out of the common jewel overlay.
+function enamel(id, P, x, y, side, ink) {
+  const { root, deep, cap, mid, hot, flash, s } = P;
+  const u = side * x, r = hypot(x, y);
+  const reflection = edge(0.33 - y - 0.36 * x * x);
+  const horizon = y + 0.16 - 0.17 * x * x;
+  const c = mix(cap, mid, smooth(-0.62, 0.56, horizon));
+  tint(c, deep, (0.47 + 0.35 * ink) * edge(horizon));
+  tint(c, hot, reflection * (0.36 + 0.44 * ink));
+  if (id === "saffron") {
+    // A gold sun behind a tall, tapered pupil.
+    const vane = 0.57 * ellipse(x, y + 0.063, 0.214, 0.386) + 0.43 * diamond(x, y + 0.063, 0.26, 0.48);
+    tint(c, hot, 0.78 * edge(r - 0.76) * edge(-horizon));
+    tint(c, flash, 0.86 * edge(hypot(x, y - 0.94) - 0.43));
+    tint(c, deep, edge(vane - 0.054));
+    tint(c, root, edge(vane));
+    tint(c, mid, 0.65 * edge(ellipse(x, y - 0.14, 0.084, 0.086)));
+    tint(c, s, edge(diamond(u - 0.445, y - 0.254, 0.071, 0.193)));
+    tint(c, s, 0.94 * dash(r, 0.71, 0.033) * edge(0.16 - y));
+  } else if (id === "cinder") {
+    // A dark round core, broken hot ring and two ember marks.
+    const radius = hypot(x, y + 0.095);
+    tint(c, mid, 0.81 * edge(radius - 0.622));
+    tint(c, deep, edge(radius - 0.46));
+    tint(c, root, edge(ellipse(x, y + 0.095, 0.309, 0.384)));
+    tint(c, s, dash(radius, 0.49, 0.049) * edge(0.126 - abs(x)) * edge(-horizon));
+    tint(c, flash, edge(ellipse(u + 0.19, y - 0.66 + 0.14 * u, 0.235, 0.086)));
+    tint(c, s, edge(hypot(u - 0.529, y - 0.282) - 0.084));
+  } else {
+    // Two overlapping pools with a cool side reflection.
+    const pool = hypot(x - 0.13, y - 0.97);
+    tint(c, hot, 0.74 * edge(pool - 0.673));
+    tint(c, flash, 0.8 * edge(pool - 0.44));
+    tint(c, deep, edge(ellipse(x, y + 0.1, 0.326, 0.503)));
+    tint(c, root, edge(ellipse(x, y + 0.09, 0.232, 0.39)));
+    tint(c, mid, 0.67 * edge(ellipse(x, y - 0.14, 0.104, 0.1)));
+    tint(c, s, 0.94 * edge(ellipse(u - 0.52 - y * 0.16, y - 0.18, 0.067, 0.151)));
+  }
+  tint(c, deep, 0.46 * smooth(0.73, 0.89, r));
+  tint(c, root, smooth(0.872, 0.904, r));
+  return c;
+}
+
 // Art coordinates are normalized to an ellipse inside the triangulated disc.
 // One shallow arched division replaces a noisy full-height rainbow gradient.
 function draw(d, P, x, y, side) {
@@ -314,6 +361,7 @@ function jewel(c, P, x, y, strength) {
 }
 export function paintEye(d, male = false, dye, illustration = 0) {
   const P = palette(d, dye);
+  const graphic = ["saffron", "cinder", "wisteria"].includes(d.id);
   const iris = image(1024, 512),
     light = image(1024, 512);
   for (const side of [-1, 1]) {
@@ -325,11 +373,18 @@ export function paintEye(d, male = false, dye, illustration = 0) {
         const x = X / d.rx,
           y = Y / d.ry,
           r = hypot(x, y);
-        const c = r < 1.03 ? draw(d, P, x, y, side) : P.root;
-        if (illustration && r < 1.03) jewel(c, P, x, y, illustration);
+        const c = r >= 1.03 ? P.root : graphic
+          ? enamel(d.id, P, x, y, side, illustration)
+          : draw(d, P, x, y, side);
+        if (illustration && !graphic && r < 1.03) jewel(c, P, x, y, illustration);
         put(iris, i, j, c, edge(r - 1, 0.009));
         const shine = reflection(d, P, X, Y, male, side);
-        if (illustration) {
+        if (graphic) {
+          const dx = X + (side < 0 ? 0.4 : 0.47), dy = Y + (male ? 0.06 : 0.245);
+          const glimmer = ellipse(dx - 0.25 * dy, dy, 0.148, 0.118);
+          const spark = ellipse(dx - 0.211, dy + 0.088, 0.045);
+          shine.a = max(shine.a * 0.65, (0.78 + 0.22 * illustration) * edge(min(glimmer, spark)));
+        } else if (illustration) {
           const dx = X + (side < 0 ? 0.49 : 0.54), dy = Y + (male ? 0.04 : 0.337);
           const spot = ellipse(dx + dy * 0.36, dy, 0.149, 0.114);
           const fleck = ellipse(dx - 0.185, dy + 0.094, 0.052);

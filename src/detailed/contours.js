@@ -151,7 +151,7 @@ export function sculptCurves(p, { waistTaper = 0, hipCurve = 0, gluteLift = 0, t
 
 // Evaluate all parts of the face in one continuous field. In particular
 // the inside of the eyelid and the iris must move with the cheek surface.
-function portrait(x, y, z, amount) {
+function portrait(x, y, z, amount, taper) {
   const a = Math.abs(x) * 1000, h = y * 1000;
   const w = amount * 0.001 * ease(-0.002, 0.032, z) * ease(88, 60, a) *
     ease(1456, 1424, h) * ease(1295, 1313, h);
@@ -161,24 +161,31 @@ function portrait(x, y, z, amount) {
   const cheek = bell(h - 1366, 16) * bell(a - 42, 20);
   const nose = bell(h - 1365, 10) * bell(a, 9);
   const lip = bell(h - 1345, 6) * bell(a, 13);
+  // A low upper lid and a longer horizontal opening. Move the entire
+  // socket continuously so the sclera, liner and lashes agree in a blink.
+  const lid = taper * 0.001 * ease(0.009, 0.046, z) * ease(4, 20, a) *
+    ease(71, 53, a) * bell(h - 1394, 22);
+  const lift = ease(36, 57, a);
   return [
-    x + w * Math.sign(x) * (eye * (a - 34) * 0.135 - 4.5 * jaw - 0.9 * cheek + 0.9 * lip * ease(0, 9, a)),
-    y + w * (eye * ((h - 1394) * 0.285 + (a - 37) * 0.062 - 1.1) + 4.3 * chin + 0.7 * cheek),
+    x + lid * Math.sign(x) * (a - 34) * 0.109 +
+    w * Math.sign(x) * (eye * (a - 34) * 0.135 - 4.5 * jaw - 0.9 * cheek + 0.9 * lip * ease(0, 9, a)),
+    y + lid * (1.7 * lift - 1.5 - 0.372 * (h - 1394)) +
+    w * (eye * ((h - 1394) * 0.285 + (a - 37) * 0.062 - 1.1) + 4.3 * chin + 0.7 * cheek),
     z + w * (1.9 * cheek + 1.6 * lip - 2.3 * nose + 1.4 * chin - 0.8 * eye),
   ];
 }
 
-export function contourFace({ pos, targets, sync, indices }, normals, strength) {
+export function contourFace({ pos, targets, sync, indices }, normals, strength, taper = 0) {
   const skin = indices("skin"), before = geometric(pos, skin);
   const deltas = new Set(Object.values(targets));
   for (let i = 0; i < pos.length; i += 3) {
     const x = pos[i], y = pos[i + 1], z = pos[i + 2];
-    const base = portrait(x, y, z, strength);
+    const base = portrait(x, y, z, strength, taper);
     // Rebase each absolute endpoint, including asymmetric winks and speech.
     // Leaving a zero delta alone also keeps the compact VRM sparse.
     for (const d of deltas) {
       if (!(d[i] || d[i + 1] || d[i + 2])) continue;
-      const end = portrait(x + d[i], y + d[i + 1], z + d[i + 2], strength);
+      const end = portrait(x + d[i], y + d[i + 1], z + d[i + 2], strength, taper);
       for (let k = 0; k < 3; k++) d[i + k] = end[k] - base[k];
     }
     pos.set(base, i);

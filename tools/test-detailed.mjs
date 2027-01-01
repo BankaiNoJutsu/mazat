@@ -9,7 +9,7 @@ import { stream } from "../src/fit.js";
 import { bindMatrices } from "../src/sculpt.js";
 import { normalizeHair } from "../src/hair.js";
 import { expandLower, snugShell } from "../src/detailed/fit/lower.js";
-import { sculptCurves } from "../src/detailed/contours.js";
+import { contourFace, sculptCurves } from "../src/detailed/contours.js";
 import { loadGuide } from "../src/detailed/hair/guide.js";
 import { applyTacticalPreset, tacticalTemplates } from "../src/appearance.js";
 import { irises, paintEye } from "../src/detailed/face/iris.js";
@@ -119,15 +119,18 @@ test("Tactical presets copy one tab and leave skin, motion and other tabs editab
   assert.deepEqual(p.values, original.values);
   assert.deepEqual(p.wear, original.wear);
   applyTacticalPreset(p, "Face", "vesper");
-  assert.equal(p.detailed.iris, "vector");
+  assert.equal(p.detailed.iris, "saffron");
   assert.equal(p.detailed.faceSculpt, v.detailed.faceSculpt);
   assert.equal(p.eyeColor, "");
-  assert.ok(!Object.hasOwn(p.values, "spacing"));
+  assert.equal(p.values.spacing, v.values.spacing);
+  assert.equal(p.detailed.lidTaper, v.detailed.lidTaper);
+  assert.equal(p.detailed.featureInk, v.detailed.featureInk);
   assert.equal(p.values.hairVolume, original.values.hairVolume);
   assert.deepEqual(p.locks, original.locks);
   applyTacticalPreset(p, "Hair", "kestrel");
-  assert.equal(p.detailed.iris, "vector");
-  assert.equal(p.locks.AllHair, "AllHair-ronin");
+  assert.equal(p.detailed.iris, "saffron");
+  assert.equal(p.locks.AllHair, "AllHair-244");
+  assert.equal(p.detailed.streaks, fromTemplate("kestrel").detailed.streaks);
   assert.equal(p.detailed.strands, fromTemplate("kestrel").detailed.strands);
   assert.equal(p.detailed.studioLight, original.detailed.studioLight);
   assert.equal(p.values.eyeSize, v.values.eyeSize);
@@ -167,8 +170,43 @@ test("Tactical outfits replace old gear, sides and garment maps while preserving
     assert.equal(p.hat, expected.hat);
     assert.equal(p.headpiece, expected.headpiece);
     assert.equal(p.comms, expected.comms);
-    assert.equal(p.detailed.iris, "binary");
+    assert.equal(p.detailed.iris, "wisteria");
   }
+});
+
+test("Portrait irises preserve independent catchlights and dye on both eyes", () => {
+  const samples = new Set();
+  for (const id of ["saffron", "cinder", "wisteria"]) {
+    const design = irises.find(d => d.id === id);
+    const base = paintEye(design, false, null, 1);
+    const dyed = paintEye(design, false, "#04b7b7", 1);
+    const male = paintEye(design, true, null, 1);
+    for (const center of [256, 768]) {
+      const rgb = eye => pixel(eye.iris, center + 57, 280);
+      assert.notDeepEqual(rgb(base), rgb(dyed));
+      for (const eye of [base, male]) {
+        assert.equal(eye.iris.data[4 * (259 * 1024 + center) + 3], 255);
+        assert.ok(eye.light.data.some((v, i) => v && i % 4 === 3 && Math.abs((i >> 2) % 1024 - center) < 125));
+      }
+    }
+    samples.add(pixel(base.iris, 313, 280).join(","));
+    for (let k = 3; k < base.light.data.length; k += 4) assert.equal(base.light.data[k], dyed.light.data[k]);
+  }
+  assert.equal(samples.size, 3);
+});
+
+test("Eyelid taper preserves a shared blink seam with face sculpt off", () => {
+  const pos = new Float32Array([0.03, 1.405, 0.06, 0.03, 1.385, 0.06, 0.05, 1.395, 0.06, 0, 1.342, 0.06]);
+  const normals = new Float32Array([0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1]);
+  const blink = new Float32Array(pos.length);
+  blink[1] = 1.39 - pos[1];
+  blink[4] = 1.39 - pos[4];
+  const mouth = pos.slice(9);
+  contourFace({ pos, targets: { blink, wink: blink }, sync() {}, indices: () => [0, 1, 2] }, normals, 0, 1);
+  assert.ok(pos[1] - pos[4] > 0.01 && pos[1] - pos[4] < 0.017);
+  assert.ok(Math.abs(pos[1] + blink[1] - pos[4] - blink[4]) < 0.000001);
+  assert.deepEqual(pos.slice(9), mouth);
+  assert.ok(normals.every(Number.isFinite));
 });
 
 test("Vector iris tints both eyes without moving the separate reflections", () => {
@@ -357,14 +395,14 @@ function assertFreeLengths(model) {
 }
 
 test("Tactical detail controls are opt-in on old projects and bounded", () => {
-  for (const key of [...contourKeys, "proportions", "anatomy", "silhouette", "faceSculpt", "strands", "studioLight", "illustration"]) {
+  for (const key of [...contourKeys, "proportions", "anatomy", "silhouette", "faceSculpt", "lidTaper", "featureInk", "strands", "streaks", "studioLight", "illustration"]) {
     assert.equal(detailedSettings("Female", {})[key], 0);
     for (const bad of [-1, 0.5, 101, NaN, "50"])
       assert.throws(() => detailedSettings("Female", { [key]: bad }), /Invalid Anime detail/);
     for (const t of tacticalTemplates) assert.ok(fromTemplate(t.id).detailed[key] > 0);
   }
   const legacy = fromTemplate("mika");
-  for (const key of [...contourKeys, "proportions", "anatomy", "silhouette", "faceSculpt", "strands", "studioLight", "illustration"]) delete legacy.detailed[key];
+  for (const key of [...contourKeys, "proportions", "anatomy", "silhouette", "faceSculpt", "lidTaper", "featureInk", "strands", "streaks", "studioLight", "illustration"]) delete legacy.detailed[key];
   assert.equal(matchingTemplate(legacy), "mika");
   const p = fromTemplate("iona");
   assert.equal(shadingFor(p).illustration, p.detailed.illustration);
@@ -572,10 +610,13 @@ test("Tactical sculpt fits clothing live, rebases expressions and binds addition
   assert.equal(full.doc.asset.extras.mazatHybrid.studioLight, p.detailed.studioLight);
   const settings = { ...p.detailed, silhouette: 0 };
   const preview = detailed => refit({ settings: detailed, ...p.values });
-  assert.equal(await preview({ ...settings, strands: 0 }), undefined);
+  for (const key of ["lidTaper", "featureInk", "strands", "streaks"])
+    assert.equal(await preview({ ...settings, [key]: 0 }), undefined, key);
   assert.equal(await preview({ ...settings, illustration: 0 }), undefined);
   const { patch } = await preview(settings);
-  const zero = await exportModel({ ...p, detailed: { ...settings, faceSculpt: 0, studioLight: 0, strands: 0, illustration: 0 } });
+  const zero = await exportModel({ ...p, detailed: {
+    ...settings, faceSculpt: 0, lidTaper: 0, featureInk: 0, studioLight: 0, strands: 0, streaks: 0, illustration: 0,
+  } });
   assert.equal(zero.doc.asset.extras.mazatHybrid.studioLight, undefined);
   const r = surface(full, "F", "Feline", new Map()), original = surface(zero, "F", "Feline", new Map());
   assert.ok(r.pos.some((v, i) => Math.abs(v - original.pos[i]) > 0.002));

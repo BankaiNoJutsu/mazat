@@ -1,3 +1,4 @@
+import { rgb } from "../base/ink.js";
 import { splitLocks, combDye } from "../strands.js";
 import { clearHairSprings, springHair } from "../motion.js";
 import { loadGuide } from "../guide.js";
@@ -73,13 +74,14 @@ function same(x, y) {
   for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return false;
   return true;
 }
-function dyeLocks(guide, tint, shade, tips, reach, saturation, shine, strands, illustration = 0) {
-  const key = [tint, shade, tips, reach, saturation, shine, strands, illustration].join(":");
+function dyeLocks(guide, tint, shade, tips, reach, saturation, shine, strands, illustration = 0, streaks = 0) {
+  const key = [tint, shade, tips, reach, saturation, shine, strands, illustration, streaks].join(":");
   const cached = paintCache.get(guide);
   if (cached?.key === key) return cached.bytes;
   const strength = 0.26 + 0.74 * clamp(shade / 60, 0, 1.4);
   const sheet = paintColor(guide.paint, tint, strength, shine / 100, tips, reach, saturation);
-  if (strands || illustration) combDye(guide, sheet, strands / 100, shine / 100, illustration / 100);
+  if (strands || illustration || (streaks && tips))
+    combDye(guide, sheet, strands / 100, shine / 100, illustration / 100, tips && rgb(tips), streaks / 100);
   const bytes = png(sheet);
   paintCache.set(guide, { key, bytes });
   return bytes;
@@ -100,7 +102,7 @@ export async function install(model, p, lib, load, { hat, hood }, changes, shadi
   if (p.locks?.AllHair === "Bald") return clearHairSprings(d);
   const locks = { AllHair: p.locks?.AllHair || p.style };
   const row = byCut(locks.AllHair);
-  const { saturation, tips, reach, shine, strands } = p.detailed;
+  const { saturation, tips, reach, shine, strands, streaks } = p.detailed;
   const color = lib.hair.find((x) => x.label === p.hair);
   const node = d.nodes.find((n) => n.name === "Hair" && n.mesh != null);
   if (!node) throw Error("Missing Detailed hair node.");
@@ -124,7 +126,7 @@ export async function install(model, p, lib, load, { hat, hood }, changes, shadi
   if (hat || p.comms === "headset") seatCover(model, hat, p.comms, p.optics, p.opticsRaised, hood);
   if (changes) {
     const accent = lib.hair.find((x) => x.label === tips)?.color || null;
-    const sheet = dyeLocks(guide, tone, st.hair, accent, reach, saturation, shine, strands, st.illustration);
+    const sheet = dyeLocks(guide, tone, st.hair, accent, reach, saturation, shine, strands, st.illustration, streaks);
     if (st.preset === "AAA Anime") model.hairReflection = guide.reflection;
     sampler(d, mat);
     if (!p.textures[id]) changes.set(id, st.preset === "Manga" ? manga(sheet, mat.name) : sheet);
@@ -154,6 +156,7 @@ export async function install(model, p, lib, load, { hat, hood }, changes, shadi
       shine,
       ...(strands && { strands }),
       ...(accent ? { tips, reach } : {}),
+      ...(accent && streaks && { streaks }),
     };
     fringe(model, p, changes, shading);
   }

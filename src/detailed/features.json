@@ -51,6 +51,18 @@
     {
       "id": "opal",
       "name": "Opal"
+    },
+    {
+      "id": "saffron",
+      "name": "Saffron"
+    },
+    {
+      "id": "cinder",
+      "name": "Cinder"
+    },
+    {
+      "id": "wisteria",
+      "name": "Wisteria"
     }
   ],
   "brow": [
@@ -147,6 +159,18 @@
     {
       "id": "fang",
       "name": "Fang"
+    },
+    {
+      "id": "murmur",
+      "name": "Murmur"
+    },
+    {
+      "id": "resolve",
+      "name": "Resolve"
+    },
+    {
+      "id": "lilt",
+      "name": "Lilt"
     }
   ]
 }

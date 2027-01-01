@@ -21,8 +21,8 @@ export const tacticalTemplates = templates.filter((item) => item.collection === 
 
 const sections = {
   Body: { detail: ["preset", "values", "silhouette", "proportions", "anatomy", ...contourKeys] },
-  Face: { detail: [...Object.keys(designs), "makeup", "faceSculpt"], fields: ["eyeColor", "lip", "browColor"] },
-  Hair: { detail: ["tips", "reach", "saturation", "shine", "fringe", "strands"], fields: ["hair", "locks"] },
+  Face: { detail: [...Object.keys(designs), "makeup", "faceSculpt", "lidTaper", "featureInk"], fields: ["eyeColor", "lip", "browColor"] },
+  Hair: { detail: ["tips", "reach", "saturation", "shine", "fringe", "strands", "streaks"], fields: ["hair", "locks"] },
   Clothes: { fields: gearFields },
 };
 

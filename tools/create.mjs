@@ -117,7 +117,8 @@ async function catalog() {
       controls: {
         saturation: [0, 100], shine: [0, 150], fringe: [0, 100], reach: [0, 1],
         ...Object.fromEntries(contourKeys.map(key => [key, [0, 100]])),
-        proportions: [0, 100], anatomy: [0, 100], silhouette: [0, 100], faceSculpt: [0, 100], strands: [0, 100], studioLight: [0, 100], illustration: [0, 100],
+        proportions: [0, 100], anatomy: [0, 100], silhouette: [0, 100], faceSculpt: [0, 100], lidTaper: [0, 100], featureInk: [0, 100],
+        strands: [0, 100], streaks: [0, 100], studioLight: [0, 100], illustration: [0, 100],
       },
       ...Object.fromEntries(
         Object.entries(detailGroups).map(([body, presets]) => [

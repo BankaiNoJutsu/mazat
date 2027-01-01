@@ -2,7 +2,7 @@ import { bell, clamp, lerp, smooth } from "./paint.js";
 
 // Work in the face atlas, with a warm reflected edge inside each painted
 // shadow. The eyelids, cheek accents and lip detail deform with the skin.
-function skin(pic, strength) {
+function skin(pic, strength, accents) {
   const { width, height, data } = pic;
   if (width !== 1024 || height !== 1024) return;
   for (let y = 385; y < 906; y++) {
@@ -30,12 +30,16 @@ function skin(pic, strength) {
       const nose = smooth(0.5, -0.5, Math.abs(u - 4 - 0.86 * (v - 679)) - (v - 668) * 0.47) *
         smooth(666, 672, v) * smooth(686, 681, v);
       const noseTip = bell(u + 2.9, 3.9) * bell(v - 666, 3.5);
+      // A hard edge on the shadow side and a warmer reflected plane
+      // keep the nose readable when the face is reduced to a portrait.
+      const facet = smooth(1.8, -1.8, Math.abs(u - 5 + 0.49 * (v - 660)) - (v - 634) * 0.35) *
+        smooth(633, 645, v) * smooth(686, 669, v - 0.69 * u) * accents;
       const lip = spot(0, 779, 41, 9), lipLine = bell(v - 776.2 + 0.0016 * a * a, 1.7) * bell(a, 44);
       const gloss = bell(v - 783.4 + 0.0029 * a * a, 1.55) * (bell(u + 10, 6) + bell(u - 2, 2.7));
       const glow = spot(73, 687, 82, 57) + 0.68 * spot(0, 824, 42, 17);
       const shadow = plane * 0.14 + 0.052 * jaw + 0.23 * under + 0.124 * strokes +
-        0.125 * nose + 0.13 * lipLine + 0.085 * spot(0, 795, 27, 4);
-      const light = 0.55 * fleck + 0.41 * lid + 0.61 * noseTip + 0.64 * gloss + 0.062 * glow;
+        (0.125 + 0.14 * accents) * nose + 0.135 * facet + (0.13 + 0.28 * accents) * lipLine + 0.085 * spot(0, 795, 27, 4);
+      const light = 0.55 * fleck + 0.41 * lid + (0.61 - 0.31 * accents) * noseTip + 0.64 * gloss + 0.062 * glow;
       for (let c = 0; c < 3; c++) {
         const src = data[k + c];
         const neutral = lerp(src, reference[c], 0.87 * spot(0, 681, 16, 11));
@@ -103,7 +107,7 @@ export function inkFeatures(rig, opt, custom) {
   for (const part of ["skin", "white", "brow", "lash"]) {
     if (custom(part)) continue;
     const pic = rig.changed.get(rig.prim[part].material) || rig.get(part);
-    if (part === "skin") skin(pic, amount);
+    if (part === "skin") skin(pic, amount, rig.sex === "F" ? (opt.featureInk || 0) / 100 : 0);
     else if (part === "white") sclera(pic, amount);
     else linework(pic, amount, part === "brow");
     rig.assign(part, pic);

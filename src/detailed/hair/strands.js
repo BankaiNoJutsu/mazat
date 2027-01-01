@@ -116,7 +116,7 @@ function inkLock(data, offset, u, t, h, phase, shine, strength, fine) {
 
 // Comb the dye along the island, but place the broken reflection band
 // at a shared height in head space so it crosses adjacent locks.
-export function combDye(guide, pic, amount, shine, illustration = 0) {
+export function combDye(guide, pic, amount, shine, illustration = 0, accent, streaks = 0) {
   const { width, height, channels, data } = pic;
   const { uv, pos } = guide;
   if (!guide.paint.comb) return;
@@ -127,10 +127,16 @@ export function combDye(guide, pic, amount, shine, illustration = 0) {
     const y0 = Math.floor(height * uv[first * 2 + 1]), y1 = Math.floor(height * uv[(first + step * p.n) * 2 + 1]);
     if (x1 <= x0 || y1 <= y0) continue;
     const phase = id * 2.39;
+    // Carry the tip color up selected ribbons. Choose by part index in
+    // the fitted guide so edits to length and motion cannot change locks.
+    const streak = accent && streaks && p.ink.role === "lock" && p.ink.region !== "crest" &&
+      Math.sin(phase) > 0.16;
     for (let y = y0; y <= y1; y++) {
       const t = (y - y0) / (y1 - y0), row = t * p.n, j = Math.min(p.n - 1, Math.floor(row));
       const root = 0.16 * ease(0.4, 0, t), tip = ease(0.65, 1, t);
       const sweep = 0.052 * Math.sin(5 * t + phase);
+      const axis = 0.51 + 0.18 * Math.cos(phase) - sweep - 0.175 * t;
+      const half = streak && (0.035 + 0.105 * streaks) * Math.sin(Math.PI * t) ** 0.68;
       for (let x = x0; x <= x1; x++) {
         const u = (x - x0) / (x1 - x0), col = u * p.m, i = Math.min(p.m - 1, Math.floor(col));
         const k = 3 * (first + j * step + i) + 1, next = k + 3 * step;
@@ -146,6 +152,16 @@ export function combDye(guide, pic, amount, shine, illustration = 0) {
           0.24 * bell(d + 0.013, 0.002) * Math.max(0, -wave);
         const light = shine * (1 - edge) * (band * (0.65 - 0.31 * wave) + 0.09 * Math.max(0, -fine) ** 6 * (0.5 + 0.5 * Math.sin(13 * t + phase + u)));
         const o = channels * (y * width + x);
+        if (streak) {
+          const dist = Math.abs(u - axis);
+          const stripe = ease(half + 0.023, half - 0.005, dist);
+          const echo = bell(u - axis - half - 0.064, 0.019) * bell(t - 0.51, 0.21);
+          const coverage = streaks * (stripe + 0.53 * echo) * ease(0.05, 0.36, t) * ease(1, 0.89, t);
+          for (let c = 0; c < 3; c++) {
+            const dye = accent[c] * (0.83 + 0.13 * wave - 0.19 * edge);
+            data[o + c] = Math.round(mix(data[o + c], dye, coverage));
+          }
+        }
         for (let c = 0; c < 3; c++) {
           const base = data[o + c];
           const value = base * (1 - shade * (1.11 - 0.19 * c)) + light * (255 - base * 0.65 + c * 9);

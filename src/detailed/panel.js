@@ -7,8 +7,8 @@ import { t } from "../i18n.js";
 
 const sectionFields = {
   Body: ["values", "preset", "motion", "skinColor", "silhouette", "proportions", "anatomy", ...contourKeys],
-  Face: [...Object.keys(designs), "makeup", "faceSculpt"],
-  Hair: ["hairMotion", "tips", "reach", "saturation", "shine", "fringe", "strands"],
+  Face: [...Object.keys(designs), "makeup", "faceSculpt", "lidTaper", "featureInk"],
+  Hair: ["hairMotion", "tips", "reach", "saturation", "shine", "fringe", "strands", "streaks"],
   Shading: ["studioLight", "illustration"],
 };
 
@@ -80,7 +80,11 @@ export function detailedPanel({ root, node, p, stock, change, lib, libraryUrl, o
     );
   }
   function face(key, title) {
-    if (key === "eye" && r.sex === "F") detail("faceSculpt", "Face sculpt");
+    if (key === "eye" && r.sex === "F") {
+      detail("faceSculpt", "Face sculpt");
+      detail("lidTaper", "Eyelid taper");
+      if (p.shading?.preset === "AAA Anime") detail("featureInk", "Facial accents");
+    }
     const items = designs[key];
     heading(title, items.find((x) => x.id === r[key])?.name || "Base");
     const images = items.map(({ id, name }) => ({
@@ -149,7 +153,8 @@ export function detailedPanel({ root, node, p, stock, change, lib, libraryUrl, o
       (value) => update((d) => (d.tips = value)),
       "swatches hair-colors detail-tips",
     );
-    if (r.tips)
+    if (r.tips) {
+      detail("streaks", "Color streaks");
       range(
         root,
         "reach",
@@ -160,6 +165,7 @@ export function detailedPanel({ root, node, p, stock, change, lib, libraryUrl, o
         () => update((d) => (d.reach = defaults.reach)),
         percent,
       );
+    }
   }
   function physique() {
     const all = detailGroups[body];

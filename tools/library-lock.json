@@ -5,9 +5,9 @@
     "sha256": "37f2410d1944aa300fb7e055d5e3f4df8b5b28afc91eafdf08057629dbd008a4"
   },
   "detailed": {
-    "files": 303,
-    "bytes": 108977343,
-    "sha256": "7eb37d5d903a62fc1967af3a5a5addbf725492823dde6493d8f583a894a2702f"
+    "files": 315,
+    "bytes": 109021105,
+    "sha256": "4c11353017f99eda6224ad8662838ac99f136a62c66a4e7ae70e1bbadeb77f14"
   },
   "features": {
     "files": 18,
@@ -71,8 +71,8 @@
   },
   "templates": {
     "files": 45,
-    "bytes": 3581697,
-    "sha256": "ad0d986b639061ea8934ff58e1aa56a2cad08988355097470ebff8e198b69089"
+    "bytes": 3587663,
+    "sha256": "8ddd6e95f433c8d7ef4d0070ac0bf568428320bc4ab47f849433e59817fb2c61"
   },
   "thumbnails": {
     "files": 125,

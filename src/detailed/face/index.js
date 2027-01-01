@@ -85,7 +85,7 @@ let last;
 export function fitFace(model, p, recipe, eyes, changes, color, illustration = 0) {
   const { sex, eye, iris, brow, mouth } = recipe;
   const rig = surface(model, sex, eye[0].toUpperCase() + eye.slice(1), changes);
-  const normals = sex === "F" && recipe.faceSculpt && stream(model, rig.prim.skin.attributes.NORMAL);
+  const normals = sex === "F" && (recipe.faceSculpt || recipe.lidTaper) && stream(model, rig.prim.skin.attributes.NORMAL);
   const custom = (key) => p.textures[rig.prim[key].material];
   const lipstick = p.lip && p.lip !== naturalLip ? rgb(p.lip) : null;
   const opt = {
@@ -93,6 +93,8 @@ export function fitFace(model, p, recipe, eyes, changes, color, illustration = 0
     iris: custom("iris") ? "base" : iris,
     mouth,
     faceSculpt: recipe.faceSculpt,
+    lidTaper: recipe.lidTaper,
+    featureInk: recipe.featureInk,
     illustration: illustration / 100,
     makeup: recipe.makeup,
     customFace: !!custom("skin"),
@@ -144,7 +146,7 @@ export function fitFace(model, p, recipe, eyes, changes, color, illustration = 0
     }
   }
   apply(rig, opt);
-  if (normals) contourFace(rig, normals, opt.faceSculpt / 100);
+  if (normals) contourFace(rig, normals, opt.faceSculpt / 100, opt.lidTaper / 100);
   applyMakeup(rig, opt);
   if (opt.illustration) inkFeatures(rig, opt, custom);
   for (const [i, pic] of rig.changed) if (!p.textures[i]) replace(i, png(pic));
