@@ -294,7 +294,25 @@ function reflection(d, P, x, y, male, side) {
   const dot = male ? 0 : edge(hypot(x - (left ? 0.788 : 0.706), y - 0.5) - 0.048);
   return { col: dot > 0.5 ? P.flash : P.white, a: max(pix, dot) };
 }
-export function paintEye(d, male = false, dye) {
+// Keep the motif under a dark upper wash and a bright, broken crescent
+// in the lower iris. White glints belong on the independent highlight map.
+function jewel(c, P, x, y, strength) {
+  const r = hypot(x, y), a = atan2(x, y);
+  const pupil = ellipse(x, y + 0.04, 0.286, 0.384);
+  const arc = r + 0.026 * cos(11 * a) + 0.017 * cos(29 * a + 1.4);
+  const shards = pow(max(0, cos(23 * a + 1.1 * cos(7 * a))), 4);
+  const lower = smooth(-0.04, 0.45, y);
+  const c0 = mix(P.cap, P.mid, smooth(-0.56, 0.47, y));
+  tint(c, c0, strength * (0.17 + 0.28 * lower));
+  tint(c, P.root, strength * 0.52 * smooth(-0.025, -0.47, y + 0.105 * x * x));
+  tint(c, P.hot, strength * lower * bell(arc - 0.653, 0.247) * (0.48 + 0.39 * shards));
+  tint(c, P.flash, strength * lower * bell(arc - 0.702, 0.057) * (0.38 + 0.54 * shards));
+  tint(c, P.s, strength * 0.77 * edge(ellipse(x + 0.49, y - 0.34, 0.102, 0.048)));
+  tint(c, P.hot, strength * 0.56 * dash(pupil, 0.018, 0.025) * smooth(-0.27, 0.32, y));
+  tint(c, P.root, strength * 0.87 * edge(pupil, 0.016));
+  tint(c, P.deep, strength * smooth(0.78, 0.99, r));
+}
+export function paintEye(d, male = false, dye, illustration = 0) {
   const P = palette(d, dye);
   const iris = image(1024, 512),
     light = image(1024, 512);
@@ -307,15 +325,24 @@ export function paintEye(d, male = false, dye) {
         const x = X / d.rx,
           y = Y / d.ry,
           r = hypot(x, y);
-        put(iris, i, j, r < 1.03 ? draw(d, P, x, y, side) : P.root, edge(r - 1, 0.009));
+        const c = r < 1.03 ? draw(d, P, x, y, side) : P.root;
+        if (illustration && r < 1.03) jewel(c, P, x, y, illustration);
+        put(iris, i, j, c, edge(r - 1, 0.009));
         const shine = reflection(d, P, X, Y, male, side);
+        if (illustration) {
+          const dx = X + (side < 0 ? 0.49 : 0.54), dy = Y + (male ? 0.04 : 0.337);
+          const spot = ellipse(dx + dy * 0.36, dy, 0.149, 0.114);
+          const fleck = ellipse(dx - 0.185, dy + 0.094, 0.052);
+          const star = glint(X - 0.33, Y - 0.225, 0.115, 0.13);
+          shine.a = max(shine.a, illustration * edge(min(spot, fleck, star), 0.012));
+        }
         put(light, i, j, shine.col, shine.a);
       }
   }
   return { iris, light };
 }
 export function applyIris(rig, d, opt) {
-  const { iris, light } = paintEye(d, rig.sex === "M", opt.irisColor);
+  const { iris, light } = paintEye(d, rig.sex === "M", opt.irisColor, opt.illustration);
   rig.assign("iris", iris);
   rig.assign("highlight", light);
 }

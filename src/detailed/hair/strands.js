@@ -65,9 +65,58 @@ export function splitLocks(parts, fitted, strength) {
   return { position, normal, uv, skinIndex, skinWeight, index };
 }
 
+// Lay in broad masses first. The silhouette and a few tapering cuts
+// define a clump. Keep its center quiet between the painted reflections.
+function inkLock(data, offset, u, t, h, phase, shine, strength, fine) {
+  const { sin, abs } = Math;
+  const seed = sin(phase);
+  const across = seed < 0 ? 1 - u : u;
+  const twist = sin(phase + 4.4 * t);
+  const width = 0.166 + 0.10 * twist + 0.14 * t;
+  const cut = across + 0.06 * sin(t * 7.1 + phase);
+  const acrossEdge = 1 - 2 * Math.min(u, 1 - u);
+  const edge = ease(0.68, 1, acrossEdge);
+  const fold = ease(width + 0.026, width, cut) * ease(0.12, 0.66, t);
+  const fringe = ease(1.58, 1.505, h) * ease(1.37, 1.48, h);
+  const baseShadow = 0.31 * ease(0.4, 0, t) + 0.19 * fringe + 0.11 * t;
+  const stroke = bell(cut - width - 0.062 - 0.063 * twist, 0.012 + 0.01 * t) * bell(t - 0.57, 0.31);
+  const fork = ease(0.029, 0.003, abs(cut - 0.72 + 0.094 * twist)) * ease(0.39, 0.92, t);
+  const inner = bell(cut - 0.46 - 0.115 * twist - 0.096 * seed, 0.008 + 0.01 * t) * bell(t - 0.43, 0.252);
+  const deep = ease(0.945, 0.998, acrossEdge) * ease(0.04, 0.24, t);
+  const shadow = baseShadow + 0.41 * fold + 0.26 * edge + 0.36 * deep +
+    fine * (0.48 * stroke + 0.36 * fork + 0.29 * inner);
+  // A broken band of tapered, slightly slanted facets, at the same
+  // height on adjacent locks. The second stroke catches the lower curl.
+  const center = 1.565 + 0.008 * seed + 0.015 * (u - 0.5) * Math.cos(phase);
+  const f = 3.4 * u + 0.35 * seed + 0.11 * sin(14 * u + phase);
+  const tooth = 1 - 2 * abs(f - Math.floor(f) - 0.5);
+  const d = h - center - 0.003 * tooth;
+  const span = 0.003 + 0.009 * tooth ** 3 + 0.002 * sin(21 * u + phase);
+  const chip = ease(span + 0.0016, span, abs(d)) * ease(0.07, 0.34, tooth);
+  const satellite = bell(d + 0.015, 0.0023) * bell(across - 0.49, 0.125);
+  const ribbon = bell(d, 0.027) * 0.16 + 0.61 * chip + 0.39 * satellite;
+  const split = bell(cut - 0.83 + 0.038 * twist, 0.017) * bell(t - 0.53 - seed * 0.2, 0.18);
+  const turn = bell(h - 1.401 - 0.044 * across, 0.013) * bell(cut - 0.71, 0.17);
+  const high = bell(h - 1.626 - 0.027 * u + 0.004 * tooth, 0.006 + 0.006 * tooth) * bell(across - 0.4, 0.23);
+  const catchLight = bell(cut - 0.49 - 0.115 * twist - 0.096 * seed, 0.012) * bell(t - 0.4, 0.19);
+  const glint = shine * ((1 - edge) * (ribbon * (0.69 - 0.23 * seed) + 0.21 * high) +
+    fine * (0.31 * split + 0.22 * catchLight) + 0.27 * turn);
+  const warm = ease(15, 108, data[offset] - data[offset + 2]);
+  const violet = ease(23, 155, data[offset + 2] - data[offset]);
+  for (let c = 0; c < 3; c++) {
+    const original = data[offset + c];
+    const absorb = [0.48, 0.55, 0.34][c] + warm * [-0.21, 0.14, 0.19][c] + violet * [0.03, 0.1, 0.17][c];
+    const bounce = (edge + 0.47 * fold) * [8, 1, 19][c];
+    const pigment = original * (1 - absorb * shadow) + bounce;
+    const highlight = [255, 250, 255][c] - warm * [0, 6, 33][c] - violet * [83, 20, 0][c];
+    const color = pigment + (highlight - 0.81 * pigment) * glint;
+    data[offset + c] = Math.round(clamp(mix(original, color, strength), 0, 255));
+  }
+}
+
 // Comb the dye along the island, but place the broken reflection band
 // at a shared height in head space so it crosses adjacent locks.
-export function combDye(guide, pic, amount, shine) {
+export function combDye(guide, pic, amount, shine, illustration = 0) {
   const { width, height, channels, data } = pic;
   const { uv, pos } = guide;
   if (!guide.paint.comb) return;
@@ -100,8 +149,9 @@ export function combDye(guide, pic, amount, shine) {
         for (let c = 0; c < 3; c++) {
           const base = data[o + c];
           const value = base * (1 - shade * (1.11 - 0.19 * c)) + light * (255 - base * 0.65 + c * 9);
-          data[o + c] = Math.round(clamp(mix(base, value, amount), 0, 255));
+          data[o + c] = Math.round(clamp(mix(base, value, amount * (1 - 0.96 * illustration)), 0, 255));
         }
+        if (illustration) inkLock(data, o, u, t, h, phase, shine, illustration, amount);
       }
     }
   }

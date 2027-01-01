@@ -11,14 +11,19 @@ Start with **Vesper**, **Kestrel** or **Iona** in Templates. All three use AAA A
 - **Hair** copies the cut, colors, length, volume, highlights and strand detail. Your hair motion setting stays in place.
 - **Clothes** replaces the entire outfit, including its gear, dyes and garment textures. Use **Undo** to recover the previous outfit.
 
-The following sliders accept whole numbers from 0 to 100. Older projects open with all four at zero. To upgrade a saved character, adjust the sliders and save a copy. The shading setting stays independent when you borrow a preset.
+The following sliders accept whole numbers from 0 to 100. A project saved before a control was added opens with that control at zero. To upgrade a saved character, adjust the sliders and save a copy. The shading setting stays independent when you borrow a preset.
 
 | Editor control | Recipe field | Effect |
 | --- | --- | --- |
 | Body → Body contour | `detailed.silhouette` | Reshapes the female Anime waist, hips, thighs, knees and calves before fitting clothes. |
 | Face → Features → Face sculpt | `detailed.faceSculpt` | Shapes the female Anime eyes, cheeks, nose, lips and jaw. Expressions follow the new face. |
 | Hair → Strand detail | `detailed.strands` | Adds fine tapered locks and painted highlights on compatible full cuts. The new locks share the parent hair motion. Custom hair textures keep their paint. |
+| Shading → AAA Anime → Illustration | `detailed.illustration` | Paints the iris, lids, cheeks, lips and hair, tints outlines and narrows the cel shadow transition. It also shades exposed skin on the female rig. |
 | Shading → AAA Anime → Studio shading | `detailed.studioLight` | Softens the cel shadows, adds warm facial shading and separates skin, hair and fabric highlights. The female rig also gets fitted body shading. |
+
+To compare finishes, set **Illustration** to zero, then raise it to 90–100 while keeping the pose and light fixed. **Studio shading** still controls the underlying fill. Higher illustration values reduce moving reflections in favor of painted light on the model. Other shading presets ignore the slider and retain its value for the next time you choose AAA Anime.
+
+The artwork uses the existing UVs, expression maps and VRM 1.0 MToon materials. The hair accents follow compatible full cuts. Custom textures keep their own artwork. Review head turns in your target player because the painted accents stay with the surface when the light moves.
 
 The extra locks and painted detail increase the size of a VRM. Set **Strand detail** to zero to keep the original hair geometry. Thin strands can intersect hats or collars during extreme turns. Check your chosen cut and gear together in Motion.
 
@@ -27,7 +32,7 @@ For example, open Iona, choose Kestrel under **Body → Tactical presets** and V
 The CLI and MCP accept the template IDs `vesper`, `kestrel` and `iona`. To export a variation, save the following recipe as `scout.json` and run `node tools/create.mjs scout.json scout`.
 
 ```json
-{ "template": "kestrel", "name": "Scout", "detailed": { "iris": "vector" }, "eyeColor": "#42c6db" }
+{ "template": "kestrel", "name": "Scout", "detailed": { "iris": "vector", "illustration": 85 }, "eyeColor": "#42c6db" }
 ```
 
 ## Editing

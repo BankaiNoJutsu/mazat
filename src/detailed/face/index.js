@@ -1,6 +1,7 @@
 import { contourFace } from "../contours.js";
 import { stream, syncBounds } from "../../fit.js";
 import { image, png } from "../hair/base/ink.js";
+import { inkFeatures } from "./illustration.js";
 import { applyMakeup } from "./makeup.js";
 import { mouths, applyMouth } from "./mouth.js";
 import { irises, applyIris } from "./iris.js";
@@ -81,7 +82,7 @@ import { naturalLip } from "../../catalog.js";
 // immutable result for the canonical rig. Overrides and legacy brows use
 // their input geometry directly, so never reuse a baked result for them.
 let last;
-export function fitFace(model, p, recipe, eyes, changes, color) {
+export function fitFace(model, p, recipe, eyes, changes, color, illustration = 0) {
   const { sex, eye, iris, brow, mouth } = recipe;
   const rig = surface(model, sex, eye[0].toUpperCase() + eye.slice(1), changes);
   const normals = sex === "F" && recipe.faceSculpt && stream(model, rig.prim.skin.attributes.NORMAL);
@@ -92,6 +93,7 @@ export function fitFace(model, p, recipe, eyes, changes, color) {
     iris: custom("iris") ? "base" : iris,
     mouth,
     faceSculpt: recipe.faceSculpt,
+    illustration: illustration / 100,
     makeup: recipe.makeup,
     customFace: !!custom("skin"),
     customLash: !!custom("lash"),
@@ -144,6 +146,7 @@ export function fitFace(model, p, recipe, eyes, changes, color) {
   apply(rig, opt);
   if (normals) contourFace(rig, normals, opt.faceSculpt / 100);
   applyMakeup(rig, opt);
+  if (opt.illustration) inkFeatures(rig, opt, custom);
   for (const [i, pic] of rig.changed) if (!p.textures[i]) replace(i, png(pic));
   if (key)
     last = {

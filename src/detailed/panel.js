@@ -9,7 +9,7 @@ const sectionFields = {
   Body: ["values", "preset", "motion", "skinColor", "silhouette"],
   Face: [...Object.keys(designs), "makeup", "faceSculpt"],
   Hair: ["hairMotion", "tips", "reach", "saturation", "shine", "fringe", "strands"],
-  Shading: ["studioLight"],
+  Shading: ["studioLight", "illustration"],
 };
 
 export function resetDetailed(p, initial, section) {
@@ -299,7 +299,10 @@ export function detailedPanel({ root, node, p, stock, change, lib, libraryUrl, o
   }
   return {
     r, face, hair, physique,
-    lighting: () => detail("studioLight", "Studio shading"),
+    lighting() {
+      detail("illustration", "Illustration");
+      detail("studioLight", "Studio shading");
+    },
     ...makeupPanel({ root, p, r, node, change, update, range, heading, options, hexInput }),
   };
 }

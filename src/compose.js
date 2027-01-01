@@ -707,7 +707,7 @@ export async function compose(p, lib, load, beforeSculpt, beforeDetailed) {
     if (image) changes.set(i, image);
   }
   if (!imported) refineFace(model);
-  if (isDetailed) runtime.fitFace(model, p, p.detailed, art.eyes, changes, color);
+  if (isDetailed) runtime.fitFace(model, p, p.detailed, art.eyes, changes, color, shading?.illustration);
   // Both the drape weights and the body sculpt need the same rigid ranges.
   // This is assembly data only. Exported vertices have ordinary skin weights.
   for (const row of fitted.garments ?? []) {

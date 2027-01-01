@@ -116,8 +116,10 @@ export function shadingFor(p) {
   }
   const settings = { ...presets[preset], ...s, preset };
   // Use the same light response for interactive edits and the saved VRM.
-  if (p.build === "AnimeDetailed" && preset === "AAA Anime" && p.detailed?.studioLight)
-    settings.studioLight = p.detailed.studioLight;
+  if (p.build === "AnimeDetailed" && preset === "AAA Anime") {
+    if (p.detailed?.studioLight) settings.studioLight = p.detailed.studioLight;
+    if (p.detailed?.illustration) settings.illustration = p.detailed.illustration;
+  }
   return settings;
 }
 export function setLight(key, settings) {
@@ -161,7 +163,11 @@ export function surface(name, s, anime = false) {
   const strength = s[group] / 100;
   const face = /_Face_\d+_SKIN|^face$/i.test(name);
   const hair = group === "hair" && !/hairback/i.test(name);
-  const studio = (s.studioLight || 0) / 100;
+  const ink = (s.illustration || 0) / 100;
+  const studio = (s.studioLight || 0) / 100 * (1 - ink);
+  // A narrower terminator keeps rounded mesh normals from shading every
+  // plane. The base maps carry the large areas of painted light and color.
+  const fill = face ? 0.54 : hair ? 0.24 : 0.16;
   const hybrid = s.preset === "AAA Anime" && (group === "skin" || hair);
   const palette = hair ? [0.528, 0.48, 0.65] :
     face ? [0.695, 0.395, 0.43] : [0.715, 0.505, 0.51];
@@ -179,12 +185,21 @@ export function surface(name, s, anime = false) {
   // Raise the light cutoff on skin so the eyes and nose stay readable.
   const shift = 1 - (2 * s.threshold) / 100;
   if (hybrid) {
-    const offset = hair ? -0.095 : face ? 0.018 : 0.031;
+    const offset = (hair ? -0.095 : face ? 0.018 : 0.031) + ink * (face ? 0.21 : hair ? 0.015 : 0.062);
+    const softness = studio * (face ? 0.17 : hair ? 0.29 : 0.49);
+    const cutoff = offset - studio * (face ? 0.05 : 0.11) + (presets.Anime.threshold - s.threshold) / 50;
+    if (ink) {
+      const bounce = hair ? [0.88, 0.87, 1.12] : [1.22, 0.93, 1.07];
+      for (let i = 0; i < 3; i++) {
+        const lit = shade[i] + fill * (1 - shade[i]);
+        shade[i] += ink * (Math.min(1, lit * (1 + (bounce[i] - 1) * Math.min(1, strength * 3))) - shade[i]);
+      }
+    }
     return {
       shadeColorFactor: shade,
-      shadingToonyFactor: (hair ? 0.929 : face ? 0.957 : 0.93) - studio * (face ? 0.17 : hair ? 0.29 : 0.49),
-      shadingShiftFactor: Math.max(-1, Math.min(1, offset - studio * (face ? 0.05 : 0.11) + (presets.Anime.threshold - s.threshold) / 50)),
-      outlineWidthFactor: (hair ? 0.00123 : 0.0008) * s.outline / 100,
+      shadingToonyFactor: (hair ? 0.929 : face ? 0.957 : 0.93) - softness + 0.027 * ink,
+      shadingShiftFactor: Math.max(-1, Math.min(1, cutoff)),
+      outlineWidthFactor: (hair ? 0.00123 : 0.0008) * (1 - ink * (hair ? 0.09 : 0.22)) * s.outline / 100,
     };
   }
   if (fabric) return {

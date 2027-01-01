@@ -57,7 +57,7 @@ function warmSkin(source, portrait, body) {
     data[i + 1] = Math.min(255, Math.round(g * (1 + 0.016 * amount)));
     data[i + 2] = Math.min(255, Math.round(b * (1 - 0.002 * amount)));
   }
-  if (body) bodyLight(body.model, body.prim, { data, width, height, channels }, body.studio);
+  if (body) bodyLight(body.model, body.prim, { data, width, height, channels }, body.studio, body.ink);
   if (portrait) portraitLight(data, width, height, channels, portrait);
   const result = encode({ width, height, data, channels, depth: 8 });
   if (!body) warmed.set(source, { portrait, result });
@@ -210,6 +210,7 @@ function studioMap(base, skin, amount) {
 export function hybrid(model, shading, changes, chunks, length, imageAt, project = {}) {
   const overrides = project.textures ?? {};
   const studio = (shading.studioLight || 0) / 100;
+  const ink = (shading.illustration || 0) / 100;
   const { doc } = model;
   const extra = (doc.asset.extras ??= {});
   function add(data, more = {}) {
@@ -250,9 +251,9 @@ export function hybrid(model, shading, changes, chunks, length, imageAt, project
   for (const m of skin) {
     const i = doc.materials.indexOf(m);
     const png = changes.get(i) ?? imageAt(model, i);
-    const portrait = m.name.includes("_Face_") && !overrides[i] && !overrides.face ? studio : 0;
-    const body = studio && project.detailed?.sex === "F" && m.name.includes("_Body_") &&
-      !overrides[i] && !overrides.body && { model, prim: active.find(p => p.material === i), studio };
+    const portrait = m.name.includes("_Face_") && !overrides[i] && !overrides.face ? studio * (1 - 0.79 * ink) : 0;
+    const body = (studio || ink) && project.detailed?.sex === "F" && m.name.includes("_Body_") &&
+      !overrides[i] && !overrides.body && { model, prim: active.find(p => p.material === i), studio, ink };
     if (png?.[0] === 137) changes.set(i, warmSkin(png, portrait, body));
   }
   // Keep at most the last adjustable matcap per surface. Dragging a
@@ -270,6 +271,11 @@ export function hybrid(model, shading, changes, chunks, length, imageAt, project
   for (const m of skin) {
     const t = mt(m),
       face = m.name.includes("_Face_");
+    if (ink) {
+      const dye = face ? [0.20, 0.039, 0.054] : [0.16, 0.044, 0.054];
+      t.outlineColorFactor = dye.map((v, i) => v * ink + (1 - ink) * (t.outlineColorFactor?.[i] ?? 0));
+      t.outlineLightingMixFactor = 0;
+    }
     if (!face) {
       // Preserve the outline as the shoulder or arm turns away.
       veil ??= texture(
@@ -279,7 +285,7 @@ export function hybrid(model, shading, changes, chunks, length, imageAt, project
         ),
       );
       t.matcapTexture = bind(veil);
-      t.matcapFactor = [1, 1, 1];
+      t.matcapFactor = Array(3).fill(1 - ink * 0.93);
       t.rimLightingMixFactor = 0.9;
     }
     if (face) {
@@ -287,7 +293,7 @@ export function hybrid(model, shading, changes, chunks, length, imageAt, project
       faceNormals(model, add, prim);
       t.shadingShiftTexture = {
         ...bind(texture("facial accents", cached("face", 512, 1, shift))),
-        scale: -0.092 - studio * 0.21,
+        scale: (-0.092 - studio * 0.21) * (1 - ink * 0.82),
       };
     }
   }
@@ -305,8 +311,8 @@ export function hybrid(model, shading, changes, chunks, length, imageAt, project
         );
         t.rimMultiplyTexture = bind(texture("lock reflectance", map));
       }
-      t.matcapFactor = [1, 1, 1];
-      t.parametricRimColorFactor = [0.051, 0.046, 0.074].map(c => c * (1 + studio * 1.9));
+      t.matcapFactor = Array(3).fill(1 - ink * 0.88);
+      t.parametricRimColorFactor = [0.051, 0.046, 0.074].map(c => c * (1 + studio * 1.9) * (1 - ink * 0.89));
       t.parametricRimFresnelPowerFactor = 1;
       t.parametricRimLiftFactor = 1;
       t.rimLightingMixFactor = 0.74;
@@ -331,7 +337,7 @@ export function hybrid(model, shading, changes, chunks, length, imageAt, project
     if (m.extras?.mazatFabric?.slot) {
       edge ??= texture("textile edge", litMap("fabric", fabric));
       t.matcapTexture = bind(edge);
-      t.matcapFactor = [1, 1, 1];
+      t.matcapFactor = Array(3).fill(1 - ink * 0.74);
       t.rimLightingMixFactor = 0.77;
     }
   }
@@ -340,6 +346,7 @@ export function hybrid(model, shading, changes, chunks, length, imageAt, project
   extra.mazatHybrid = {
     version: 1, name: "AAA Anime", source: "Anime",
     ...(studio && { studioLight: shading.studioLight }),
+    ...(ink && { illustration: shading.illustration }),
   };
   return length;
 }

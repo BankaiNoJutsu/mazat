@@ -18,7 +18,7 @@ export function refitter(model, recipe, art, garments, lib, load, { hat, hood })
       values: { ...recipe.values, hairLength, hairVolume },
       detailed: detailedSettings(sex === "F" ? "Female" : "Male", settings),
     };
-    if (["motion", "hairMotion", "strands", "faceSculpt", "studioLight"].some(
+    if (["motion", "hairMotion", "strands", "faceSculpt", "studioLight", "illustration"].some(
       key => p.detailed[key] !== recipe.detailed[key],
     )) return;
     const work = structuredClone(source);

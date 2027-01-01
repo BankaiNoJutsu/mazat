@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { existsSync, readFileSync } from "node:fs";
 import { decode } from "fast-png";
-import { compose } from "../src/compose.js";
+import { compose, imageAt } from "../src/compose.js";
 import { readAvatar, detailedHairReport } from "../src/avatar.js";
 import { stream } from "../src/fit.js";
 import { normalizeHair } from "../src/hair.js";
@@ -349,19 +349,62 @@ function assertFreeLengths(model) {
 }
 
 test("Tactical detail controls are opt-in on old projects and bounded", () => {
-  for (const key of ["silhouette", "faceSculpt", "strands", "studioLight"]) {
+  for (const key of ["silhouette", "faceSculpt", "strands", "studioLight", "illustration"]) {
     assert.equal(detailedSettings("Female", {})[key], 0);
     for (const bad of [-1, 0.5, 101, NaN, "50"])
       assert.throws(() => detailedSettings("Female", { [key]: bad }), /Invalid Anime detail/);
     for (const t of tacticalTemplates) assert.ok(fromTemplate(t.id).detailed[key] > 0);
   }
   const legacy = fromTemplate("mika");
-  for (const key of ["silhouette", "faceSculpt", "strands", "studioLight"]) delete legacy.detailed[key];
+  for (const key of ["silhouette", "faceSculpt", "strands", "studioLight", "illustration"]) delete legacy.detailed[key];
   assert.equal(matchingTemplate(legacy), "mika");
   const p = fromTemplate("iona");
+  assert.equal(shadingFor(p).illustration, p.detailed.illustration);
   assert.equal(shadingFor(p).studioLight, p.detailed.studioLight);
   p.shading.preset = "Simple";
   assert.equal(shadingFor(p).studioLight, undefined);
+  assert.equal(shadingFor(p).illustration, undefined);
+});
+
+test("Illustration changes the paint and light response without changing the animated meshes", async () => {
+  const p = fromTemplate("kestrel");
+  const legacy = structuredClone(p);
+  delete legacy.detailed.illustration;
+  // Use the same source, guide and face settings to exercise both caches.
+  const a = await exportModel(legacy);
+  const b = await exportModel(p);
+  const off = await exportModel({ ...legacy, detailed: { ...legacy.detailed, illustration: 0 } });
+  assert.equal(a.doc.asset.extras.mazatHybrid.illustration, undefined);
+  assert.equal(b.doc.asset.extras.mazatHybrid.illustration, p.detailed.illustration);
+  assert.deepEqual(a.doc.extensions.VRMC_vrm.expressions, b.doc.extensions.VRMC_vrm.expressions);
+  assert.deepEqual(a.doc.extensions.VRMC_springBone, b.doc.extensions.VRMC_springBone);
+  const prims = model => model.doc.meshes.flatMap(m => m.primitives);
+  const before = prims(a), after = prims(b);
+  assert.equal(before.length, after.length);
+  for (const [i, q] of before.entries()) {
+    for (const [key, accessor] of Object.entries(q.attributes)) {
+      const prior = stream(a, accessor), next = stream(b, after[i].attributes[key]);
+      assert.equal(prior.length, next.length);
+      assert.ok(prior.every((v, k) => v === next[k]), key);
+    }
+  }
+  for (const role of ["_Face_00_SKIN", "_EyeIris_", "_EyeHighlight_", "_EyeWhite_", "_FaceBrow_",
+    "_FaceEyeline_", "_Hair_00_HAIR", "_Body_00_SKIN"]) {
+    const index = a.doc.materials.findIndex(m => m.name.includes(role));
+    assert.ok(index >= 0, role);
+    const source = imageAt(a, index), painted = imageAt(b, index);
+    assert.notEqual(Buffer.compare(source, painted), 0, role);
+    assert.equal(Buffer.compare(source, imageAt(off, index)), 0, role + " restored");
+    if (role.includes("SKIN") || role.includes("HAIR")) {
+      const material = model => model.doc.materials[index].extensions.VRMC_materials_mtoon;
+      assert.ok(material(b).shadingToonyFactor > material(a).shadingToonyFactor);
+      if (role !== "_Face_00_SKIN") assert.ok(material(b).matcapFactor[0] < material(a).matcapFactor[0]);
+      const oldImage = decode(source), newImage = decode(painted);
+      if (oldImage.channels === 4)
+        for (let k = 3; k < oldImage.data.length; k += 4)
+          if (oldImage.data[k] !== newImage.data[k]) assert.fail(role + " changed coverage");
+    }
+  }
 });
 
 test("Tactical sculpt fits clothing live, rebases expressions and binds additional hair in the VRM", async () => {
@@ -385,8 +428,9 @@ test("Tactical sculpt fits clothing live, rebases expressions and binds addition
   const settings = { ...p.detailed, silhouette: 0 };
   const preview = detailed => refit({ settings: detailed, ...p.values });
   assert.equal(await preview({ ...settings, strands: 0 }), undefined);
+  assert.equal(await preview({ ...settings, illustration: 0 }), undefined);
   const { patch } = await preview(settings);
-  const zero = await exportModel({ ...p, detailed: { ...settings, faceSculpt: 0, studioLight: 0, strands: 0 } });
+  const zero = await exportModel({ ...p, detailed: { ...settings, faceSculpt: 0, studioLight: 0, strands: 0, illustration: 0 } });
   assert.equal(zero.doc.asset.extras.mazatHybrid.studioLight, undefined);
   const r = surface(full, "F", "Feline", new Map()), original = surface(zero, "F", "Feline", new Map());
   assert.ok(r.pos.some((v, i) => Math.abs(v - original.pos[i]) > 0.002));
